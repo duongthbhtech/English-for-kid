@@ -222,7 +222,7 @@ function Player({
                     setSpeed(s);
                     if (playing) stop();
                   }}
-                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold border-2 ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-extrabold border-2 ${
                     speed === s ? 'bg-white border-white text-indigo-800' : 'border-white/60 text-indigo-900/70'
                   }`}
                 >
@@ -346,7 +346,7 @@ function Player({
             <p className="text-2xl font-extrabold text-slate-800">
               {score}/{track.questions.length} câu đúng {score === track.questions.length ? '🏆' : '💪'}
             </p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 justify-center">
               <BigButton variant="ghost" onClick={onBack}>
                 Bài khác
               </BigButton>
@@ -392,7 +392,7 @@ function Toggle({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1.5 px-3 py-2 rounded-2xl text-sm font-extrabold border-2 ${
+      className={`min-h-[48px] flex items-center gap-1.5 px-4 py-2 rounded-2xl text-sm font-extrabold border-2 ${
         on ? 'bg-white border-white text-indigo-800' : 'border-white/60 text-indigo-900/70'
       }`}
     >

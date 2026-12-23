@@ -1,0 +1,89 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Mọi nút bấm phải nằm trọn trong khung nhìn và không bị phần tử khác che. */
+async function expectTappable(page: Page, name: string | RegExp, opts: { enabled?: boolean } = {}) {
+  const { enabled = true } = opts;
+  const btn = page.getByRole('button', { name });
+  await expect(btn).toBeVisible();
+  const box = await btn.boundingBox();
+  const vp = page.viewportSize()!;
+  expect(box, `không đo được nút ${name}`).not.toBeNull();
+  expect.soft(box!.x, `nút "${name}" tràn ra mép trái`).toBeGreaterThanOrEqual(0);
+  expect.soft(box!.x + box!.width, `nút "${name}" tràn ra mép phải`).toBeLessThanOrEqual(vp.width);
+  expect.soft(box!.height, `nút "${name}" cao dưới 44px, khó bấm`).toBeGreaterThanOrEqual(44);
+  // Playwright tự kiểm tra bị che / ngoài tầm khi click (chỉ với nút đang bật).
+  if (enabled) await btn.click({ trial: true });
+}
+
+async function enterAsKid(page: Page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Thêm bé mới/ }).click();
+  await page.getByPlaceholder(/Tên của bé/).fill('Bi');
+  await page.getByRole('button', { name: /Bắt đầu chơi/ }).click();
+  await expect(page.getByText(/Chọn hòn đảo nào/)).toBeVisible();
+}
+
+test('trang không bao giờ cuộn ngang', async ({ page }) => {
+  await enterAsKid(page);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'bản đồ bị tràn ngang').toBeLessThanOrEqual(1);
+});
+
+test('màn đăng nhập: nút vừa khung hình', async ({ page }) => {
+  await page.goto('/');
+  await expectTappable(page, /Thêm bé mới/);
+  await expectTappable(page, /Bố mẹ \/ Giáo viên/);
+  await page.getByRole('button', { name: /Thêm bé mới/ }).click();
+  await page.getByPlaceholder(/Tên của bé/).fill('Bi');
+  await expectTappable(page, /Bắt đầu chơi/);
+});
+
+// Hồi quy: thanh nút sau khi nộp bài dùng `justify-center` không `flex-wrap`,
+// nên trên máy 360px hai nút tràn ra cả hai mép và không bấm được.
+test('làm đề: nộp bài xong vẫn bấm được mọi nút', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Làm đề/ }).click();
+  await page.getByRole('button', { name: /Đề tổng hợp/ }).click();
+  await expect(page.getByRole('button', { name: /NỘP BÀI/ })).toBeVisible();
+
+  // trả lời hết rồi nộp
+  const choices = page.locator('button.min-h-\\[52px\\]');
+  const n = await choices.count();
+  for (let i = 0; i < n; i++) await choices.nth(i).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /NỘP BÀI/ }).click();
+
+  await expect(page.getByText(/điểm/).first()).toBeVisible();
+
+  await expectTappable(page, /^Đề khác$/);
+  await expectTappable(page, /Làm lại/);
+  await expectTappable(page, /Đề mới/);
+  
+
+  // bấm Làm lại phải quay về trạng thái đang làm bài, giữ nguyên câu hỏi
+  const firstQuestion = await page.locator('p.font-extrabold').nth(2).textContent();
+  await page.getByRole('button', { name: /Làm lại/ }).click();
+  await expect(page.getByRole('button', { name: /NỘP BÀI/ })).toBeVisible();
+  expect(await page.locator('p.font-extrabold').nth(2).textContent()).toBe(firstQuestion);
+});
+
+test('nghe hiểu: nút điều khiển không tràn', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Nghe & Hiểu/ }).click();
+  await page.getByRole('button', { name: /Chào bạn mới/ }).click();
+  await expectTappable(page, /Nghe cả bài/);
+  await expectTappable(page, /Xem lời thoại/);
+  await expectTappable(page, /Bản dịch/);
+});
+
+test('game: thanh nút dưới cùng không tràn', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Đảo Động Vật/ }).click();
+  await page.getByRole('button', { name: /Thẻ học từ mới/ }).click();
+  // "Trước" cố ý bị khoá ở thẻ đầu tiên — chỉ kiểm kích thước, không bấm thử.
+  await expectTappable(page, /Trước/, { enabled: false });
+  await expectTappable(page, /Tiếp theo/);
+  await expectTappable(page, /Nghe từ/);
+});

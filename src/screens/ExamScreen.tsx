@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, RotateCcw, Shuffle, XCircle } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
@@ -67,15 +67,13 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
     [sfx],
   );
 
-  const restart = useCallback(() => {
-    if (bankId) {
-      setAnswers({});
-      setSubmitted(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (scope) {
-      start(scope);
-    }
-  }, [bankId, scope, start]);
+  /** Làm lại ĐÚNG đề vừa nộp: giữ nguyên câu hỏi, chỉ xoá đáp án đã chọn. */
+  const retrySame = useCallback(() => {
+    sfx('click');
+    setAnswers({});
+    setSubmitted(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [sfx]);
 
   const submit = useCallback(() => {
     if (!exam) return;
@@ -339,17 +337,28 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 backdrop-blur border-t-2 border-white px-3 py-3">
-        <div className="mx-auto max-w-2xl flex gap-2 justify-center">
+        <div className="mx-auto max-w-2xl flex flex-wrap gap-2 justify-center">
           {submitted ? (
             <>
-              <BigButton variant="ghost" onClick={() => { setExam(null); setScope(null); setBankId(null); }}>
-                Chọn đề khác
+              <BigButton
+                variant="ghost"
+                className="text-base px-4"
+                onClick={() => { setExam(null); setScope(null); setBankId(null); }}
+              >
+                Đề khác
               </BigButton>
-              <BigButton variant="primary" onClick={restart}>
-                <span className="flex items-center gap-2">
-                  <RotateCcw size={20} /> {bankId ? 'Làm lại đề này' : 'Làm đề mới'}
+              <BigButton variant="secondary" className="text-base px-4" onClick={retrySame}>
+                <span className="flex items-center gap-1.5">
+                  <RotateCcw size={18} /> Làm lại
                 </span>
               </BigButton>
+              {!bankId && (
+                <BigButton variant="primary" className="text-base px-4" onClick={() => start(scope)}>
+                  <span className="flex items-center gap-1.5">
+                    <Shuffle size={18} /> Đề mới
+                  </span>
+                </BigButton>
+              )}
             </>
           ) : (
             <BigButton

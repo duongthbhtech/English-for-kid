@@ -239,7 +239,7 @@ function KidsTab({
                 </div>
 
                 {pinFor === kid.id && (
-                  <div className="mt-2.5 flex gap-2">
+                  <div className="mt-2.5 flex flex-wrap gap-2">
                     <input
                       inputMode="numeric"
                       placeholder="PIN mới (bỏ trống = bỏ PIN)"

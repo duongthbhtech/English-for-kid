@@ -18,7 +18,7 @@ interface Props {
 export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome, onLogout, userName, unlockedLevels }: Props) {
   return (
     <header className="sticky top-0 z-20 backdrop-blur bg-white/70 border-b-2 border-white">
-      <div className="mx-auto max-w-4xl px-3 py-2 flex items-center gap-2">
+      <div className="mx-auto max-w-4xl px-3 py-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onHome}
@@ -42,9 +42,8 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
           )}
         </div>
 
-        <div className="flex-1" />
-
-        <div className="flex items-center gap-1 rounded-full bg-white border-2 border-slate-200 p-1">
+        {/* Trên máy hẹp, bộ chọn cấp xuống hàng riêng thay vì làm tràn trang. */}
+        <div className="order-last w-full sm:order-none sm:w-auto sm:ml-2 flex items-center justify-center gap-1 rounded-full bg-white border-2 border-slate-200 p-1">
           {LEVELS.map((lv) => {
             const open = unlockedLevels.includes(lv);
             return (
@@ -68,6 +67,7 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
           })}
         </div>
 
+        <div className="ml-auto flex items-center gap-1.5">
         <button
           type="button"
           onClick={onOpenPet}
@@ -94,6 +94,7 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
         >
           <LogOut size={22} strokeWidth={2.6} />
         </button>
+        </div>
       </div>
     </header>
   );

@@ -144,7 +144,7 @@ export function LoginScreen({ kids, onLoginKid, onLoginAdmin, onCreateKid, defau
               onKeyDown={(e) => e.key === 'Enter' && submitPin()}
               className="w-40 text-center text-3xl font-extrabold tracking-[0.4em] rounded-2xl border-4 border-slate-200 py-2"
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2 justify-center">
               <BigButton variant="ghost" onClick={back}>
                 <ArrowLeft size={20} />
               </BigButton>
@@ -181,7 +181,7 @@ export function LoginScreen({ kids, onLoginKid, onLoginAdmin, onCreateKid, defau
                 Lần đầu đăng nhập: <b>admin</b> / <b>admin123</b> — hãy đổi mật khẩu ngay trong mục Cài đặt.
               </p>
             )}
-            <div className="flex gap-2 justify-center pt-1">
+            <div className="flex flex-wrap gap-2 justify-center pt-1">
               <BigButton variant="ghost" onClick={back}>
                 <ArrowLeft size={20} />
               </BigButton>
@@ -226,7 +226,7 @@ export function LoginScreen({ kids, onLoginKid, onLoginAdmin, onCreateKid, defau
                 className="mt-1 w-full rounded-2xl border-4 border-slate-200 px-3 py-2 text-lg font-bold tracking-widest text-center"
               />
             </label>
-            <div className="flex gap-2 justify-center">
+            <div className="flex flex-wrap gap-2 justify-center">
               <BigButton variant="ghost" onClick={back}>
                 <ArrowLeft size={20} />
               </BigButton>

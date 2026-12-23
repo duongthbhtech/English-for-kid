@@ -48,21 +48,29 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test (22 test, 2 tầng)
+### Test — 3 tầng, 32 test
 
-| Tệp | Kiểm gì |
-|---|---|
-| `src/hooks/__tests__/` | Logic hooks: đăng nhập, mua quà, mở khoá cấp, migrate dữ liệu |
-| `src/__tests__/flows.test.tsx` | **Bấm thật trên giao diện thật**: tạo hồ sơ → vào bản đồ → chơi hết một game → nhận sao → mua quà; làm đề; nghe hiểu |
+```bash
+npm test        # 22 test logic + tương tác (vitest, ~2s)
+npm run test:e2e   # 10 test layout trên Chromium thật (~16s)
+npm run test:all   # cả hai
+```
 
-Tầng thứ hai là quan trọng nhất: nó render toàn bộ `App` trong jsdom và mô phỏng thao tác
-người dùng, nên bắt được loại lỗi mà `tsc` và lint **không thấy** — kiểu "bấm nút không có
-gì xảy ra". `src/test/setup.ts` giả lập Web Speech API, Web Audio và canvas-confetti; mảng
-`spoken` trong đó còn cho phép khẳng định *"app đã đọc đúng câu này"* hoặc *"app không tự
-đọc khi chưa bấm"*.
+| Tầng | Tệp | Bắt được loại lỗi nào |
+|---|---|---|
+| 1. Logic | `src/hooks/__tests__/` | Sai logic đăng nhập, mua quà, mở khoá cấp, migrate dữ liệu |
+| 2. Tương tác | `src/__tests__/flows.test.tsx` | **"Bấm nút không có gì xảy ra"** — render `App` thật trong jsdom rồi bấm thật |
+| 3. Layout | `e2e/layout.spec.ts` | **Nút tràn khỏi màn hình, vùng chạm quá nhỏ, trang cuộn ngang** — Chromium thật ở khổ 360px và 820px |
 
-Mọi test ở đây đều được kiểm chứng: cố tình hoàn tác bản sửa thì test phải fail. Chạy
-`npm test` trước khi commit.
+Vì sao cần cả ba: `tsc` và lint **không thấy** lỗi tương tác, còn jsdom **không vẽ layout**
+nên không thấy nút tràn ra ngoài mép. Mỗi tầng bắt một loại lỗi mà tầng khác bỏ sót — cả ba
+loại đều đã từng xảy ra thật trong dự án này.
+
+Hai điểm quan trọng khi sửa hạ tầng test:
+
+- Playwright chạy trên **dev server**, không dùng `npm run preview` — `preview` phục vụ
+  thư mục `dist/` đã build từ trước nên test sẽ báo xanh trên code cũ.
+- Mọi test đều được kiểm chứng ngược: cố tình hoàn tác bản sửa thì test **phải** fail.
 
 > Mẹo: mở bằng **Chrome / Edge** để micro (SpeechRecognition) hoạt động. Safari/Firefox vẫn chơi
 > được bình thường — app tự chuyển sang nút **"Mình đã đọc rồi! ✅"**.
@@ -82,6 +90,8 @@ src/
 │                  examBank.ts (5 đề nâng cao), rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
 ├── utils/         speechMatcher.ts, examBuilder.ts, hash.ts, backup.ts, celebrate.ts
+└── test/          setup.ts (giả lập Web Speech / Web Audio / confetti)
+e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 └── types/
 ```
 

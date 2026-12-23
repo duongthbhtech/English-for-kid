@@ -56,7 +56,7 @@ export function Flashcards({ topic, level, speech, sfx, onExit, onComplete }: Ga
       totalSteps={cards.length}
       onExit={onExit}
       footer={
-        <div className="flex gap-3 justify-center">
+        <div className="flex flex-wrap gap-3 justify-center">
           <BigButton variant="ghost" disabled={index === 0} onClick={() => go(-1)}>
             ⬅️ Trước
           </BigButton>

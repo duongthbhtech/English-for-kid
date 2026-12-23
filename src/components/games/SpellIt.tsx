@@ -94,7 +94,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
       totalSteps={words.length}
       onExit={onExit}
       footer={
-        <div className="flex gap-3 justify-center">
+        <div className="flex flex-wrap gap-3 justify-center">
           <BigButton variant="ghost" onClick={undo} disabled={solved || filled.length === 0}>
             ⬅️ Xoá
           </BigButton>
