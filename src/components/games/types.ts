@@ -1,5 +1,5 @@
 import type { SfxName } from '../../hooks/useSoundFx';
-import type { AgeLevel, Topic, VocabItem } from '../../types';
+import type { SkillLevel, Topic, VocabItem } from '../../types';
 
 export interface SpeechApi {
   speak: (text: string, opts?: { rate?: number; pitch?: number; onEnd?: () => void }) => void;
@@ -14,7 +14,7 @@ export interface SpeechApi {
 
 export interface GameProps {
   topic: Topic;
-  level: AgeLevel;
+  level: SkillLevel;
   speech: SpeechApi;
   sfx: (name: SfxName) => void;
   onExit: () => void;
@@ -33,6 +33,6 @@ export function shuffle<T>(arr: T[]): T[] {
   return out;
 }
 
-export function vocabForLevel(topic: Topic, level: AgeLevel) {
+export function vocabForLevel(topic: Topic, level: SkillLevel) {
   return topic.vocab.filter((v) => v.levels.includes(level));
 }

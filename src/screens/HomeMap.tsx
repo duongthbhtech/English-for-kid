@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 import { LEVEL_META, gamesForLevel } from '../data/levels';
+import { gamesDoneAt } from '../hooks/useProgress';
 import type { Topic } from '../types';
 import type { UserProgress } from '../types';
 
@@ -19,13 +20,14 @@ export function HomeMap({ progress, topics, onOpenTopic }: Props) {
       <div className="text-center mb-5">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-800">Chọn hòn đảo nào! 🗺️</h1>
         <p className="text-base font-bold text-slate-500 mt-1">
-          Cấp độ: {LEVEL_META[progress.level].emoji} {LEVEL_META[progress.level].ages}
+          {LEVEL_META[progress.level].emoji} Cấp {LEVEL_META[progress.level].label}
         </p>
+        <p className="text-sm font-bold text-slate-400">{LEVEL_META[progress.level].blurb}</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {topics.map((topic, i) => {
-          const done = progress.completedGames[topic.id] ?? [];
+          const done = gamesDoneAt(progress, progress.level, topic.id);
           const doneInLevel = levelGames.filter((g) => done.includes(g)).length;
           const finished = doneInLevel >= totalGames;
           return (

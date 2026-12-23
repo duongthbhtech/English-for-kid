@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Lock } from 'lucide-react';
 import { GAME_META, LEVEL_STAGES, gamesForLevel } from '../data/levels';
+import { gamesDoneAt } from '../hooks/useProgress';
 import type { GameId, Topic, UserProgress } from '../types';
 
 interface Props {
@@ -12,7 +13,7 @@ interface Props {
 
 export function TopicHub({ topic, progress, onPlay, onBack }: Props) {
   const stages = LEVEL_STAGES[progress.level];
-  const done = progress.completedGames[topic.id] ?? [];
+  const done = gamesDoneAt(progress, progress.level, topic.id);
   const totalGames = gamesForLevel(progress.level).length;
   const hasRoleplay = (topic.roleplay[progress.level]?.length ?? 0) > 0;
 

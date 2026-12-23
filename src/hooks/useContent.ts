@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { topics as builtInTopics } from '../data/topics';
 import { buildBundle, fetchBundle, type ContentBundle } from '../utils/backup';
-import type { AgeLevel, Topic, VocabItem } from '../types';
+import type { SkillLevel, Topic, VocabItem } from '../types';
 
 const CUSTOM_KEY = 'kea.customTopics.v1';
 const HIDDEN_KEY = 'kea.hiddenTopics.v1';
@@ -171,7 +171,7 @@ export function useContent() {
   const getTopic = useCallback((id: string) => allTopics.find((t) => t.id === id), [allTopics]);
 
   const vocabCountByLevel = useCallback(
-    (topic: Topic): Record<AgeLevel, number> => ({
+    (topic: Topic): Record<SkillLevel, number> => ({
       level1: topic.vocab.filter((v) => v.levels.includes('level1')).length,
       level2: topic.vocab.filter((v) => v.levels.includes('level2')).length,
       level3: topic.vocab.filter((v) => v.levels.includes('level3')).length,

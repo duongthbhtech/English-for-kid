@@ -1,4 +1,8 @@
-export type AgeLevel = 'level1' | 'level2' | 'level3'; // 5-6 | 7-8 | 8-9
+/**
+ * Skill tiers, not age groups: a child starts at level1 and unlocks the next tier
+ * by finishing topics. The string values are kept stable so saved progress survives.
+ */
+export type SkillLevel = 'level1' | 'level2' | 'level3';
 
 export type GameId =
   | 'flashcard'
@@ -20,7 +24,7 @@ export interface VocabItem {
   meaningVi: string;
   emoji: string;
   sentence: string;
-  levels: AgeLevel[];
+  levels: SkillLevel[];
 }
 
 export interface DialogueOption {
@@ -46,16 +50,19 @@ export interface Topic {
   emoji: string;
   color: string;
   vocab: VocabItem[];
-  roleplay: Record<AgeLevel, DialogueStep[]>;
+  roleplay: Record<SkillLevel, DialogueStep[]>;
 }
 
 export interface UserProgress {
-  level: AgeLevel;
+  level: SkillLevel;
+  /** Highest tier the child has earned (or an adult unlocked for them). */
+  highestUnlocked: SkillLevel;
   avatar: string;
   stars: number;
   streakDays: number;
   lastPlayedDate: string;
-  completedGames: Record<string, GameId[]>;
+  /** level -> topicId -> games finished at that tier. */
+  completedGames: Partial<Record<SkillLevel, Record<string, GameId[]>>>;
   unlockedStickers: string[];
   petName: string;
   petAccessories: string[];

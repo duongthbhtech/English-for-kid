@@ -16,12 +16,18 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
 import { TopicEditor } from './TopicEditor';
-import { GAME_META, LEVEL_META, gamesForLevel } from '../../data/levels';
+import { GAME_META, LEVELS, LEVEL_META, gamesForLevel, levelRank } from '../../data/levels';
 import { emptyTopic, type useContent } from '../../hooks/useContent';
-import { loadProgressFor, resetProgressFor } from '../../hooks/useProgress';
+import {
+  gamesDoneAt,
+  loadProgressFor,
+  resetProgressFor,
+  setUnlockedFor,
+  topicsClearedAt,
+} from '../../hooks/useProgress';
 import { applyProfiles, backupFilename, downloadJson, parseBundle } from '../../utils/backup';
 import type { useAuth } from '../../hooks/useAuth';
-import type { AgeLevel, Topic } from '../../types';
+import type { Topic } from '../../types';
 
 type Tab = 'kids' | 'content' | 'settings';
 
@@ -29,8 +35,6 @@ interface Props {
   auth: ReturnType<typeof useAuth>;
   content: ReturnType<typeof useContent>;
 }
-
-const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
 
 export function AdminPanel({ auth, content }: Props) {
   const [tab, setTab] = useState<Tab>('kids');
@@ -130,7 +134,7 @@ function KidsTab({
         const p = loadProgressFor(kid.id);
         const totalGames = gamesForLevel(p.level).length;
         const doneCount = content.visibleTopics.reduce(
-          (sum, t) => sum + (p.completedGames[t.id]?.length ?? 0),
+          (sum, t) => sum + gamesDoneAt(p, p.level, t.id).length,
           0,
         );
         return { kid, progress: p, totalGames, doneCount };
@@ -190,8 +194,9 @@ function KidsTab({
                   <div className="flex-1 min-w-[140px]">
                     <p className="text-lg font-extrabold text-slate-800">{kid.name}</p>
                     <p className="text-xs font-bold text-slate-500">
-                      {LEVEL_META[progress.level].emoji} {LEVEL_META[progress.level].ages} · ⭐ {progress.stars} sao ·
-                      🔥 {progress.streakDays} ngày
+                      {LEVEL_META[progress.level].emoji} Cấp {LEVEL_META[progress.level].label} · mở tới{' '}
+                      {LEVEL_META[progress.highestUnlocked].label} · ⭐ {progress.stars} sao · 🔥{' '}
+                      {progress.streakDays} ngày
                     </p>
                   </div>
                   <div className="flex gap-1.5">
@@ -257,7 +262,7 @@ function KidsTab({
 
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {content.visibleTopics.map((t) => {
-                    const done = progress.completedGames[t.id] ?? [];
+                    const done = gamesDoneAt(progress, progress.level, t.id);
                     const target = gamesForLevel(progress.level);
                     const n = target.filter((g) => done.includes(g)).length;
                     return (
@@ -277,8 +282,34 @@ function KidsTab({
                   })}
                 </div>
                 <p className="mt-1.5 text-xs font-bold text-slate-400">
-                  Tổng {doneCount} lượt hoàn thành trên {maxGames} chủ đề.
+                  Tổng {doneCount} lượt hoàn thành trên {maxGames} chủ đề · đã phá đảo{' '}
+                  {topicsClearedAt(progress, progress.level)} chủ đề ở cấp này.
                 </p>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-extrabold text-slate-400">Mở khoá tới:</span>
+                  {LEVELS.map((lv) => {
+                    const open = levelRank(lv) <= levelRank(progress.highestUnlocked);
+                    return (
+                      <button
+                        key={lv}
+                        type="button"
+                        onClick={() => {
+                          setUnlockedFor(kid.id, lv);
+                          onToast(`${kid.name} giờ mở tới cấp ${LEVEL_META[lv].label}.`);
+                          onRefresh();
+                        }}
+                        className={`px-2.5 py-1 rounded-full text-xs font-extrabold border-2 ${
+                          open
+                            ? 'bg-sky-200 border-sky-400 text-sky-900'
+                            : 'bg-white border-slate-200 text-slate-400'
+                        }`}
+                      >
+                        {LEVEL_META[lv].emoji} {LEVEL_META[lv].label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ))}
           </div>

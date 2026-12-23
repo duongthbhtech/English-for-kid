@@ -2,10 +2,10 @@ import { Plus, Save, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
 import { TOPIC_COLORS, emptyVocab } from '../../hooks/useContent';
-import type { AgeLevel, Topic, VocabItem } from '../../types';
+import type { SkillLevel, Topic, VocabItem } from '../../types';
 
-const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
-const LEVEL_SHORT: Record<AgeLevel, string> = { level1: '5-6', level2: '7-8', level3: '8-9' };
+const LEVELS: SkillLevel[] = ['level1', 'level2', 'level3'];
+const LEVEL_SHORT: Record<SkillLevel, string> = { level1: '5-6', level2: '7-8', level3: '8-9' };
 
 interface Props {
   topic: Topic;
@@ -22,7 +22,7 @@ export function TopicEditor({ topic, onSave, onClose }: Props) {
   const patchVocab = (id: string, p: Partial<VocabItem>) =>
     setDraft((d) => ({ ...d, vocab: d.vocab.map((v) => (v.id === id ? { ...v, ...p } : v)) }));
 
-  const toggleLevel = (id: string, level: AgeLevel) =>
+  const toggleLevel = (id: string, level: SkillLevel) =>
     setDraft((d) => ({
       ...d,
       vocab: d.vocab.map((v) =>

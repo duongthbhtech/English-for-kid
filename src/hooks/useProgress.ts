@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { AgeLevel, GameId, UserProgress } from '../types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
+import type { GameId, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -19,6 +20,7 @@ function daysBetween(fromIso: string, toIso: string): number {
 
 export const defaultProgress: UserProgress = {
   level: 'level1',
+  highestUnlocked: 'level1',
   avatar: '🦊',
   stars: 0,
   streakDays: 0,
@@ -29,21 +31,52 @@ export const defaultProgress: UserProgress = {
   petAccessories: [],
 };
 
+/**
+ * v1 stored `completedGames` as topicId -> games with no tier, so a game cleared at
+ * level1 wrongly showed as done at level3. Old saves are folded into whatever tier
+ * the child was on when the data was written.
+ */
+function migrate(raw: Partial<UserProgress> & { completedGames?: unknown }): UserProgress {
+  const merged = { ...defaultProgress, ...raw } as UserProgress;
+  const cg = raw.completedGames as Record<string, unknown> | undefined;
+  const isLegacy = cg && Object.values(cg).some((v) => Array.isArray(v));
+  if (isLegacy) {
+    const tier = merged.level ?? 'level1';
+    merged.completedGames = { [tier]: cg as Record<string, GameId[]> };
+  }
+  if (!merged.highestUnlocked || levelRank(merged.highestUnlocked) < levelRank(merged.level)) {
+    merged.highestUnlocked = merged.level;
+  }
+  return merged;
+}
+
 export function loadProgressFor(accountId: string): UserProgress {
   try {
     const raw = localStorage.getItem(storageKey(accountId));
     if (!raw) return defaultProgress;
-    return { ...defaultProgress, ...(JSON.parse(raw) as Partial<UserProgress>) };
+    return migrate(JSON.parse(raw) as Partial<UserProgress>);
   } catch {
     return defaultProgress;
   }
 }
 
+export function gamesDoneAt(progress: UserProgress, level: SkillLevel, topicId: string): GameId[] {
+  return progress.completedGames[level]?.[topicId] ?? [];
+}
+
+/** Topics where every game of that tier is finished. */
+export function topicsClearedAt(progress: UserProgress, level: SkillLevel): number {
+  const required = gamesForLevel(level);
+  const perTopic = progress.completedGames[level] ?? {};
+  return Object.values(perTopic).filter((done) => required.every((g) => done.includes(g))).length;
+}
+
 export function useProgress(accountId: string) {
   const [progress, setProgress] = useState<UserProgress>(() => loadProgressFor(accountId));
   const [muted, setMuted] = useState<boolean>(() => localStorage.getItem('kea.muted') === '1');
+  const [justUnlocked, setJustUnlocked] = useState<SkillLevel | null>(null);
 
-  // Switching profile (login as another kid) loads that child's own save file.
+  // Switching profile loads that child's own save file.
   useEffect(() => {
     setProgress(loadProgressFor(accountId));
   }, [accountId]);
@@ -60,7 +93,11 @@ export function useProgress(accountId: string) {
     localStorage.setItem('kea.muted', muted ? '1' : '0');
   }, [muted]);
 
-  /** Bump the daily streak once per calendar day. */
+  const unlockedLevels = useMemo(
+    () => LEVELS.filter((l) => levelRank(l) <= levelRank(progress.highestUnlocked)),
+    [progress.highestUnlocked],
+  );
+
   const touchStreak = useCallback(() => {
     setProgress((p) => {
       const today = todayKey();
@@ -70,21 +107,35 @@ export function useProgress(accountId: string) {
     });
   }, []);
 
-  const setLevel = useCallback((level: AgeLevel) => setProgress((p) => ({ ...p, level })), []);
+  const setLevel = useCallback((level: SkillLevel) => setProgress((p) => ({ ...p, level })), []);
   const setAvatar = useCallback((avatar: string) => setProgress((p) => ({ ...p, avatar })), []);
   const setPetName = useCallback((petName: string) => setProgress((p) => ({ ...p, petName })), []);
-  const addStars = useCallback((n: number) => setProgress((p) => ({ ...p, stars: p.stars + n })), []);
 
   const completeGame = useCallback(
     (topicId: string, gameId: GameId, starsEarned: number) => {
       setProgress((p) => {
-        const done = p.completedGames[topicId] ?? [];
+        const tier = p.level;
+        const perTopic = p.completedGames[tier] ?? {};
+        const done = perTopic[topicId] ?? [];
         const isFirstTime = !done.includes(gameId);
-        return {
+
+        const next: UserProgress = {
           ...p,
           stars: p.stars + starsEarned,
-          completedGames: isFirstTime ? { ...p.completedGames, [topicId]: [...done, gameId] } : p.completedGames,
+          completedGames: isFirstTime
+            ? { ...p.completedGames, [tier]: { ...perTopic, [topicId]: [...done, gameId] } }
+            : p.completedGames,
         };
+
+        // Clearing enough topics at this tier earns the next one.
+        const after = nextLevel(tier);
+        if (after && levelRank(p.highestUnlocked) <= levelRank(tier)) {
+          if (topicsClearedAt(next, tier) >= TOPICS_TO_UNLOCK_NEXT) {
+            next.highestUnlocked = after;
+            setJustUnlocked(after);
+          }
+        }
+        return next;
       });
       touchStreak();
     },
@@ -106,10 +157,32 @@ export function useProgress(accountId: string) {
 
   const resetAll = useCallback(() => setProgress(defaultProgress), []);
 
-  return { progress, muted, setMuted, setLevel, setAvatar, setPetName, addStars, completeGame, buy, resetAll };
+  return {
+    progress,
+    muted,
+    setMuted,
+    unlockedLevels,
+    justUnlocked,
+    clearJustUnlocked: () => setJustUnlocked(null),
+    setLevel,
+    setAvatar,
+    setPetName,
+    completeGame,
+    buy,
+    resetAll,
+  };
 }
 
 /** Admin helper: wipe one child's save without mounting their session. */
 export function resetProgressFor(accountId: string) {
   localStorage.removeItem(storageKey(accountId));
+}
+
+/** Admin override: hand a child a tier they have not earned yet. */
+export function setUnlockedFor(accountId: string, level: SkillLevel) {
+  const p = loadProgressFor(accountId);
+  localStorage.setItem(
+    storageKey(accountId),
+    JSON.stringify({ ...p, highestUnlocked: level, level: levelRank(p.level) > levelRank(level) ? level : p.level }),
+  );
 }

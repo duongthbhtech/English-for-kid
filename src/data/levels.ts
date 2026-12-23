@@ -1,10 +1,42 @@
-import type { AgeLevel, GameId } from '../types';
+import type { SkillLevel, GameId } from '../types';
 
-export const LEVEL_META: Record<AgeLevel, { label: string; ages: string; emoji: string }> = {
-  level1: { label: 'Nhí tí hon', ages: '5 – 6 tuổi', emoji: '🐣' },
-  level2: { label: 'Khám phá', ages: '7 – 8 tuổi', emoji: '🚀' },
-  level3: { label: 'Siêu sao', ages: '8 – 9 tuổi', emoji: '🏆' },
+export const LEVELS: SkillLevel[] = ['level1', 'level2', 'level3'];
+
+export const LEVEL_META: Record<
+  SkillLevel,
+  { label: string; emoji: string; blurb: string; vocabNote: string }
+> = {
+  level1: {
+    label: 'Mầm Xanh',
+    emoji: '🌱',
+    blurb: 'Từ ngắn, câu 3–4 từ, luôn hiện chữ dưới hình',
+    vocabNote: '15 từ cơ bản mỗi chủ đề',
+  },
+  level2: {
+    label: 'Khám Phá',
+    emoji: '🚀',
+    blurb: 'Từ dài hơn, câu 6–7 từ, bắt đầu có bẫy nghe',
+    vocabNote: '15 từ mới hoàn toàn mỗi chủ đề',
+  },
+  level3: {
+    label: 'Siêu Sao',
+    emoji: '🏆',
+    blurb: 'Ẩn chữ — chỉ nghe, câu 9–10 từ, từ nhiều âm tiết',
+    vocabNote: '16 từ nâng cao mỗi chủ đề',
+  },
 };
+
+/** Topics that must be fully cleared at a tier before the next one opens. */
+export const TOPICS_TO_UNLOCK_NEXT = 2;
+
+export function nextLevel(level: SkillLevel): SkillLevel | null {
+  const i = LEVELS.indexOf(level);
+  return i >= 0 && i < LEVELS.length - 1 ? LEVELS[i + 1] : null;
+}
+
+export function levelRank(level: SkillLevel): number {
+  return Math.max(0, LEVELS.indexOf(level));
+}
 
 export const GAME_META: Record<GameId, { title: string; emoji: string; subtitle: string; stars: number }> = {
   flashcard: { title: 'Thẻ học từ mới', emoji: '📚', subtitle: 'Xem hình, nghe và nhớ', stars: 2 },
@@ -32,7 +64,7 @@ export interface Stage {
  * has finished at least one game from the previous stage, so there is plenty of choice
  * without a long forced queue.
  */
-export const LEVEL_STAGES: Record<AgeLevel, Stage[]> = {
+export const LEVEL_STAGES: Record<SkillLevel, Stage[]> = {
   level1: [
     { key: 'learn', title: 'Làm quen', subtitle: 'Gặp gỡ từ mới', emoji: '🌱', games: ['flashcard', 'memory'] },
     { key: 'practice', title: 'Luyện tập', subtitle: 'Nghe và chọn', emoji: '⚡', games: ['balloon', 'quiz', 'oddone'] },
@@ -63,7 +95,7 @@ export const LEVEL_STAGES: Record<AgeLevel, Stage[]> = {
 };
 
 /** Flat list of every game playable at a level — used for progress counters. */
-export function gamesForLevel(level: AgeLevel): GameId[] {
+export function gamesForLevel(level: SkillLevel): GameId[] {
   return LEVEL_STAGES[level].flatMap((s) => s.games);
 }
 
@@ -96,7 +128,7 @@ export interface Difficulty {
   simonGrid: number;
 }
 
-export const DIFFICULTY: Record<AgeLevel, Difficulty> = {
+export const DIFFICULTY: Record<SkillLevel, Difficulty> = {
   level1: {
     flashcards: 10,
     memoryPairs: 5,

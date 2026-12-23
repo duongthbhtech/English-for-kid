@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { Header } from './components/layout/Header';
 import { WinOverlay } from './components/ui/WinOverlay';
+import { LevelUpOverlay } from './components/ui/LevelUpOverlay';
 import { Flashcards } from './components/games/Flashcards';
 import { MemoryFlip } from './components/games/MemoryFlip';
 import { BalloonPop } from './components/games/BalloonPop';
@@ -77,7 +78,8 @@ function KidApp({
   onLogout: () => void;
   content: ReturnType<typeof useContent>;
 }) {
-  const { progress, muted, setMuted, setLevel, setPetName, completeGame, buy } = useProgress(account.id);
+  const { progress, muted, setMuted, unlockedLevels, justUnlocked, clearJustUnlocked, setLevel, setPetName, completeGame, buy } =
+    useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
   const [view, setView] = useState<View>({ name: 'map' });
@@ -131,6 +133,7 @@ function KidApp({
       <Header
         progress={{ ...progress, avatar: account.avatar }}
         userName={account.name}
+        unlockedLevels={unlockedLevels}
         muted={muted}
         onToggleMute={() => setMuted((m) => !m)}
         onChangeLevel={(lv) => {
@@ -195,7 +198,19 @@ function KidApp({
         <PetRoom progress={progress} onBack={goMap} onBuy={buy} onRename={setPetName} />
       )}
 
-      {win && (
+      {justUnlocked && (
+        <LevelUpOverlay
+          level={justUnlocked}
+          onStay={clearJustUnlocked}
+          onSwitch={() => {
+            clearJustUnlocked();
+            setLevel(justUnlocked);
+            goMap();
+          }}
+        />
+      )}
+
+      {win && !justUnlocked && (
         <WinOverlay
           stars={win.stars}
           isLastGame={win.isLast}

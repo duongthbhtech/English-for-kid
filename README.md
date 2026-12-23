@@ -1,13 +1,13 @@
 # Kids English Adventure 🌈
 
-Web game học & giao tiếp tiếng Anh cho bé 5–9 tuổi. Không cần backend — tài khoản, nội dung và
+Web game học & giao tiếp tiếng Anh cho trẻ em. Không cần backend — tài khoản, nội dung và
 tiến độ đều lưu ở `localStorage` của trình duyệt.
 
 ## Đăng nhập
 
 | Vai trò | Cách vào |
 |---|---|
-| **Bé (kid)** | Bấm thẳng vào avatar của mình ở màn hình đầu. Có thể đặt PIN 4 số nếu muốn. |
+| **Bé (kid)** | Bấm thẳng vào avatar của mình ở màn hình đầu. Có thể đặt PIN 4 số nếu muốn. Bé mới luôn bắt đầu ở Cấp 1. |
 | **Bố mẹ / Giáo viên (admin)** | Nút “Bố mẹ / Giáo viên” → tài khoản mặc định **`admin` / `admin123`**. |
 
 > ⚠️ **Đổi mật khẩu admin ngay lần đầu** (tab Cài đặt). Đây là bản chạy offline trong trình duyệt:
@@ -61,11 +61,63 @@ src/
 │                  MissingLetter, SpellIt, SentenceBuilder, SimonSays, SpeakRoleplay
 ├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom
 │   └── admin/     AdminPanel, TopicEditor
-├── data/          topics.ts (6 chủ đề × 18 từ), rewards.ts, levels.ts (+ bảng DIFFICULTY)
+├── data/          topics.ts (6 chủ đề × 46 từ, 3 tầng rời nhau), rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
 ├── utils/         speechMatcher.ts, hash.ts, backup.ts, celebrate.ts
 └── types/
 ```
+
+## 10 trò chơi
+
+| Game | Nội dung | Sao |
+|---|---|---|
+| 📚 Thẻ học từ mới | 10–15 thẻ, lật xem nghĩa. Âm thanh **chỉ phát khi bấm 🔊** | 2 |
+| 🃏 Lật thẻ tìm cặp | Ghép emoji với chữ tiếng Anh | 3 |
+| 🎈 Bắt bóng bay | Nghe từ, bấm đúng quả bóng đang bay | 3 |
+| 🧠 Nghe và chọn | Nghe từ (L3: nghe câu thiếu từ) rồi chọn hình đúng | 3 |
+| 🔍 Tìm từ lạc | 1 từ lạc từ đảo khác lẫn vào — tìm ra nó | 3 |
+| 🔤 Chữ cái trốn đâu rồi? | Điền chữ cái bị thiếu trong từ (phonics) | 3 |
+| ✏️ Xếp chữ | Đánh vần cả từ từ các chữ cái xáo trộn | 3 |
+| 🚂 Đoàn tàu ghép câu | Ghép các block từ thành câu đúng thứ tự | 3 |
+| 🙌 Simon Says | Chỉ làm theo khi nghe “Simon says” — luyện nghe hiểu | 4 |
+| 🎤 Thử thách giao tiếp | Hội thoại nhiều lượt với NPC, nói vào mic | 5 |
+
+## Cấp độ (không chia theo tuổi)
+
+Cấp độ là **trình độ**, không phải độ tuổi — bé mới bắt đầu ở Cấp 1 và tự mở khoá cấp sau.
+Lý do bỏ chia tuổi: bé 6 tuổi giỏi thì bị kẹt ở cấp dễ, bé 8 tuổi mới học thì bị ném vào cấp khó,
+và dán nhãn tuổi lên màn hình dễ làm bé tự ti.
+
+| Cấp | Tên | Từ vựng | Câu | Đặc điểm |
+|---|---|---|---|---|
+| 1 | 🌱 **Mầm Xanh** | 15 từ cơ bản/chủ đề (`cat`, `pen`, `hot`) | 3–4 từ | Luôn hiện chữ dưới hình |
+| 2 | 🚀 **Khám Phá** | 15 từ **mới hoàn toàn** (`rabbit`, `library`, `foggy`) | 6–7 từ | Bắt đầu có bẫy nghe |
+| 3 | 🏆 **Siêu Sao** | 16 từ nâng cao (`crocodile`, `laboratory`, `thermometer`) | 9–10 từ | **Ẩn chữ — chỉ nghe** |
+
+**Mở khoá:** phá đảo (hoàn thành *toàn bộ* trò chơi) **2 chủ đề** ở cấp hiện tại → mở cấp kế tiếp,
+kèm màn chúc mừng. Bé vẫn quay lại cấp cũ chơi được bất cứ lúc nào. Bố mẹ có thể mở khoá tay
+trong trang quản trị (tab *Học viên* → hàng *Mở khoá tới*).
+
+Từ vựng **không trùng nhau giữa các cấp** — tổng 276 từ (6 chủ đề × 46 từ).
+
+## Chỉnh độ khó
+
+Toàn bộ độ khó nằm trong **một bảng duy nhất**: `DIFFICULTY` ở `src/data/levels.ts`.
+Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game nào cả.
+
+| Thông số | Cấp 1 | Cấp 2 | Cấp 3 |
+|---|---|---|---|
+| Số thẻ học từ | 10 | 12 | 15 |
+| Cặp thẻ lật | 5 | 7 | 8 |
+| Số vòng mỗi game | 6 | 8 | 10 |
+| Số lựa chọn/vòng | 4 | 5 | 6 |
+| Hiện chữ dưới hình | ✅ | ✅ | ❌ *(chỉ nghe)* |
+| Chữ nhiễu khi xếp chữ | 2 | 4 | 6 |
+| Số chữ cái bị giấu | 1 | 1 | 2 |
+| Từ "mồi" khi ghép câu | 0 | 1 | 2 |
+| Câu dài tối đa (từ) | 5 | 7 | 10 |
+| Tỉ lệ bẫy Simon Says | 0% | 35% | 50% |
+| Ô trong lưới Simon | 4 | 6 | 9 |
 
 ## 10 trò chơi
 
@@ -101,21 +153,19 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 | Tỉ lệ bẫy Simon Says | 0% | 35% | 50% |
 | Ô trong lưới Simon | 4 | 6 | 9 |
 
-Mỗi chủ đề có 18 từ: cấp 5–6 thấy 12 từ, 7–8 thấy 15, 8–9 thấy cả 18.
-Điểm khó nhất ở cấp 8–9 là **ẩn hoàn toàn chữ tiếng Anh dưới hình** — bé phải nghe mới chọn được.
-
 ## Cấp độ & 3 chặng
 
 Mỗi chủ đề chia thành 3 chặng (~5 phút). Chơi xong **1 trò bất kỳ** ở chặng trước là mở chặng sau.
 
-| Cấp | Tuổi | Làm quen 🌱 | Luyện tập ⚡ | Giao tiếp 🎤 |
-|---|---|---|---|---|
-| `level1` | 5–6 | Thẻ học, Lật thẻ | Bóng bay, Nghe chọn, Tìm từ lạc | Simon Says, Giao tiếp |
-| `level2` | 7–8 | Thẻ học, Lật thẻ | Bóng bay, Nghe chọn, Chữ thiếu, Xếp chữ, Ghép câu, Tìm từ lạc | Simon Says, Giao tiếp |
-| `level3` | 8–9 | Thẻ học, Lật thẻ, Tìm từ lạc | Chữ thiếu, Xếp chữ, Ghép câu, Nghe chọn | Simon Says, Giao tiếp |
+| Cấp | Làm quen 🌱 | Luyện tập ⚡ | Giao tiếp 🎤 |
+|---|---|---|---|
+| 1 | Thẻ học, Lật thẻ | Bóng bay, Nghe chọn, Tìm từ lạc | Simon Says, Giao tiếp |
+| 2 | Thẻ học, Lật thẻ | Bóng bay, Nghe chọn, Chữ thiếu, Xếp chữ, Ghép câu, Tìm từ lạc | Simon Says, Giao tiếp |
+| 3 | Thẻ học, Lật thẻ, Tìm từ lạc | Chữ thiếu, Xếp chữ, Ghép câu, Nghe chọn | Simon Says, Giao tiếp |
 
 6 chủ đề: **Animal Island 🦁 · Ice Cream Shop 🍦 · Toy Shop 🧸 · School Yard 🎒 ·
-My Family 👨‍👩‍👧‍👦 · Weather & Numbers 🌦️** — mỗi chủ đề có kịch bản roleplay riêng cho cả 3 cấp độ.
+My Family 👨‍👩‍👧‍👦 · Weather & Numbers 🌦️** — mỗi chủ đề có 46 từ chia 3 tầng và kịch bản roleplay
+riêng cho từng cấp.
 
 ## Chấm điểm phát âm
 

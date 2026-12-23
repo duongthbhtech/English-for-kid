@@ -1,22 +1,21 @@
-import { Flame, LogOut, PawPrint, Volume2, VolumeX } from 'lucide-react';
+import { Flame, Lock, LogOut, PawPrint, Volume2, VolumeX } from 'lucide-react';
 import { StarBadge } from '../ui/StarBadge';
-import { LEVEL_META } from '../../data/levels';
-import type { AgeLevel, UserProgress } from '../../types';
+import { LEVELS, LEVEL_META } from '../../data/levels';
+import type { SkillLevel, UserProgress } from '../../types';
 
 interface Props {
   progress: UserProgress;
   muted: boolean;
   onToggleMute: () => void;
-  onChangeLevel: (level: AgeLevel) => void;
+  onChangeLevel: (level: SkillLevel) => void;
   onOpenPet: () => void;
   onHome: () => void;
   onLogout: () => void;
   userName: string;
+  unlockedLevels: SkillLevel[];
 }
 
-const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
-
-export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome, onLogout, userName }: Props) {
+export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome, onLogout, userName, unlockedLevels }: Props) {
   return (
     <header className="sticky top-0 z-20 backdrop-blur bg-white/70 border-b-2 border-white">
       <div className="mx-auto max-w-4xl px-3 py-2 flex items-center gap-2">
@@ -46,19 +45,27 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
         <div className="flex-1" />
 
         <div className="flex items-center gap-1 rounded-full bg-white border-2 border-slate-200 p-1">
-          {LEVELS.map((lv) => (
-            <button
-              key={lv}
-              type="button"
-              onClick={() => onChangeLevel(lv)}
-              aria-label={`Cấp độ ${LEVEL_META[lv].ages}`}
-              className={`h-9 px-2 rounded-full text-base font-extrabold transition-colors ${
-                progress.level === lv ? 'bg-amber-300 text-amber-950' : 'text-slate-400 hover:bg-slate-100'
-              }`}
-            >
-              {LEVEL_META[lv].emoji}
-            </button>
-          ))}
+          {LEVELS.map((lv) => {
+            const open = unlockedLevels.includes(lv);
+            return (
+              <button
+                key={lv}
+                type="button"
+                disabled={!open}
+                onClick={() => onChangeLevel(lv)}
+                aria-label={open ? `Cấp ${LEVEL_META[lv].label}` : `${LEVEL_META[lv].label} — chưa mở khoá`}
+                className={`h-9 px-2 rounded-full text-base font-extrabold transition-colors ${
+                  progress.level === lv
+                    ? 'bg-amber-300 text-amber-950'
+                    : open
+                      ? 'text-slate-400 hover:bg-slate-100'
+                      : 'text-slate-300'
+                }`}
+              >
+                {open ? LEVEL_META[lv].emoji : <Lock size={15} />}
+              </button>
+            );
+          })}
         </div>
 
         <button
