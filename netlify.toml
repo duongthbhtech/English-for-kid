@@ -1,0 +1,15 @@
+# Dùng khi muốn deploy lên Netlify thay cho GitHub Pages.
+# Netlify sẽ tự chạy lệnh này mỗi lần push lên nhánh main.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# App không dùng router nên không cần rewrite, nhưng giữ lại cho chắc
+# nếu sau này thêm đường dẫn sâu.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
