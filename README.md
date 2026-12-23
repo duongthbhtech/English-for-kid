@@ -43,9 +43,14 @@ dán link vào Cài đặt → bật *Tự động tải mỗi lần mở app*. 
 ```bash
 npm install
 npm run dev     # http://localhost:5173
+npm test        # chạy test (vitest)
 npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
+
+Test nằm ở `src/hooks/__tests__/` — chủ yếu là **test hồi quy** cho các lỗi đã từng gặp
+(tạo hồ sơ xong không vào được game, mua quà báo sai, tiến độ lẫn giữa các cấp).
+Thêm tính năng đụng tới `useAuth`/`useProgress` thì chạy `npm test` trước khi commit.
 
 > Mẹo: mở bằng **Chrome / Edge** để micro (SpeechRecognition) hoạt động. Safari/Firefox vẫn chơi
 > được bình thường — app tự chuyển sang nút **"Mình đã đọc rồi! ✅"**.

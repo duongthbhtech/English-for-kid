@@ -10,7 +10,7 @@ interface Props {
   kids: Account[];
   onLoginKid: (id: string, pin?: string) => LoginError | null;
   onLoginAdmin: (name: string, password: string) => LoginError | null;
-  onCreateKid: (name: string, avatar: string, pin?: string) => Account;
+  onCreateKid: (name: string, avatar: string, pin?: string, signIn?: boolean) => Account;
   defaultAdminHint: boolean;
 }
 
@@ -63,8 +63,8 @@ export function LoginScreen({ kids, onLoginKid, onLoginAdmin, onCreateKid, defau
       setError('Bé tên là gì nào?');
       return;
     }
-    const acc = onCreateKid(newName, newAvatar, newPin);
-    onLoginKid(acc.id, newPin);
+    // signIn = true: vào game luôn, không gọi onLoginKid (sẽ đọc phải state cũ).
+    onCreateKid(newName, newAvatar, newPin, true);
   };
 
   const back = () => {

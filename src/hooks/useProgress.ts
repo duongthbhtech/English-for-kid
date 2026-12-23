@@ -114,33 +114,33 @@ export function useProgress(accountId: string) {
 
   const completeGame = useCallback(
     (topicId: string, gameId: GameId, starsEarned: number) => {
-      setProgress((p) => {
-        const tier = p.level;
-        const perTopic = p.completedGames[tier] ?? {};
-        const done = perTopic[topicId] ?? [];
-        const isFirstTime = !done.includes(gameId);
+      const tier = progress.level;
+      const perTopic = progress.completedGames[tier] ?? {};
+      const done = perTopic[topicId] ?? [];
+      const isFirstTime = !done.includes(gameId);
 
-        const next: UserProgress = {
-          ...p,
-          stars: p.stars + starsEarned,
-          completedGames: isFirstTime
-            ? { ...p.completedGames, [tier]: { ...perTopic, [topicId]: [...done, gameId] } }
-            : p.completedGames,
-        };
+      const next: UserProgress = {
+        ...progress,
+        stars: progress.stars + starsEarned,
+        completedGames: isFirstTime
+          ? { ...progress.completedGames, [tier]: { ...perTopic, [topicId]: [...done, gameId] } }
+          : progress.completedGames,
+      };
 
-        // Clearing enough topics at this tier earns the next one.
-        const after = nextLevel(tier);
-        if (after && levelRank(p.highestUnlocked) <= levelRank(tier)) {
-          if (topicsClearedAt(next, tier) >= TOPICS_TO_UNLOCK_NEXT) {
-            next.highestUnlocked = after;
-            setJustUnlocked(after);
-          }
-        }
-        return next;
-      });
+      // Phá đảo đủ số chủ đề ở cấp này thì mở cấp kế tiếp.
+      const after = nextLevel(tier);
+      const earnsNext =
+        after !== null &&
+        levelRank(progress.highestUnlocked) <= levelRank(tier) &&
+        topicsClearedAt(next, tier) >= TOPICS_TO_UNLOCK_NEXT;
+      if (earnsNext && after) next.highestUnlocked = after;
+
+      setProgress(next);
+      // Đặt ngoài hàm cập nhật: side effect bên trong updater sẽ chạy hai lần ở StrictMode.
+      if (earnsNext && after) setJustUnlocked(after);
       touchStreak();
     },
-    [touchStreak],
+    [progress, touchStreak],
   );
 
   /** Ghi điểm một lần làm đề / nghe hiểu và thưởng sao theo tỉ lệ đúng. */
@@ -161,18 +161,24 @@ export function useProgress(accountId: string) {
     [touchStreak],
   );
 
-  const buy = useCallback((cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
-    let ok = false;
-    setProgress((p) => {
-      const owned = kind === 'sticker' ? p.unlockedStickers : p.petAccessories;
-      if (owned.includes(id) || p.stars < cost) return p;
-      ok = true;
-      return kind === 'sticker'
-        ? { ...p, stars: p.stars - cost, unlockedStickers: [...p.unlockedStickers, id] }
-        : { ...p, stars: p.stars - cost, petAccessories: [...p.petAccessories, id] };
-    });
-    return ok;
-  }, []);
+  /**
+   * Phải quyết định dựa trên `progress` của lần render hiện tại rồi mới set state.
+   * Nếu đặt cờ bên trong hàm cập nhật thì lúc `return` cờ vẫn là false (React chạy hàm
+   * cập nhật sau), khiến màn thú cưng luôn báo "Chưa đủ sao" dù đã mua được.
+   */
+  const buy = useCallback(
+    (cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
+      const owned = kind === 'sticker' ? progress.unlockedStickers : progress.petAccessories;
+      if (owned.includes(id) || progress.stars < cost) return false;
+      setProgress((p) =>
+        kind === 'sticker'
+          ? { ...p, stars: p.stars - cost, unlockedStickers: [...p.unlockedStickers, id] }
+          : { ...p, stars: p.stars - cost, petAccessories: [...p.petAccessories, id] },
+      );
+      return true;
+    },
+    [progress],
+  );
 
   const resetAll = useCallback(() => setProgress(defaultProgress), []);
 

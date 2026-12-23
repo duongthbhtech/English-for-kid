@@ -93,18 +93,28 @@ export function useAuth() {
 
   const logout = useCallback(() => setSession(null), []);
 
-  const createKid = useCallback((name: string, avatar: string, pin?: string): Account => {
-    const acc: Account = {
-      id: `kid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
-      name: name.trim() || 'Bé yêu',
-      role: 'kid',
-      avatar,
-      pinHash: pin && pin.length >= 4 ? hashSecret(pin) : undefined,
-      createdAt: new Date().toISOString(),
-    };
-    setAccounts((prev) => [...prev, acc]);
-    return acc;
-  }, []);
+  /**
+   * `signIn` phải có khi tạo hồ sơ từ màn đăng nhập: `setAccounts` là bất đồng bộ nên
+   * gọi `loginKid` ngay sau đó sẽ đọc mảng accounts cũ và báo 'not-found'. Ở đây ta mở
+   * phiên thẳng bằng chính object vừa tạo. Trang quản trị KHÔNG truyền signIn để người
+   * lớn không bị đăng xuất sang hồ sơ của bé.
+   */
+  const createKid = useCallback(
+    (name: string, avatar: string, pin?: string, signIn = false): Account => {
+      const acc: Account = {
+        id: `kid-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+        name: name.trim() || 'Bé yêu',
+        role: 'kid',
+        avatar,
+        pinHash: pin && pin.length >= 4 ? hashSecret(pin) : undefined,
+        createdAt: new Date().toISOString(),
+      };
+      setAccounts((prev) => [...prev, acc]);
+      if (signIn) setSession({ accountId: acc.id, role: 'kid' });
+      return acc;
+    },
+    [],
+  );
 
   const updateAccount = useCallback((id: string, patch: Partial<Pick<Account, 'name' | 'avatar'>>) => {
     setAccounts((prev) => prev.map((a) => (a.id === id ? { ...a, ...patch } : a)));
