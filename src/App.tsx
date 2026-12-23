@@ -1,51 +1,96 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactElement } from 'react';
 import { Header } from './components/layout/Header';
 import { WinOverlay } from './components/ui/WinOverlay';
+import { Flashcards } from './components/games/Flashcards';
 import { MemoryFlip } from './components/games/MemoryFlip';
 import { BalloonPop } from './components/games/BalloonPop';
+import { QuizTime } from './components/games/QuizTime';
+import { OddOneOut } from './components/games/OddOneOut';
+import { MissingLetter } from './components/games/MissingLetter';
 import { SpellIt } from './components/games/SpellIt';
 import { SentenceBuilder } from './components/games/SentenceBuilder';
+import { SimonSays } from './components/games/SimonSays';
 import { SpeakRoleplay } from './components/games/SpeakRoleplay';
 import type { GameProps } from './components/games/types';
-import { WelcomeScreen } from './screens/WelcomeScreen';
+import { LoginScreen } from './screens/LoginScreen';
 import { HomeMap } from './screens/HomeMap';
 import { TopicHub } from './screens/TopicHub';
 import { PetRoom } from './screens/PetRoom';
-import { LEVEL_GAMES } from './data/levels';
-import { getTopic } from './data/topics';
+import { AdminPanel } from './screens/admin/AdminPanel';
+import { LEVEL_STAGES } from './data/levels';
+import { useAuth } from './hooks/useAuth';
+import { useContent } from './hooks/useContent';
 import { useProgress } from './hooks/useProgress';
 import { useSoundFx } from './hooks/useSoundFx';
 import { useSpeech } from './hooks/useSpeech';
 import { bigCelebration } from './utils/celebrate';
-import type { AgeLevel, GameId } from './types';
+import type { Account, GameId } from './types';
 
 type View =
-  | { name: 'welcome' }
   | { name: 'map' }
   | { name: 'hub'; topicId: string }
   | { name: 'game'; topicId: string; gameId: GameId; runId: number }
   | { name: 'pet' };
 
-const GAME_COMPONENTS: Record<GameId, (p: GameProps) => React.ReactElement> = {
+const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
+  flashcard: Flashcards,
   memory: MemoryFlip,
   balloon: BalloonPop,
+  quiz: QuizTime,
+  oddone: OddOneOut,
+  missing: MissingLetter,
   spell: SpellIt,
   sentence: SentenceBuilder,
+  simon: SimonSays,
   speak: SpeakRoleplay,
 };
 
 export default function App() {
-  const { progress, muted, setMuted, setLevel, setAvatar, setPetName, completeGame, buy } = useProgress();
+  const auth = useAuth();
+  const content = useContent();
+
+  if (!auth.currentUser) {
+    return (
+      <LoginScreen
+        kids={auth.kids}
+        onLoginKid={auth.loginKid}
+        onLoginAdmin={auth.loginAdmin}
+        onCreateKid={auth.createKid}
+        defaultAdminHint={auth.isDefaultAdminPassword}
+      />
+    );
+  }
+
+  if (auth.currentUser.role === 'admin') {
+    return <AdminPanel auth={auth} content={content} />;
+  }
+
+  return <KidApp account={auth.currentUser} onLogout={auth.logout} content={content} />;
+}
+
+function KidApp({
+  account,
+  onLogout,
+  content,
+}: {
+  account: Account;
+  onLogout: () => void;
+  content: ReturnType<typeof useContent>;
+}) {
+  const { progress, muted, setMuted, setLevel, setPetName, completeGame, buy } = useProgress(account.id);
   const sfx = useSoundFx(muted);
-  const speechApi = useSpeech(muted);
-  const [view, setView] = useState<View>(() => (localStorage.getItem('kea.started') === '1' ? { name: 'map' } : { name: 'welcome' }));
+  const speech = useSpeech(muted);
+  const [view, setView] = useState<View>({ name: 'map' });
   const [win, setWin] = useState<{ stars: number; isLast: boolean } | null>(null);
 
-  const speech = useMemo(() => speechApi, [speechApi]);
+  const topics = content.visibleTopics;
+  const topic = view.name === 'hub' || view.name === 'game' ? topics.find((t) => t.id === view.topicId) : undefined;
 
-  useEffect(() => {
-    if (muted) speech.stopSpeaking();
-  }, [muted, speech]);
+  // Distractors for Odd One Out come from every other island.
+  const otherVocab = useMemo(
+    () => (topic ? topics.filter((t) => t.id !== topic.id).flatMap((t) => t.vocab) : []),
+    [topics, topic],
+  );
 
   const goMap = useCallback(() => {
     speech.stopSpeaking();
@@ -53,22 +98,11 @@ export default function App() {
     setView({ name: 'map' });
   }, [speech]);
 
-  const handleStart = useCallback(
-    (avatar: string, level: AgeLevel) => {
-      setAvatar(avatar);
-      setLevel(level);
-      localStorage.setItem('kea.started', '1');
-      sfx('win');
-      setView({ name: 'map' });
-    },
-    [setAvatar, setLevel, sfx],
-  );
-
   const handleComplete = useCallback(
     (stars: number) => {
       if (view.name !== 'game') return;
-      const games = LEVEL_GAMES[progress.level];
-      const isLast = games.indexOf(view.gameId) === games.length - 1;
+      const talkStage = LEVEL_STAGES[progress.level].at(-1);
+      const isLast = talkStage?.games.includes(view.gameId) ?? false;
       completeGame(view.topicId, view.gameId, stars);
       sfx('win');
       bigCelebration();
@@ -80,12 +114,9 @@ export default function App() {
 
   const handleWinNext = useCallback(() => {
     if (view.name !== 'game') return goMap();
-    const games = LEVEL_GAMES[progress.level];
-    const idx = games.indexOf(view.gameId);
     setWin(null);
-    if (idx === games.length - 1) setView({ name: 'map' });
-    else setView({ name: 'hub', topicId: view.topicId });
-  }, [view, progress.level, goMap]);
+    setView(win?.isLast ? { name: 'map' } : { name: 'hub', topicId: view.topicId });
+  }, [view, win, goMap]);
 
   const handleReplay = useCallback(() => {
     if (view.name !== 'game') return;
@@ -93,17 +124,13 @@ export default function App() {
     setView({ ...view, runId: view.runId + 1 });
   }, [view]);
 
-  if (view.name === 'welcome') {
-    return <WelcomeScreen initialAvatar={progress.avatar} onStart={handleStart} />;
-  }
-
-  const topic = view.name === 'hub' || view.name === 'game' ? getTopic(view.topicId) : undefined;
   const GameComponent = view.name === 'game' ? GAME_COMPONENTS[view.gameId] : null;
 
   return (
     <div className="min-h-dvh bg-gradient-to-b from-sky-100 via-amber-50 to-amber-100">
       <Header
-        progress={progress}
+        progress={{ ...progress, avatar: account.avatar }}
+        userName={account.name}
         muted={muted}
         onToggleMute={() => setMuted((m) => !m)}
         onChangeLevel={(lv) => {
@@ -115,17 +142,27 @@ export default function App() {
           setView({ name: 'pet' });
         }}
         onHome={goMap}
+        onLogout={() => {
+          speech.stopSpeaking();
+          onLogout();
+        }}
       />
 
-      {view.name === 'map' && (
-        <HomeMap
-          progress={progress}
-          onOpenTopic={(topicId) => {
-            sfx('click');
-            setView({ name: 'hub', topicId });
-          }}
-        />
-      )}
+      {view.name === 'map' &&
+        (topics.length === 0 ? (
+          <p className="mx-auto max-w-md mt-16 text-center text-lg font-extrabold text-slate-500 px-4">
+            Chưa có chủ đề nào đang hiện. Bố mẹ vào trang quản trị để bật hoặc thêm chủ đề nhé! 🛠️
+          </p>
+        ) : (
+          <HomeMap
+            progress={progress}
+            topics={topics}
+            onOpenTopic={(topicId) => {
+              sfx('click');
+              setView({ name: 'hub', topicId });
+            }}
+          />
+        ))}
 
       {view.name === 'hub' && topic && (
         <TopicHub
@@ -147,6 +184,7 @@ export default function App() {
             level={progress.level}
             speech={speech}
             sfx={sfx}
+            otherVocab={otherVocab}
             onExit={() => setView({ name: 'hub', topicId: topic.id })}
             onComplete={handleComplete}
           />
@@ -158,7 +196,12 @@ export default function App() {
       )}
 
       {win && (
-        <WinOverlay stars={win.stars} isLastGame={win.isLast} onNext={handleWinNext} onReplay={handleReplay} />
+        <WinOverlay
+          stars={win.stars}
+          isLastGame={win.isLast}
+          onNext={handleWinNext}
+          onReplay={handleReplay}
+        />
       )}
     </div>
   );

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AgeLevel, GameId, UserProgress } from '../types';
 
-const STORAGE_KEY = 'kea.progress.v1';
+const KEY_PREFIX = 'kea.progress.v2.';
+
+function storageKey(accountId: string): string {
+  return `${KEY_PREFIX}${accountId}`;
+}
 
 function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
@@ -25,9 +29,9 @@ export const defaultProgress: UserProgress = {
   petAccessories: [],
 };
 
-function load(): UserProgress {
+export function loadProgressFor(accountId: string): UserProgress {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(storageKey(accountId));
     if (!raw) return defaultProgress;
     return { ...defaultProgress, ...(JSON.parse(raw) as Partial<UserProgress>) };
   } catch {
@@ -35,17 +39,22 @@ function load(): UserProgress {
   }
 }
 
-export function useProgress() {
-  const [progress, setProgress] = useState<UserProgress>(load);
+export function useProgress(accountId: string) {
+  const [progress, setProgress] = useState<UserProgress>(() => loadProgressFor(accountId));
   const [muted, setMuted] = useState<boolean>(() => localStorage.getItem('kea.muted') === '1');
+
+  // Switching profile (login as another kid) loads that child's own save file.
+  useEffect(() => {
+    setProgress(loadProgressFor(accountId));
+  }, [accountId]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      localStorage.setItem(storageKey(accountId), JSON.stringify(progress));
     } catch {
       /* private mode: progress stays in memory only */
     }
-  }, [progress]);
+  }, [progress, accountId]);
 
   useEffect(() => {
     localStorage.setItem('kea.muted', muted ? '1' : '0');
@@ -98,4 +107,9 @@ export function useProgress() {
   const resetAll = useCallback(() => setProgress(defaultProgress), []);
 
   return { progress, muted, setMuted, setLevel, setAvatar, setPetName, addStars, completeGame, buy, resetAll };
+}
+
+/** Admin helper: wipe one child's save without mounting their session. */
+export function resetProgressFor(accountId: string) {
+  localStorage.removeItem(storageKey(accountId));
 }

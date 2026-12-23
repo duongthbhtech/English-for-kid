@@ -1,4 +1,4 @@
-import { Flame, PawPrint, Volume2, VolumeX } from 'lucide-react';
+import { Flame, LogOut, PawPrint, Volume2, VolumeX } from 'lucide-react';
 import { StarBadge } from '../ui/StarBadge';
 import { LEVEL_META } from '../../data/levels';
 import type { AgeLevel, UserProgress } from '../../types';
@@ -10,11 +10,13 @@ interface Props {
   onChangeLevel: (level: AgeLevel) => void;
   onOpenPet: () => void;
   onHome: () => void;
+  onLogout: () => void;
+  userName: string;
 }
 
 const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
 
-export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome }: Props) {
+export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome, onLogout, userName }: Props) {
   return (
     <header className="sticky top-0 z-20 backdrop-blur bg-white/70 border-b-2 border-white">
       <div className="mx-auto max-w-4xl px-3 py-2 flex items-center gap-2">
@@ -26,6 +28,10 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
         >
           {progress.avatar}
         </button>
+
+        <span className="hidden sm:block shrink-0 max-w-[90px] truncate text-base font-extrabold text-slate-700">
+          {userName}
+        </span>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <StarBadge count={progress.stars} size="sm" />
@@ -71,6 +77,15 @@ export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet
           className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-white border-b-4 border-slate-300 text-slate-600 active:border-b-0 active:translate-y-1"
         >
           {muted ? <VolumeX size={24} strokeWidth={2.6} /> : <Volume2 size={24} strokeWidth={2.6} />}
+        </button>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          aria-label="Đổi người chơi"
+          className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-white border-b-4 border-slate-300 text-slate-600 active:border-b-0 active:translate-y-1"
+        >
+          <LogOut size={22} strokeWidth={2.6} />
         </button>
       </div>
     </header>

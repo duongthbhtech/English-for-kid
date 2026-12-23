@@ -1,5 +1,5 @@
 import type { SfxName } from '../../hooks/useSoundFx';
-import type { AgeLevel, Topic } from '../../types';
+import type { AgeLevel, Topic, VocabItem } from '../../types';
 
 export interface SpeechApi {
   speak: (text: string, opts?: { rate?: number; pitch?: number; onEnd?: () => void }) => void;
@@ -19,6 +19,8 @@ export interface GameProps {
   sfx: (name: SfxName) => void;
   onExit: () => void;
   onComplete: (stars: number) => void;
+  /** Vocabulary from the other topics — used as distractors by Odd One Out. */
+  otherVocab: VocabItem[];
 }
 
 /** Deterministic-enough shuffle for small arrays. */

@@ -1,0 +1,514 @@
+import { Eye, EyeOff, KeyRound, LogOut, Pencil, Plus, RotateCcw, Trash2, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { BigButton } from '../../components/ui/BigButton';
+import { TopicEditor } from './TopicEditor';
+import { GAME_META, LEVEL_META, gamesForLevel } from '../../data/levels';
+import { emptyTopic, type useContent } from '../../hooks/useContent';
+import { loadProgressFor, resetProgressFor } from '../../hooks/useProgress';
+import type { useAuth } from '../../hooks/useAuth';
+import type { AgeLevel, Topic } from '../../types';
+
+type Tab = 'kids' | 'content' | 'settings';
+
+interface Props {
+  auth: ReturnType<typeof useAuth>;
+  content: ReturnType<typeof useContent>;
+}
+
+const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
+
+export function AdminPanel({ auth, content }: Props) {
+  const [tab, setTab] = useState<Tab>('kids');
+  const [editing, setEditing] = useState<Topic | null>(null);
+  const [toast, setToast] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const say = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2400);
+  };
+
+  return (
+    <div className="min-h-dvh bg-slate-100">
+      <header className="sticky top-0 z-20 bg-white border-b-2 border-slate-200">
+        <div className="mx-auto max-w-5xl px-3 py-2.5 flex items-center gap-2">
+          <span className="text-3xl">{auth.currentUser?.avatar ?? '👨‍🏫'}</span>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-extrabold text-slate-800 truncate">Trang quản trị</h1>
+            <p className="text-xs font-bold text-slate-500 truncate">{auth.currentUser?.name}</p>
+          </div>
+          <button
+            type="button"
+            onClick={auth.logout}
+            className="flex items-center gap-1.5 rounded-2xl bg-slate-100 border-b-4 border-slate-300 px-3 py-2 text-sm font-extrabold text-slate-700 active:border-b-0 active:translate-y-1"
+          >
+            <LogOut size={18} /> Thoát
+          </button>
+        </div>
+        <nav className="mx-auto max-w-5xl px-3 pb-2 flex gap-2">
+          {([
+            ['kids', 'Học viên', '🧒'],
+            ['content', 'Nội dung', '📚'],
+            ['settings', 'Cài đặt', '⚙️'],
+          ] as const).map(([key, label, emoji]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`flex-1 rounded-2xl px-3 py-2.5 text-sm font-extrabold transition-colors ${
+                tab === key ? 'bg-sky-500 text-white' : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {emoji} {label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-3 py-5">
+        {tab === 'kids' && <KidsTab key={refreshKey} auth={auth} content={content} onToast={say} onRefresh={() => setRefreshKey((k) => k + 1)} />}
+        {tab === 'content' && (
+          <ContentTab content={content} onEdit={setEditing} onToast={say} />
+        )}
+        {tab === 'settings' && <SettingsTab auth={auth} content={content} onToast={say} />}
+      </main>
+
+      {editing && (
+        <TopicEditor
+          topic={editing}
+          onClose={() => setEditing(null)}
+          onSave={(t) => {
+            content.saveTopic(t);
+            say(`Đã lưu chủ đề “${t.titleVi}”.`);
+          }}
+        />
+      )}
+
+      {toast && (
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-2xl bg-slate-800 text-white px-5 py-3 font-extrabold shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function KidsTab({
+  auth,
+  content,
+  onToast,
+  onRefresh,
+}: {
+  auth: ReturnType<typeof useAuth>;
+  content: ReturnType<typeof useContent>;
+  onToast: (m: string) => void;
+  onRefresh: () => void;
+}) {
+  const [newName, setNewName] = useState('');
+  const [newPin, setNewPin] = useState('');
+  const [pinFor, setPinFor] = useState<string | null>(null);
+  const [pinValue, setPinValue] = useState('');
+
+  const rows = useMemo(
+    () =>
+      auth.kids.map((kid) => {
+        const p = loadProgressFor(kid.id);
+        const totalGames = gamesForLevel(p.level).length;
+        const doneCount = content.visibleTopics.reduce(
+          (sum, t) => sum + (p.completedGames[t.id]?.length ?? 0),
+          0,
+        );
+        return { kid, progress: p, totalGames, doneCount };
+      }),
+    [auth.kids, content.visibleTopics],
+  );
+
+  const maxGames = content.visibleTopics.length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+          <Plus size={20} /> Thêm hồ sơ bé
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <input
+            placeholder="Tên của bé"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value.slice(0, 16))}
+            className="flex-1 min-w-[160px] rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
+          />
+          <input
+            placeholder="PIN (không bắt buộc)"
+            inputMode="numeric"
+            value={newPin}
+            onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="w-44 rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold tracking-widest"
+          />
+          <BigButton
+            variant="primary"
+            disabled={!newName.trim()}
+            onClick={() => {
+              auth.createKid(newName, '🦊', newPin);
+              onToast(`Đã tạo hồ sơ cho ${newName.trim()}.`);
+              setNewName('');
+              setNewPin('');
+            }}
+          >
+            Tạo
+          </BigButton>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+          <Users size={20} /> Danh sách bé ({rows.length})
+        </h2>
+        {rows.length === 0 ? (
+          <p className="font-bold text-slate-400 py-3">Chưa có bé nào.</p>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {rows.map(({ kid, progress, doneCount }) => (
+              <div key={kid.id} className="rounded-2xl border-2 border-slate-200 p-3">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-4xl">{kid.avatar}</span>
+                  <div className="flex-1 min-w-[140px]">
+                    <p className="text-lg font-extrabold text-slate-800">{kid.name}</p>
+                    <p className="text-xs font-bold text-slate-500">
+                      {LEVEL_META[progress.level].emoji} {LEVEL_META[progress.level].ages} · ⭐ {progress.stars} sao ·
+                      🔥 {progress.streakDays} ngày
+                    </p>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      aria-label="Đặt PIN"
+                      onClick={() => {
+                        setPinFor(pinFor === kid.id ? null : kid.id);
+                        setPinValue('');
+                      }}
+                      className="h-10 w-10 grid place-items-center rounded-xl bg-sky-100 text-sky-700"
+                    >
+                      <KeyRound size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Xoá tiến độ"
+                      onClick={() => {
+                        resetProgressFor(kid.id);
+                        onToast(`Đã xoá tiến độ của ${kid.name}.`);
+                        onRefresh();
+                      }}
+                      className="h-10 w-10 grid place-items-center rounded-xl bg-amber-100 text-amber-700"
+                    >
+                      <RotateCcw size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Xoá hồ sơ"
+                      onClick={() => {
+                        auth.deleteAccount(kid.id);
+                        onToast(`Đã xoá hồ sơ ${kid.name}.`);
+                        onRefresh();
+                      }}
+                      className="h-10 w-10 grid place-items-center rounded-xl bg-rose-100 text-rose-600"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  </div>
+                </div>
+
+                {pinFor === kid.id && (
+                  <div className="mt-2.5 flex gap-2">
+                    <input
+                      inputMode="numeric"
+                      placeholder="PIN mới (bỏ trống = bỏ PIN)"
+                      value={pinValue}
+                      onChange={(e) => setPinValue(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="flex-1 rounded-xl border-2 border-slate-200 px-3 py-2 font-bold tracking-widest"
+                    />
+                    <BigButton
+                      variant="secondary"
+                      onClick={() => {
+                        auth.setKidPin(kid.id, pinValue);
+                        onToast(pinValue ? 'Đã đặt PIN mới.' : 'Đã bỏ PIN.');
+                        setPinFor(null);
+                      }}
+                    >
+                      Lưu
+                    </BigButton>
+                  </div>
+                )}
+
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {content.visibleTopics.map((t) => {
+                    const done = progress.completedGames[t.id] ?? [];
+                    const target = gamesForLevel(progress.level);
+                    const n = target.filter((g) => done.includes(g)).length;
+                    return (
+                      <span
+                        key={t.id}
+                        className={`px-2.5 py-1 rounded-full text-xs font-extrabold border-2 ${
+                          n === 0
+                            ? 'bg-slate-50 border-slate-200 text-slate-400'
+                            : n >= target.length
+                              ? 'bg-lime-100 border-lime-400 text-lime-800'
+                              : 'bg-amber-100 border-amber-300 text-amber-800'
+                        }`}
+                      >
+                        {t.emoji} {n}/{target.length}
+                      </span>
+                    );
+                  })}
+                </div>
+                <p className="mt-1.5 text-xs font-bold text-slate-400">
+                  Tổng {doneCount} lượt hoàn thành trên {maxGames} chủ đề.
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ContentTab({
+  content,
+  onEdit,
+  onToast,
+}: {
+  content: ReturnType<typeof useContent>;
+  onEdit: (t: Topic) => void;
+  onToast: (m: string) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <section className="rounded-3xl bg-white p-4">
+        <div className="flex items-center gap-2 mb-3 flex-wrap">
+          <h2 className="flex-1 text-lg font-extrabold text-slate-800">
+            Chủ đề ({content.allTopics.length}) · đang hiện {content.visibleTopics.length}
+          </h2>
+          <BigButton variant="primary" onClick={() => onEdit(emptyTopic(content.allTopics.length))}>
+            <span className="flex items-center gap-2 text-base">
+              <Plus size={20} /> Chủ đề mới
+            </span>
+          </BigButton>
+        </div>
+
+        <div className="flex flex-col gap-2.5">
+          {content.allTopics.map((t) => {
+            const counts = content.vocabCountByLevel(t);
+            const hidden = content.hiddenIds.includes(t.id);
+            const tooThin = t.vocab.length < 4;
+            return (
+              <div
+                key={t.id}
+                className={`rounded-2xl border-2 p-3 flex items-center gap-3 flex-wrap ${
+                  hidden ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200'
+                }`}
+              >
+                <span className="text-4xl">{t.emoji}</span>
+                <div className="flex-1 min-w-[160px]">
+                  <p className="text-lg font-extrabold text-slate-800">
+                    {t.title}
+                    {content.isBuiltIn(t.id) && (
+                      <span className="ml-2 text-xs font-extrabold text-sky-600 bg-sky-100 rounded-full px-2 py-0.5">
+                        có sẵn
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-xs font-bold text-slate-500">
+                    {t.titleVi} · {t.vocab.length} từ ({LEVELS.map((l) => `${LEVEL_META[l].emoji}${counts[l]}`).join(' ')})
+                    {' · '}
+                    hội thoại {LEVELS.map((l) => t.roleplay[l]?.length ?? 0).join('/')}
+                  </p>
+                  {tooThin && (
+                    <p className="text-xs font-extrabold text-rose-600 mt-0.5">
+                      ⚠️ Dưới 4 từ nên chưa hiện cho bé.
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Sửa"
+                    onClick={() => onEdit(t)}
+                    className="h-10 w-10 grid place-items-center rounded-xl bg-sky-100 text-sky-700"
+                  >
+                    <Pencil size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={hidden ? 'Hiện lại' : 'Ẩn đi'}
+                    onClick={() => {
+                      content.toggleHidden(t.id);
+                      onToast(hidden ? `Đã hiện lại “${t.titleVi}”.` : `Đã ẩn “${t.titleVi}”.`);
+                    }}
+                    className="h-10 w-10 grid place-items-center rounded-xl bg-amber-100 text-amber-700"
+                  >
+                    {hidden ? <Eye size={18} /> : <EyeOff size={18} />}
+                  </button>
+                  {!content.isBuiltIn(t.id) && (
+                    <button
+                      type="button"
+                      aria-label="Xoá chủ đề"
+                      onClick={() => {
+                        content.deleteTopic(t.id);
+                        onToast(`Đã xoá “${t.titleVi}”.`);
+                      }}
+                      className="h-10 w-10 grid place-items-center rounded-xl bg-rose-100 text-rose-600"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-2">Các trò chơi đang có</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {Object.entries(GAME_META).map(([id, meta]) => (
+            <div key={id} className="rounded-2xl border-2 border-slate-200 p-3 flex items-center gap-3">
+              <span className="text-3xl">{meta.emoji}</span>
+              <div className="flex-1 min-w-0">
+                <p className="font-extrabold text-slate-800">{meta.title}</p>
+                <p className="text-xs font-bold text-slate-500">{meta.subtitle}</p>
+              </div>
+              <span className="text-sm font-extrabold text-amber-700">⭐{meta.stars}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs font-bold text-slate-400">
+          Mỗi chủ đề tự động dùng được cả {Object.keys(GAME_META).length} trò chơi — thêm từ vựng là có thêm bài tập.
+        </p>
+      </section>
+    </div>
+  );
+}
+
+function SettingsTab({
+  auth,
+  content,
+  onToast,
+}: {
+  auth: ReturnType<typeof useAuth>;
+  content: ReturnType<typeof useContent>;
+  onToast: (m: string) => void;
+}) {
+  const [pw1, setPw1] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [importText, setImportText] = useState('');
+  const [error, setError] = useState('');
+
+  const changePassword = () => {
+    if (pw1.length < 6) {
+      setError('Mật khẩu cần ít nhất 6 ký tự.');
+      return;
+    }
+    if (pw1 !== pw2) {
+      setError('Hai ô mật khẩu chưa khớp.');
+      return;
+    }
+    if (auth.currentUser) auth.changeAdminPassword(auth.currentUser.id, pw1);
+    setPw1('');
+    setPw2('');
+    setError('');
+    onToast('Đã đổi mật khẩu quản trị.');
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {auth.isDefaultAdminPassword && (
+        <p className="rounded-2xl bg-amber-100 border-2 border-amber-300 px-4 py-3 text-sm font-extrabold text-amber-800">
+          ⚠️ Tài khoản quản trị vẫn đang dùng mật khẩu mặc định <b>admin123</b>. Hãy đổi ngay bên dưới.
+        </p>
+      )}
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-3">Đổi mật khẩu quản trị</h2>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input
+            type="password"
+            placeholder="Mật khẩu mới"
+            value={pw1}
+            onChange={(e) => setPw1(e.target.value)}
+            className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
+          />
+          <input
+            type="password"
+            placeholder="Nhập lại mật khẩu"
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
+          />
+        </div>
+        {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
+        <div className="mt-3">
+          <BigButton variant="secondary" onClick={changePassword}>
+            Đổi mật khẩu
+          </BigButton>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-2">Sao lưu nội dung</h2>
+        <p className="text-sm font-bold text-slate-500 mb-3">
+          Sao chép đoạn JSON dưới đây để lưu lại, hoặc dán JSON vào ô bên dưới rồi bấm Nhập để khôi phục.
+        </p>
+        <textarea
+          readOnly
+          value={content.exportJson()}
+          onFocus={(e) => e.currentTarget.select()}
+          className="w-full h-32 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
+        />
+        <textarea
+          placeholder="Dán JSON vào đây để nhập…"
+          value={importText}
+          onChange={(e) => setImportText(e.target.value)}
+          className="mt-2 w-full h-24 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
+        />
+        <div className="mt-3 flex flex-wrap gap-2">
+          <BigButton
+            variant="secondary"
+            disabled={!importText.trim()}
+            onClick={() => {
+              const err = content.importJson(importText);
+              if (err) setError(err);
+              else {
+                setError('');
+                setImportText('');
+                onToast('Đã nhập nội dung.');
+              }
+            }}
+          >
+            Nhập JSON
+          </BigButton>
+          <BigButton
+            variant="danger"
+            onClick={() => {
+              content.resetToBuiltIn();
+              onToast('Đã khôi phục về nội dung gốc.');
+            }}
+          >
+            Khôi phục nội dung gốc
+          </BigButton>
+        </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1">Lưu ý về bảo mật</h2>
+        <p className="text-sm font-bold text-slate-500">
+          Bản này chạy hoàn toàn trong trình duyệt: tài khoản, mật khẩu và tiến độ đều nằm trong
+          <code className="mx-1 bg-slate-100 px-1 rounded">localStorage</code> của máy này. Người dùng máy tính này
+          vẫn có thể xem/xoá dữ liệu bằng DevTools. Nếu muốn dùng cho nhiều máy hoặc cả lớp học, cần bổ sung
+          server + database thật.
+        </p>
+      </section>
+    </div>
+  );
+}

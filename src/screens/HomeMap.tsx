@@ -1,16 +1,18 @@
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
-import { topics } from '../data/topics';
-import { LEVEL_GAMES, LEVEL_META } from '../data/levels';
+import { LEVEL_META, gamesForLevel } from '../data/levels';
+import type { Topic } from '../types';
 import type { UserProgress } from '../types';
 
 interface Props {
   progress: UserProgress;
+  topics: Topic[];
   onOpenTopic: (topicId: string) => void;
 }
 
-export function HomeMap({ progress, onOpenTopic }: Props) {
-  const totalGames = LEVEL_GAMES[progress.level].length;
+export function HomeMap({ progress, topics, onOpenTopic }: Props) {
+  const levelGames = gamesForLevel(progress.level);
+  const totalGames = levelGames.length;
 
   return (
     <div className="mx-auto max-w-4xl px-3 py-5">
@@ -24,7 +26,7 @@ export function HomeMap({ progress, onOpenTopic }: Props) {
       <div className="grid gap-4 sm:grid-cols-2">
         {topics.map((topic, i) => {
           const done = progress.completedGames[topic.id] ?? [];
-          const doneInLevel = LEVEL_GAMES[progress.level].filter((g) => done.includes(g)).length;
+          const doneInLevel = levelGames.filter((g) => done.includes(g)).length;
           const finished = doneInLevel >= totalGames;
           return (
             <motion.button
