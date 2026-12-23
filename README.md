@@ -1,5 +1,7 @@
 # Kids English Adventure 🌈
 
+**▶️ Chơi ngay: https://duongthbhtech.github.io/English-for-kid/**
+
 Web game học & giao tiếp tiếng Anh cho trẻ em. Không cần backend — tài khoản, nội dung và
 tiến độ đều lưu ở `localStorage` của trình duyệt.
 
@@ -37,6 +39,40 @@ dán link vào Cài đặt → bật *Tự động tải mỗi lần mở app*. 
 > ⚠️ File **toàn bộ** chứa tên bé và PIN đã băm — đừng để công khai. URL đồng bộ chỉ nên trỏ tới file
 > *nội dung*. Host phải cho phép CORS (Gist raw và GitHub Pages thì được; link chia sẻ Google Drive
 > thường bị chặn).
+
+## Deploy
+
+Đẩy lên nhánh `main` là **tự động deploy** qua GitHub Actions
+(`.github/workflows/deploy.yml`): lint → test → build → publish.
+**Test fail thì không deploy** — link đang chạy không bao giờ hỏng vì một commit lỗi.
+
+```bash
+npm run test:live   # kiểm bản đã deploy thật (Playwright trỏ vào link công khai)
+```
+
+Muốn dùng Netlify thay GitHub Pages thì đã có sẵn `netlify.toml` — chỉ cần kết nối repo,
+không phải sửa gì. `vite.config.ts` dùng `base: './'` nên bản build chạy được ở cả thư mục
+gốc lẫn thư mục con.
+
+### Dùng trên máy tính bảng của bé
+
+Mở link bằng Safari/Chrome → **Chia sẻ → Thêm vào màn hình chính**. App sẽ có icon riêng và
+chạy toàn màn hình, không thanh địa chỉ (đã khai báo `public/manifest.webmanifest`).
+
+### ⚠️ Mỗi thiết bị có dữ liệu riêng
+
+App **không có server**, mọi thứ nằm trong `localStorage` của từng trình duyệt. Nghĩa là:
+
+| | |
+|---|---|
+| Mở link ở máy khác | ✅ Chơi được bình thường |
+| Tiến độ, sao, hồ sơ bé | ❌ **Không tự đồng bộ** — mỗi máy một bộ riêng |
+| Chuyển dữ liệu sang máy mới | Quản trị → Cài đặt → *Tải toàn bộ* rồi *Mở file sao lưu* ở máy kia |
+| Chủ đề/nội dung tự soạn | Dùng *Đồng bộ nội dung từ URL* là mọi máy tự nhận |
+
+Mật khẩu quản trị mặc định `admin123` giờ nằm sau một link công khai — **hãy đổi ngay**
+(Quản trị → Cài đặt). Lưu ý: vì không có server nên kẻ lạ đăng nhập cũng chỉ sửa được bản
+sao trong trình duyệt của chính họ, không đụng tới dữ liệu của bé.
 
 ## Chạy local
 
