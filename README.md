@@ -48,9 +48,21 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-Test nằm ở `src/hooks/__tests__/` — chủ yếu là **test hồi quy** cho các lỗi đã từng gặp
-(tạo hồ sơ xong không vào được game, mua quà báo sai, tiến độ lẫn giữa các cấp).
-Thêm tính năng đụng tới `useAuth`/`useProgress` thì chạy `npm test` trước khi commit.
+### Test (22 test, 2 tầng)
+
+| Tệp | Kiểm gì |
+|---|---|
+| `src/hooks/__tests__/` | Logic hooks: đăng nhập, mua quà, mở khoá cấp, migrate dữ liệu |
+| `src/__tests__/flows.test.tsx` | **Bấm thật trên giao diện thật**: tạo hồ sơ → vào bản đồ → chơi hết một game → nhận sao → mua quà; làm đề; nghe hiểu |
+
+Tầng thứ hai là quan trọng nhất: nó render toàn bộ `App` trong jsdom và mô phỏng thao tác
+người dùng, nên bắt được loại lỗi mà `tsc` và lint **không thấy** — kiểu "bấm nút không có
+gì xảy ra". `src/test/setup.ts` giả lập Web Speech API, Web Audio và canvas-confetti; mảng
+`spoken` trong đó còn cho phép khẳng định *"app đã đọc đúng câu này"* hoặc *"app không tự
+đọc khi chưa bấm"*.
+
+Mọi test ở đây đều được kiểm chứng: cố tình hoàn tác bản sửa thì test phải fail. Chạy
+`npm test` trước khi commit.
 
 > Mẹo: mở bằng **Chrome / Edge** để micro (SpeechRecognition) hoạt động. Safari/Firefox vẫn chơi
 > được bình thường — app tự chuyển sang nút **"Mình đã đọc rồi! ✅"**.
