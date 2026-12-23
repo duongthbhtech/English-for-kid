@@ -70,6 +70,16 @@ build lại**:
 3. Lấy khoá ở **Settings → API Keys** rồi dán vào app: **Quản trị → Đồng bộ** → **Kết nối** →
    đăng ký/đăng nhập một email gia đình. Làm y hệt trên máy thứ hai với **cùng email**.
 
+**Không cần đi tìm Project URL.** Ô “Dự án Supabase” nhận cả 4 kiểu, app tự suy ra địa chỉ và
+hiện lên để bạn kiểm lại trước khi bấm Kết nối:
+
+| Dán vào | Kết quả |
+|---|---|
+| `https://supabase.com/dashboard/project/abcd…/settings/api-keys` | ✓ lấy ref từ link thanh địa chỉ |
+| `https://abcd….supabase.co` | ✓ giữ nguyên |
+| `abcd….supabase.co` | ✓ tự thêm `https://` |
+| `abcd…` (chỉ project ref) | ✓ tự dựng URL |
+
 **Lấy khoá ở đâu** — Supabase có hai thế hệ khoá, app nhận cả hai:
 
 | Dự án | Tab trong Settings → API Keys | Hàng cần lấy | Bắt đầu bằng |

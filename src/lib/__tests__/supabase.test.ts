@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateConfig } from '../supabase';
+import { normalizeProjectUrl, validateConfig } from '../supabase';
 
 const URL_OK = 'https://abcdefghijkl.supabase.co';
 const PUBLISHABLE = 'sb_publishable_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3';
@@ -33,8 +33,13 @@ describe('kiểm tra cấu hình Supabase', () => {
     expect(validateConfig('http://abc.supabase.co', PUBLISHABLE)).toMatch(/https/);
   });
 
-  it('nhắc khi dán nhầm cả đường dẫn API', () => {
-    expect(validateConfig(URL_OK + '/rest/v1/', PUBLISHABLE)).toMatch(/Project URL thôi/);
+  it('chấp nhận cả khi dán kèm đường dẫn API thừa (tự cắt bỏ)', () => {
+    expect(validateConfig(URL_OK + '/rest/v1/', PUBLISHABLE)).toBeNull();
+  });
+
+  it('chấp nhận khi dán nguyên link dashboard thay vì Project URL', () => {
+    const dash = 'https://supabase.com/dashboard/project/abcdefghijklmnop/settings/api-keys';
+    expect(validateConfig(dash, PUBLISHABLE)).toBeNull();
   });
 
   it('từ chối khoá sai định dạng', () => {
@@ -43,5 +48,44 @@ describe('kiểm tra cấu hình Supabase', () => {
 
   it('từ chối khoá bị cắt ngắn', () => {
     expect(validateConfig(URL_OK, 'sb_publishable_abc')).toMatch(/ngắn|định dạng/);
+  });
+});
+
+describe('suy ra Project URL', () => {
+  const REF = 'abcdefghijklmnop';
+  const EXPECTED = `https://${REF}.supabase.co`;
+
+  it('nhận Project URL đầy đủ', () => {
+    expect(normalizeProjectUrl(EXPECTED)).toBe(EXPECTED);
+    expect(normalizeProjectUrl(EXPECTED + '/')).toBe(EXPECTED);
+  });
+
+  it('tự thêm https khi thiếu', () => {
+    expect(normalizeProjectUrl(`${REF}.supabase.co`)).toBe(EXPECTED);
+  });
+
+  // Đây là trường hợp hay gặp nhất: trang API Keys chỉ hiện khoá, người dùng
+  // không tìm thấy Project URL nên dán nguyên link trên thanh địa chỉ.
+  it('lấy được ref từ link dashboard', () => {
+    expect(normalizeProjectUrl(`https://supabase.com/dashboard/project/${REF}/settings/api-keys`)).toBe(EXPECTED);
+    expect(normalizeProjectUrl(`https://supabase.com/dashboard/project/${REF}`)).toBe(EXPECTED);
+  });
+
+  it('nhận riêng project ref', () => {
+    expect(normalizeProjectUrl(REF)).toBe(EXPECTED);
+  });
+
+  it('bỏ đường dẫn API thừa', () => {
+    expect(normalizeProjectUrl(`${EXPECTED}/rest/v1/`)).toBe(EXPECTED);
+  });
+
+  it('bỏ khoảng trắng do sao chép', () => {
+    expect(normalizeProjectUrl(`  ${EXPECTED}  `)).toBe(EXPECTED);
+  });
+
+  it('trả null khi không nhận ra', () => {
+    expect(normalizeProjectUrl('')).toBeNull();
+    expect(normalizeProjectUrl('abc')).toBeNull();
+    expect(normalizeProjectUrl('http://khong-phai-supabase')).toBeNull();
   });
 });

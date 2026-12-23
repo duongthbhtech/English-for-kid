@@ -1,6 +1,7 @@
 import { CheckCircle2, Cloud, CloudOff, LogIn, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
+import { normalizeProjectUrl } from '../../lib/supabase';
 import type { useSync } from '../../hooks/useSync';
 
 const SQL_HINT = 'supabase/schema.sql';
@@ -33,12 +34,11 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
             <code className="bg-slate-100 px-1 rounded">{SQL_HINT}</code> trong repo rồi bấm <b>Run</b>.
           </li>
           <li>
-            Vào <b>Settings → API Keys</b> (mục <i>Project Settings</i>, biểu tượng bánh răng ở thanh bên
-            trái). Chép <b>Project URL</b> và khoá công khai dán xuống dưới:
+            Vào <b>Settings → API Keys</b> và chép khoá <b>công khai</b>:
             <ul className="mt-1 ml-1 space-y-0.5 list-disc pl-4 font-semibold text-slate-500">
               <li>
-                Dự án mới: tab <b>Publishable and secret API keys</b> → hàng <b>Publishable key</b>,
-                bắt đầu bằng <code className="bg-slate-100 px-1 rounded">sb_publishable_</code>
+                Dự án mới: hàng <b>Publishable key</b>, bắt đầu bằng{' '}
+                <code className="bg-slate-100 px-1 rounded">sb_publishable_</code>
               </li>
               <li>
                 Dự án cũ: tab <b>Legacy API keys</b> → hàng <b>anon public</b>, bắt đầu bằng{' '}
@@ -46,21 +46,44 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
               </li>
             </ul>
           </li>
+          <li>
+            Ô “dự án” bên dưới: <b>không cần đi tìm Project URL</b>. Cứ sao chép nguyên cái link đang
+            hiện trên thanh địa chỉ trình duyệt (dạng{' '}
+            <code className="bg-slate-100 px-1 rounded">supabase.com/dashboard/project/…</code>) rồi dán
+            vào — app tự suy ra địa chỉ dự án.
+          </li>
         </ol>
 
         <div className="grid gap-2">
-          <input
-            placeholder="https://xxxxxxxx.supabase.co"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
-          />
-          <input
-            placeholder="sb_publishable_… hoặc eyJ…"
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
-          />
+          <label className="text-sm font-extrabold text-slate-600">
+            Dự án Supabase
+            <input
+              placeholder="Dán link dashboard, Project URL, hoặc project ref"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              className="mt-1 w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
+            />
+            {url.trim() && (
+              <span
+                className={`mt-1 block text-xs font-bold ${
+                  normalizeProjectUrl(url) ? 'text-emerald-600' : 'text-amber-600'
+                }`}
+              >
+                {normalizeProjectUrl(url)
+                  ? `✓ Sẽ kết nối tới ${normalizeProjectUrl(url)}`
+                  : 'Chưa nhận ra dự án — thử dán nguyên link trên thanh địa chỉ.'}
+              </span>
+            )}
+          </label>
+          <label className="text-sm font-extrabold text-slate-600">
+            Khoá công khai
+            <input
+              placeholder="sb_publishable_… hoặc eyJ…"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              className="mt-1 w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
+            />
+          </label>
         </div>
         {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
         <p className="mt-2 text-xs font-bold text-amber-700 bg-amber-50 rounded-2xl px-3 py-2">

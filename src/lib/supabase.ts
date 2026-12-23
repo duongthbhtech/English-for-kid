@@ -33,18 +33,53 @@ export function saveConfig(c: SupabaseConfig | null) {
 }
 
 /**
+ * Suy ra Project URL từ bất cứ thứ gì người dùng dán vào.
+ *
+ * Vị trí "Project URL" trong dashboard Supabase bị đổi liên tục, nên thay vì bắt
+ * bố mẹ đi tìm, ta chấp nhận cả 4 kiểu dán:
+ *   - https://abcdxyz.supabase.co              (Project URL đầy đủ)
+ *   - abcdxyz.supabase.co                      (thiếu https)
+ *   - abcdxyz                                  (chỉ project ref)
+ *   - https://supabase.com/dashboard/project/abcdxyz/settings/api-keys
+ *                                              (dán nguyên link trên thanh địa chỉ)
+ * Trả về null nếu không nhận ra.
+ */
+export function normalizeProjectUrl(input: string): string | null {
+  const raw = input.trim().replace(/\s+/g, '');
+  if (!raw) return null;
+
+  // Dán nguyên link dashboard -> lấy project ref trong đường dẫn
+  const dash = raw.match(/supabase\.(?:com|green)\/dashboard\/project\/([a-z0-9]{8,})/i);
+  if (dash) return `https://${dash[1].toLowerCase()}.supabase.co`;
+
+  // URL của chính dự án (có hoặc không có https, có thể kèm đường dẫn thừa)
+  const host = raw.match(/^(?:https?:\/\/)?([a-z0-9-]{8,})\.supabase\.(co|in)\b/i);
+  if (host) return `https://${host[1].toLowerCase()}.supabase.${host[2].toLowerCase()}`;
+
+  // Chỉ project ref
+  if (/^[a-z0-9]{15,}$/i.test(raw)) return `https://${raw.toLowerCase()}.supabase.co`;
+
+  // Tên miền riêng / self-host: giữ nguyên nhưng bắt buộc https
+  if (/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) {
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
  * Supabase có HAI thế hệ khoá:
  *   - mới:  sb_publishable_…  (công khai, dùng được)  /  sb_secret_…  (BÍ MẬT, cấm)
  *   - cũ:   anon JWT eyJ…     (công khai, dùng được)  /  service_role (BÍ MẬT, cấm)
  * Hàm này chấp nhận cả hai loại công khai và chặn cả hai loại bí mật.
  */
 export function validateConfig(url: string, anonKey: string): string | null {
-  const u = url.trim().replace(/\/$/, '');
   const k = anonKey.trim();
-
-  if (!/^https:\/\//i.test(u)) return 'Project URL phải bắt đầu bằng https://';
-  if (/\/(rest|auth|storage)\//.test(u) || /\/v1/.test(u))
-    return 'Dán Project URL thôi (https://xxxx.supabase.co), không kèm đường dẫn phía sau.';
+  if (!normalizeProjectUrl(url))
+    return 'Không nhận ra dự án. Dán Project URL (https://xxxx.supabase.co), hoặc chỉ project ref, hoặc nguyên link dashboard trên thanh địa chỉ.';
 
   // Chặn khoá bí mật — quan trọng hơn mọi kiểm tra khác.
   if (/^sb_secret_/i.test(k))
@@ -68,7 +103,7 @@ export function getClient(): SupabaseClient | null {
   if (client) return client;
   const cfg = loadConfig();
   if (!cfg) return null;
-  client = createClient(cfg.url.replace(/\/$/, ''), cfg.anonKey, {
+  client = createClient(normalizeProjectUrl(cfg.url) ?? cfg.url, cfg.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'kea.sb-auth' },
   });
   return client;

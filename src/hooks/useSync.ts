@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { getClient, isSyncConfigured, loadConfig, saveConfig, validateConfig } from '../lib/supabase';
+import {
+  getClient,
+  isSyncConfigured,
+  loadConfig,
+  normalizeProjectUrl,
+  saveConfig,
+  validateConfig,
+} from '../lib/supabase';
 import { mergeProgress } from '../utils/mergeProgress';
 import { loadProgressFor } from './useProgress';
 import { defaultProgress } from './useProgress';
@@ -59,7 +66,7 @@ export function useSync() {
   const connect = useCallback((url: string, anonKey: string): string | null => {
     const err = validateConfig(url, anonKey);
     if (err) return err;
-    saveConfig({ url: url.trim(), anonKey: anonKey.trim() });
+    saveConfig({ url: normalizeProjectUrl(url)!, anonKey: anonKey.trim() });
     setConfigured(true);
     setError('');
     return null;
