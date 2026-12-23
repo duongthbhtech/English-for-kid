@@ -1,0 +1,57 @@
+import { motion } from 'framer-motion';
+import { Star } from 'lucide-react';
+import { topics } from '../data/topics';
+import { LEVEL_GAMES, LEVEL_META } from '../data/levels';
+import type { UserProgress } from '../types';
+
+interface Props {
+  progress: UserProgress;
+  onOpenTopic: (topicId: string) => void;
+}
+
+export function HomeMap({ progress, onOpenTopic }: Props) {
+  const totalGames = LEVEL_GAMES[progress.level].length;
+
+  return (
+    <div className="mx-auto max-w-4xl px-3 py-5">
+      <div className="text-center mb-5">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-800">Chọn hòn đảo nào! 🗺️</h1>
+        <p className="text-base font-bold text-slate-500 mt-1">
+          Cấp độ: {LEVEL_META[progress.level].emoji} {LEVEL_META[progress.level].ages}
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {topics.map((topic, i) => {
+          const done = progress.completedGames[topic.id] ?? [];
+          const doneInLevel = LEVEL_GAMES[progress.level].filter((g) => done.includes(g)).length;
+          const finished = doneInLevel >= totalGames;
+          return (
+            <motion.button
+              key={topic.id}
+              type="button"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.07 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => onOpenTopic(topic.id)}
+              className={`relative overflow-hidden text-left rounded-[2rem] border-b-[6px] border-black/20 bg-gradient-to-br ${topic.color} p-5 min-h-[150px] active:border-b-0 active:translate-y-1.5`}
+            >
+              <span className="absolute -right-4 -bottom-6 text-[7rem] opacity-25 select-none">{topic.emoji}</span>
+              <div className="relative">
+                <div className="text-5xl mb-1">{topic.emoji}</div>
+                <h2 className="text-2xl font-extrabold text-white drop-shadow-sm">{topic.title}</h2>
+                <p className="text-base font-bold text-white/90">{topic.titleVi}</p>
+                <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1 text-sm font-extrabold text-slate-700">
+                  <Star size={16} className="fill-amber-400 text-amber-500" />
+                  {doneInLevel}/{totalGames} trò chơi
+                  {finished && <span className="ml-1">🏅</span>}
+                </div>
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

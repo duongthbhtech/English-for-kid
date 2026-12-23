@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    margin: 0;
+    font-family: 'Baloo 2', 'Nunito', 'Comic Sans MS', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+  button {
+    font-family: inherit;
+  }
+}
+
+@utility kid-card {
+  @apply rounded-3xl border-b-4 transition-all duration-100 active:border-b-0 active:translate-y-1;
+}

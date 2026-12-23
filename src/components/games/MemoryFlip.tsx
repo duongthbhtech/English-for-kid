@@ -1,0 +1,137 @@
+import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { GameFrame } from '../ui/GameFrame';
+import { popConfetti } from '../../utils/celebrate';
+import { shuffle, vocabForLevel, type GameProps } from './types';
+import type { VocabItem } from '../../types';
+
+interface Card {
+  key: string;
+  vocabId: string;
+  kind: 'emoji' | 'word';
+  item: VocabItem;
+}
+
+export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const pairCount = level === 'level1' ? 4 : 6;
+
+  const cards = useMemo<Card[]>(() => {
+    const picked = shuffle(vocabForLevel(topic, level)).slice(0, pairCount);
+    const deck = picked.flatMap<Card>((item) => [
+      { key: `${item.id}-e`, vocabId: item.id, kind: 'emoji', item },
+      { key: `${item.id}-w`, vocabId: item.id, kind: 'word', item },
+    ]);
+    return shuffle(deck);
+  }, [topic, level, pairCount]);
+
+  const [flipped, setFlipped] = useState<string[]>([]);
+  const [matched, setMatched] = useState<string[]>([]);
+  const [locked, setLocked] = useState(false);
+
+  const matchedPairs = matched.length / 2;
+
+  useEffect(() => {
+    if (matchedPairs === pairCount && pairCount > 0) {
+      const t = setTimeout(() => onComplete(3), 700);
+      return () => clearTimeout(t);
+    }
+  }, [matchedPairs, pairCount, onComplete]);
+
+  const handleFlip = useCallback(
+    (card: Card) => {
+      if (locked || flipped.includes(card.key) || matched.includes(card.key)) return;
+      sfx('flip');
+      speech.speak(card.item.word);
+      const next = [...flipped, card.key];
+      setFlipped(next);
+
+      if (next.length === 2) {
+        setLocked(true);
+        const [a, b] = next.map((k) => cards.find((c) => c.key === k)!);
+        if (a.vocabId === b.vocabId) {
+          setTimeout(() => {
+            sfx('correct');
+            popConfetti();
+            speech.speak(`${a.item.word}. ${a.item.sentence}`);
+            setMatched((m) => [...m, a.key, b.key]);
+            setFlipped([]);
+            setLocked(false);
+          }, 450);
+        } else {
+          setTimeout(() => {
+            sfx('wrong');
+            setFlipped([]);
+            setLocked(false);
+          }, 850);
+        }
+      }
+    },
+    [locked, flipped, matched, cards, sfx, speech],
+  );
+
+  return (
+    <GameFrame
+      title="Lật thẻ tìm cặp 🃏"
+      hint="Tìm cặp hình và chữ giống nhau nhé!"
+      step={matchedPairs}
+      totalSteps={pairCount}
+      onExit={onExit}
+    >
+      <div className={`grid gap-2.5 sm:gap-3 ${pairCount === 4 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-6'}`}>
+        {cards.map((card) => {
+          const isOpen = flipped.includes(card.key) || matched.includes(card.key);
+          const isDone = matched.includes(card.key);
+          return (
+            <button
+              key={card.key}
+              type="button"
+              onClick={() => handleFlip(card)}
+              aria-label={isOpen ? card.item.word : 'Thẻ úp'}
+              className="relative aspect-square min-h-[64px]"
+              style={{ perspective: 800 }}
+            >
+              <motion.div
+                className="absolute inset-0"
+                animate={{ rotateY: isOpen ? 180 : 0 }}
+                transition={{ duration: 0.35 }}
+                style={{ transformStyle: 'preserve-3d' }}
+              >
+                <div
+                  className="absolute inset-0 rounded-3xl bg-gradient-to-br from-violet-400 to-fuchsia-500 border-b-4 border-violet-700 grid place-items-center text-3xl"
+                  style={{ backfaceVisibility: 'hidden' }}
+                >
+                  ❓
+                </div>
+                <div
+                  className={`absolute inset-0 rounded-3xl border-b-4 grid place-items-center p-1 text-center ${
+                    isDone ? 'bg-lime-200 border-lime-500' : 'bg-white border-slate-300'
+                  }`}
+                  style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                >
+                  {card.kind === 'emoji' ? (
+                    <span className="text-4xl sm:text-5xl">{card.item.emoji}</span>
+                  ) : (
+                    <span className="text-sm sm:text-lg font-extrabold text-slate-700 leading-tight break-words">
+                      {card.item.word}
+                    </span>
+                  )}
+                </div>
+              </motion.div>
+            </button>
+          );
+        })}
+      </div>
+      <AnimatePresence>
+        {matchedPairs === pairCount && (
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-5 text-center text-2xl font-extrabold text-emerald-600"
+          >
+            Giỏi quá! 🎉
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </GameFrame>
+  );
+}

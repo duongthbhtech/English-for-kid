@@ -1,0 +1,78 @@
+import { Flame, PawPrint, Volume2, VolumeX } from 'lucide-react';
+import { StarBadge } from '../ui/StarBadge';
+import { LEVEL_META } from '../../data/levels';
+import type { AgeLevel, UserProgress } from '../../types';
+
+interface Props {
+  progress: UserProgress;
+  muted: boolean;
+  onToggleMute: () => void;
+  onChangeLevel: (level: AgeLevel) => void;
+  onOpenPet: () => void;
+  onHome: () => void;
+}
+
+const LEVELS: AgeLevel[] = ['level1', 'level2', 'level3'];
+
+export function Header({ progress, muted, onToggleMute, onChangeLevel, onOpenPet, onHome }: Props) {
+  return (
+    <header className="sticky top-0 z-20 backdrop-blur bg-white/70 border-b-2 border-white">
+      <div className="mx-auto max-w-4xl px-3 py-2 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onHome}
+          aria-label="Về bản đồ"
+          className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-white border-b-4 border-slate-300 text-3xl active:border-b-0 active:translate-y-1"
+        >
+          {progress.avatar}
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <StarBadge count={progress.stars} size="sm" />
+          {progress.streakDays > 0 && (
+            <div className="flex items-center gap-1 rounded-full bg-orange-100 border-2 border-orange-300 px-2.5 py-1 text-sm font-extrabold text-orange-700">
+              <Flame size={15} className="fill-orange-400 text-orange-500" />
+              {progress.streakDays}
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1" />
+
+        <div className="flex items-center gap-1 rounded-full bg-white border-2 border-slate-200 p-1">
+          {LEVELS.map((lv) => (
+            <button
+              key={lv}
+              type="button"
+              onClick={() => onChangeLevel(lv)}
+              aria-label={`Cấp độ ${LEVEL_META[lv].ages}`}
+              className={`h-9 px-2 rounded-full text-base font-extrabold transition-colors ${
+                progress.level === lv ? 'bg-amber-300 text-amber-950' : 'text-slate-400 hover:bg-slate-100'
+              }`}
+            >
+              {LEVEL_META[lv].emoji}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenPet}
+          aria-label="Thú cưng & sticker"
+          className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-pink-200 border-b-4 border-pink-400 text-pink-800 active:border-b-0 active:translate-y-1"
+        >
+          <PawPrint size={24} strokeWidth={2.6} />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-label={muted ? 'Bật tiếng' : 'Tắt tiếng'}
+          className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-white border-b-4 border-slate-300 text-slate-600 active:border-b-0 active:translate-y-1"
+        >
+          {muted ? <VolumeX size={24} strokeWidth={2.6} /> : <Volume2 size={24} strokeWidth={2.6} />}
+        </button>
+      </div>
+    </header>
+  );
+}
