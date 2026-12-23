@@ -32,13 +32,32 @@ export function saveConfig(c: SupabaseConfig | null) {
   client = null;
 }
 
+/**
+ * Supabase có HAI thế hệ khoá:
+ *   - mới:  sb_publishable_…  (công khai, dùng được)  /  sb_secret_…  (BÍ MẬT, cấm)
+ *   - cũ:   anon JWT eyJ…     (công khai, dùng được)  /  service_role (BÍ MẬT, cấm)
+ * Hàm này chấp nhận cả hai loại công khai và chặn cả hai loại bí mật.
+ */
 export function validateConfig(url: string, anonKey: string): string | null {
-  const u = url.trim();
+  const u = url.trim().replace(/\/$/, '');
   const k = anonKey.trim();
-  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(u))
-    return 'Project URL phải có dạng https://xxxx.supabase.co';
-  if (k.length < 40) return 'Anon key trông quá ngắn — kiểm tra lại.';
-  if (/service_role/i.test(k)) return 'Đây là service_role key — TUYỆT ĐỐI không dùng. Hãy lấy anon/public key.';
+
+  if (!/^https:\/\//i.test(u)) return 'Project URL phải bắt đầu bằng https://';
+  if (/\/(rest|auth|storage)\//.test(u) || /\/v1/.test(u))
+    return 'Dán Project URL thôi (https://xxxx.supabase.co), không kèm đường dẫn phía sau.';
+
+  // Chặn khoá bí mật — quan trọng hơn mọi kiểm tra khác.
+  if (/^sb_secret_/i.test(k))
+    return 'Đây là SECRET key (sb_secret_…) — tuyệt đối không dán vào đây. Hãy lấy khoá Publishable.';
+  if (/service_role/i.test(k))
+    return 'Đây là service_role key — tuyệt đối không dán vào đây. Hãy lấy khoá anon public.';
+
+  const isNew = /^sb_publishable_/.test(k);
+  const isLegacyJwt = /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(k);
+  if (!isNew && !isLegacyJwt)
+    return 'Khoá không đúng định dạng. Phải bắt đầu bằng "sb_publishable_" (dự án mới) hoặc "eyJ" (dự án cũ).';
+  if (k.length < 30) return 'Khoá trông quá ngắn — có thể bị thiếu khi sao chép.';
+
   return null;
 }
 

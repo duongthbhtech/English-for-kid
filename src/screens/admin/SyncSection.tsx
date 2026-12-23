@@ -33,7 +33,18 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
             <code className="bg-slate-100 px-1 rounded">{SQL_HINT}</code> trong repo rồi bấm <b>Run</b>.
           </li>
           <li>
-            Vào <b>Project Settings → API</b>, chép <b>Project URL</b> và <b>anon public</b> key dán xuống dưới.
+            Vào <b>Settings → API Keys</b> (mục <i>Project Settings</i>, biểu tượng bánh răng ở thanh bên
+            trái). Chép <b>Project URL</b> và khoá công khai dán xuống dưới:
+            <ul className="mt-1 ml-1 space-y-0.5 list-disc pl-4 font-semibold text-slate-500">
+              <li>
+                Dự án mới: tab <b>Publishable and secret API keys</b> → hàng <b>Publishable key</b>,
+                bắt đầu bằng <code className="bg-slate-100 px-1 rounded">sb_publishable_</code>
+              </li>
+              <li>
+                Dự án cũ: tab <b>Legacy API keys</b> → hàng <b>anon public</b>, bắt đầu bằng{' '}
+                <code className="bg-slate-100 px-1 rounded">eyJ</code>
+              </li>
+            </ul>
           </li>
         </ol>
 
@@ -45,7 +56,7 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
             className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
           />
           <input
-            placeholder="anon public key (chuỗi dài bắt đầu bằng eyJ…)"
+            placeholder="sb_publishable_… hoặc eyJ…"
             value={key}
             onChange={(e) => setKey(e.target.value)}
             className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
@@ -53,8 +64,9 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
         </div>
         {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
         <p className="mt-2 text-xs font-bold text-amber-700 bg-amber-50 rounded-2xl px-3 py-2">
-          ⚠️ Chỉ dùng <b>anon public</b> key — khoá này được thiết kế để công khai và bị chặn bởi Row Level
-          Security. Tuyệt đối không dán <b>service_role</b> key.
+          ⚠️ Chỉ dùng khoá <b>công khai</b> (<code>sb_publishable_…</code> hoặc <code>anon public</code>).
+          Khoá này sinh ra để công khai và bị chặn bởi Row Level Security. Tuyệt đối không dán{' '}
+          <code>sb_secret_…</code> hay <code>service_role</code> — app sẽ từ chối, nhưng đừng thử.
         </p>
         <div className="mt-3">
           <BigButton

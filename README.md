@@ -67,12 +67,21 @@ build lại**:
 
 1. Tạo dự án miễn phí ở [supabase.com](https://supabase.com) (gói Free thừa cho một gia đình).
 2. **SQL Editor → New query** → dán toàn bộ `supabase/schema.sql` → **Run**.
-3. Trên app: **Quản trị → Đồng bộ** → dán **Project URL** + **anon public key** → **Kết nối** →
-   đăng ký/đăng nhập một email gia đình. Làm y hệt vậy trên máy thứ hai với **cùng email**.
+3. Lấy khoá ở **Settings → API Keys** rồi dán vào app: **Quản trị → Đồng bộ** → **Kết nối** →
+   đăng ký/đăng nhập một email gia đình. Làm y hệt trên máy thứ hai với **cùng email**.
 
-> ⚠️ Chỉ dùng **anon public** key. Khoá này được thiết kế để công khai và bị chặn bởi Row Level
-> Security (`family_id = auth.uid()`), nên mỗi gia đình chỉ đọc được dữ liệu của mình. **Tuyệt đối
-> không dán `service_role` key** — app có kiểm tra và từ chối nếu phát hiện.
+**Lấy khoá ở đâu** — Supabase có hai thế hệ khoá, app nhận cả hai:
+
+| Dự án | Tab trong Settings → API Keys | Hàng cần lấy | Bắt đầu bằng |
+|---|---|---|---|
+| Mới (2025+) | *Publishable and secret API keys* | **Publishable key** | `sb_publishable_` |
+| Cũ | *Legacy API keys* | **anon public** | `eyJ` |
+
+> ⚠️ Chỉ dùng khoá **công khai**. Khoá này sinh ra để công khai và bị chặn bởi Row Level Security
+> (`family_id = auth.uid()`), nên mỗi gia đình chỉ đọc được dữ liệu của mình. **Tuyệt đối không dán
+> `sb_secret_…` hay `service_role`** — app kiểm tra và từ chối cả hai, nhưng đừng thử.
+>
+> Supabase sẽ ngừng khoá `anon`/`service_role` cũ vào cuối 2026 — dự án mới nên dùng Publishable key.
 
 **Cách gộp khi hai máy cùng chơi lúc mất mạng** (`src/utils/mergeProgress.ts`) — không dùng
 "bản mới đè bản cũ" vì kiểu đó làm mất tiến độ một bên:
@@ -111,10 +120,10 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 51 test
+### Test — 3 tầng, 60 test
 
 ```bash
-npm test        # 39 test logic + tương tác (vitest, ~3s)
+npm test        # 48 test logic + tương tác (vitest, ~3s)
 npm run test:e2e   # 12 test layout trên Chromium thật (~20s)
 npm run test:all   # cả hai
 ```
