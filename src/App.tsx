@@ -220,6 +220,7 @@ function KidApp({
       {view.name === 'exam' && (
         <ExamScreen
           topics={topics}
+          privateExams={content.privateExams}
           level={progress.level}
           speech={speech}
           sfx={sfx}

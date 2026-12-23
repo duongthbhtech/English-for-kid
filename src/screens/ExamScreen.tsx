@@ -1,19 +1,23 @@
 import { motion } from 'framer-motion';
-import { ArrowLeft, CheckCircle2, RotateCcw, Shuffle, XCircle } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { ArrowLeft, CheckCircle2, Clock, RotateCcw, Shuffle, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { LEVEL_META } from '../data/levels';
 import { buildExam, countQuestions } from '../utils/examBuilder';
 import { examBank } from '../data/examBank';
+import { entranceExams } from '../data/entranceExams';
+import { countWords, formatClock, gradeQuestion, isFreeText, scoreExam } from '../utils/examGrader';
 import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
-import type { Exam, SkillLevel, Topic } from '../types';
+import type { Exam, ExamQuestion, SkillLevel, Topic } from '../types';
 
 interface Props {
   topics: Topic[];
+  /** Đề bố mẹ tự nhập, chỉ có trên máy này. */
+  privateExams: Exam[];
   level: SkillLevel;
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
@@ -21,7 +25,7 @@ interface Props {
   onFinish: (score: number, total: number) => void;
 }
 
-export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Props) {
+export function ExamScreen({ topics, privateExams, level, speech, sfx, onBack, onFinish }: Props) {
   const { speak } = speech;
   const [scope, setScope] = useState<string | 'all' | null>(null);
   const [bankId, setBankId] = useState<string | null>(null);
@@ -32,13 +36,28 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
   const total = exam ? countQuestions(exam) : 0;
   const answeredCount = Object.keys(answers).length;
 
-  const score = useMemo(() => {
-    if (!exam) return 0;
-    return exam.sections.reduce(
-      (sum, s) => sum + s.questions.filter((q) => answers[q.id] === q.answerId).length,
-      0,
-    );
-  }, [exam, answers]);
+  const allQuestions = useMemo(
+    () => (exam ? exam.sections.flatMap((s) => s.questions) : []),
+    [exam],
+  );
+  const result = useMemo(() => scoreExam(allQuestions, answers), [allQuestions, answers]);
+  const score = result.correct;
+
+  /* ---------- đồng hồ (chỉ với đề có durationMinutes) ---------- */
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const tickRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (tickRef.current) window.clearInterval(tickRef.current);
+    if (!exam?.durationMinutes || submitted) return;
+    setSecondsLeft((prev) => prev ?? exam.durationMinutes! * 60);
+    tickRef.current = window.setInterval(() => {
+      setSecondsLeft((prev) => (prev === null ? null : Math.max(0, prev - 1)));
+    }, 1000);
+    return () => {
+      if (tickRef.current) window.clearInterval(tickRef.current);
+    };
+  }, [exam, submitted]);
 
   const start = useCallback(
     (topicId: string | 'all') => {
@@ -55,7 +74,7 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
   /** Đề nâng cao soạn sẵn — cố định, không sinh lại mỗi lần. */
   const startBank = useCallback(
     (id: string) => {
-      const found = examBank.find((e) => e.id === id);
+      const found = [...examBank, ...entranceExams, ...privateExams].find((e) => e.id === id);
       if (!found) return;
       sfx('click');
       setBankId(id);
@@ -63,8 +82,9 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
       setExam(found);
       setAnswers({});
       setSubmitted(false);
+      setSecondsLeft(found.durationMinutes ? found.durationMinutes * 60 : null);
     },
-    [sfx],
+    [sfx, privateExams],
   );
 
   /** Làm lại ĐÚNG đề vừa nộp: giữ nguyên câu hỏi, chỉ xoá đáp án đã chọn. */
@@ -72,18 +92,16 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
     sfx('click');
     setAnswers({});
     setSubmitted(false);
+    setSecondsLeft(exam?.durationMinutes ? exam.durationMinutes * 60 : null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [sfx]);
+  }, [sfx, exam]);
 
   const submit = useCallback(() => {
     if (!exam) return;
     speech.stopSpeaking();
     setSubmitted(true);
-    const correct = exam.sections.reduce(
-      (sum, s) => sum + s.questions.filter((q) => answers[q.id] === q.answerId).length,
-      0,
-    );
-    if (correct / Math.max(1, total) >= 0.8) {
+    const { correct, graded } = scoreExam(allQuestions, answers);
+    if (correct / Math.max(1, graded || total) >= 0.8) {
       sfx('win');
       bigCelebration();
     } else {
@@ -136,6 +154,60 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
           ))}
         </div>
 
+        {privateExams.length > 0 && (
+          <>
+            <div className="mt-7 mb-2 px-1">
+              <h2 className="text-lg font-extrabold text-slate-700">Đề của bố mẹ 📂</h2>
+              <p className="text-xs font-bold text-slate-400">Chỉ lưu trên máy này.</p>
+            </div>
+            <div className="grid gap-2.5">
+              {privateExams.map((e) => (
+                <motion.button
+                  key={e.id}
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => startBank(e.id)}
+                  className="flex items-center gap-3 rounded-3xl bg-white border-b-4 border-emerald-300 p-4 text-left active:border-b-0 active:translate-y-1"
+                >
+                  <span className="text-3xl shrink-0">📂</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-base font-extrabold text-slate-800 leading-tight">{e.title}</span>
+                    <span className="block text-sm font-bold text-slate-500">
+                      {e.blurb ?? `${countQuestions(e)} câu`}
+                    </span>
+                  </span>
+                  <span className="text-xl shrink-0">▶️</span>
+                </motion.button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <div className="mt-7 mb-2 px-1">
+          <h2 className="text-lg font-extrabold text-slate-700">Thi thử vào lớp 6 🏫</h2>
+          <p className="text-xs font-bold text-slate-400">
+            Mô phỏng cấu trúc đề tuyển sinh vào 6 — có đồng hồ, có phần tự viết.
+          </p>
+        </div>
+        <div className="grid gap-2.5">
+          {entranceExams.map((e) => (
+            <motion.button
+              key={e.id}
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => startBank(e.id)}
+              className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-slate-700 to-slate-900 border-b-[6px] border-black/30 p-4 text-left active:border-b-0 active:translate-y-1.5"
+            >
+              <span className="text-3xl shrink-0">🏫</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-base font-extrabold text-white leading-tight">{e.title}</span>
+                <span className="block text-sm font-bold text-white/80">{e.blurb}</span>
+              </span>
+              <span className="text-xl shrink-0">▶️</span>
+            </motion.button>
+          ))}
+        </div>
+
         <div className="mt-7 mb-2 px-1">
           <h2 className="text-lg font-extrabold text-slate-700">Đề nâng cao 🎓</h2>
           <p className="text-xs font-bold text-slate-400">
@@ -169,7 +241,7 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
   }
 
   /* ---------- làm bài ---------- */
-  const pct = total ? Math.round((score / total) * 100) : 0;
+  const pct = result.graded ? Math.round((score / result.graded) * 100) : 0;
   let qNo = 0;
 
   return (
@@ -185,6 +257,26 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
         subtitle={bankId ? `${total} câu · ${exam.source ?? 'Đề nâng cao'}` : `${total} câu · Cấp ${LEVEL_META[level].label}`}
       />
 
+      {exam.note && !submitted && (
+        <p className="mb-3 rounded-2xl bg-sky-50 border-2 border-sky-200 px-3 py-2 text-sm font-bold text-sky-800">
+          ℹ️ {exam.note}
+        </p>
+      )}
+
+      {secondsLeft !== null && !submitted && (
+        <div
+          className={`mb-3 flex items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 font-extrabold ${
+            secondsLeft <= 60
+              ? 'bg-rose-100 border-rose-300 text-rose-700'
+              : 'bg-slate-100 border-slate-300 text-slate-700'
+          }`}
+        >
+          <Clock size={20} />
+          <span className="tabular-nums text-xl">{formatClock(secondsLeft)}</span>
+          {secondsLeft === 0 && <span className="text-sm">— hết giờ, nhưng vẫn nộp được nhé!</span>}
+        </div>
+      )}
+
       {submitted ? (
         <motion.div
           initial={{ scale: 0.9, opacity: 0 }}
@@ -195,9 +287,14 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
         >
           <div className="text-6xl">{pct >= 80 ? '🏆' : pct >= 50 ? '💪' : '🌱'}</div>
           <p className="mt-1 text-4xl font-extrabold text-slate-800">
-            {score}/{total}
+            {score}/{result.graded}
           </p>
           <p className="text-lg font-extrabold text-slate-600">{pct} điểm</p>
+          {result.needsReview > 0 && (
+            <p className="mt-1 text-sm font-extrabold text-violet-700">
+              ✍️ {result.needsReview} câu viết đoạn — máy không chấm, bé so với bài mẫu bên dưới nhé
+            </p>
+          )}
           <p className="mt-1 text-sm font-bold text-slate-500">
             {pct >= 80 ? 'Xuất sắc! Bé nắm rất chắc.' : pct >= 50 ? 'Khá tốt! Xem lại vài câu bên dưới nhé.' : 'Không sao cả — đọc giải thích rồi làm lại nhé!'}
           </p>
@@ -258,16 +355,19 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
               {section.questions.map((q) => {
                 qNo += 1;
                 const picked = answers[q.id];
-                const isRight = picked === q.answerId;
+                const verdict = gradeQuestion(q, picked);
+                const isRight = verdict === 'correct';
                 return (
                   <div
                     key={q.id}
                     className={`rounded-3xl border-2 p-3.5 ${
-                      submitted
-                        ? isRight
+                      !submitted
+                        ? 'border-slate-200 bg-white'
+                        : isRight
                           ? 'border-lime-400 bg-lime-50'
-                          : 'border-rose-300 bg-rose-50'
-                        : 'border-slate-200 bg-white'
+                          : verdict === 'ungraded'
+                            ? 'border-violet-300 bg-violet-50'
+                            : 'border-rose-300 bg-rose-50'
                     }`}
                   >
                     <div className="flex items-start gap-2">
@@ -290,6 +390,14 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
                       )}
                     </div>
 
+                    {isFreeText(q) ? (
+                      <FreeTextAnswer
+                        q={q}
+                        value={answers[q.id] ?? ''}
+                        submitted={submitted}
+                        onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
+                      />
+                    ) : (
                     <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
                       {q.choices.map((c) => {
                         const chosen = picked === c.id;
@@ -322,11 +430,20 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
                         );
                       })}
                     </div>
+                    )}
 
                     {submitted && (
                       <p className="mt-2.5 rounded-2xl bg-white/80 border-2 border-slate-200 px-3 py-2 text-sm font-bold text-slate-600">
                         💡 {q.explanation}
                       </p>
+                    )}
+                    {submitted && q.modelAnswer && (
+                      <div className="mt-2 rounded-2xl bg-violet-50 border-2 border-violet-200 px-3 py-2">
+                        <p className="text-xs font-extrabold uppercase tracking-wide text-violet-600 mb-1">
+                          Bài mẫu
+                        </p>
+                        <p className="text-sm font-semibold text-slate-700 leading-relaxed">{q.modelAnswer}</p>
+                      </div>
                     )}
                   </div>
                 );
@@ -375,6 +492,63 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Ô nhập cho các dạng tự gõ: điền từ, viết lại câu, viết đoạn. */
+function FreeTextAnswer({
+  q,
+  value,
+  submitted,
+  onChange,
+}: {
+  q: ExamQuestion;
+  value: string;
+  submitted: boolean;
+  onChange: (v: string) => void;
+}) {
+  const words = countWords(value);
+  const [min, max] = q.wordRange ?? [0, 0];
+  const inRange = !q.wordRange || (words >= min && words <= max);
+
+  if (q.kind === 'paragraph') {
+    return (
+      <div className="mt-2.5">
+        <textarea
+          aria-label={q.prompt}
+          disabled={submitted}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={6}
+          placeholder="Viết câu trả lời của bé ở đây…"
+          className="w-full rounded-2xl border-2 border-slate-300 p-3 text-base font-semibold leading-relaxed disabled:bg-slate-50"
+        />
+        {q.wordRange && (
+          <p className={`mt-1 text-xs font-extrabold ${inRange ? 'text-emerald-600' : 'text-amber-600'}`}>
+            {words} từ {inRange ? '✓ đúng khoảng yêu cầu' : `· cần ${min}–${max} từ`}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2.5">
+      {q.prefix && <p className="mb-1 text-base font-extrabold text-slate-700">{q.prefix}</p>}
+      <input
+        aria-label={q.prompt}
+        disabled={submitted}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={q.kind === 'fillBlank' ? 'Gõ một từ…' : 'Viết tiếp phần còn lại…'}
+        className="w-full min-h-[52px] rounded-2xl border-2 border-slate-300 px-3 py-2.5 text-lg font-bold disabled:bg-slate-50"
+      />
+      {submitted && q.acceptedAnswers?.length ? (
+        <p className="mt-1 text-xs font-bold text-slate-500">
+          Đáp án chấp nhận: {q.acceptedAnswers.map((a) => `“${a}”`).join(' / ')}
+        </p>
+      ) : null}
     </div>
   );
 }

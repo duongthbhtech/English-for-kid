@@ -87,3 +87,32 @@ test('game: thanh nút dưới cùng không tràn', async ({ page }) => {
   await expectTappable(page, /Tiếp theo/);
   await expectTappable(page, /Nghe từ/);
 });
+
+test('thi thử vào 6: đồng hồ chạy, ô tự gõ dùng được, nút không tràn', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Làm đề/ }).click();
+  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Đề số 1/ }).click();
+
+  // đồng hồ đếm ngược thật
+  const clock = page.locator('span.tabular-nums');
+  await expect(clock).toBeVisible();
+  const t0 = await clock.textContent();
+  await page.waitForTimeout(1500);
+  expect(await clock.textContent()).not.toBe(t0);
+
+  // ô điền từ và ô viết đoạn gõ được
+  const blank = page.getByLabel(/điền một từ vào chỗ trống \(19\)/);
+  await blank.fill('to');
+  await expect(blank).toHaveValue('to');
+
+  const para = page.getByLabel(/favourite subject/);
+  await para.fill('My favourite subject is science because we do experiments.');
+  await expect(page.getByText(/9 từ|từ ·/).first()).toBeVisible();
+
+  // nộp bài rồi kiểm nút
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /NỘP BÀI/ }).click();
+  await expect(page.getByText(/Bài mẫu/).first()).toBeVisible();
+  await expectTappable(page, /^Đề khác$/);
+  await expectTappable(page, /Làm lại/);
+});

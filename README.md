@@ -48,11 +48,11 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 32 test
+### Test — 3 tầng, 43 test
 
 ```bash
-npm test        # 22 test logic + tương tác (vitest, ~2s)
-npm run test:e2e   # 10 test layout trên Chromium thật (~16s)
+npm test        # 31 test logic + tương tác (vitest, ~3s)
+npm run test:e2e   # 12 test layout trên Chromium thật (~20s)
 npm run test:all   # cả hai
 ```
 
@@ -87,9 +87,10 @@ src/
 ├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom, ExamScreen, ListeningScreen
 │   └── admin/     AdminPanel, TopicEditor
 ├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
-│                  examBank.ts (5 đề nâng cao), rewards.ts, levels.ts
+│                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
+│                  rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
-├── utils/         speechMatcher.ts, examBuilder.ts, hash.ts, backup.ts, celebrate.ts
+├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, hash.ts, backup.ts, celebrate.ts
 └── test/          setup.ts (giả lập Web Speech / Web Audio / confetti)
 e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 └── types/
@@ -101,7 +102,7 @@ e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề tự sinh 10–34 câu + 5 đề nâng cao lớp 5 (86 câu), chấm điểm & giải thích |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 
 ## 📝 Làm đề
 
@@ -122,6 +123,43 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+### Thi thử vào lớp 6 🏫
+
+Một đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** (dạng THCS & THPT Nguyễn Tất Thành),
+theo tài liệu cấu trúc công khai: **30 phút · 8 phần · trình độ A2** (từ vựng chạm B1) ·
+**không có phần nghe**.
+
+| Phần | Số câu | Dạng |
+|---|---|---|
+| 1 | 11 | Chọn từ/cụm từ hoàn thành câu (mạo từ, thì, so sánh, đếm được/không đếm được, liên từ, động từ khuyết thiếu, cụm từ, kiến thức xã hội) |
+| 2 | 2 | Hoàn thành hội thoại |
+| 3 | 2 | Đọc bảng thông báo |
+| 4 | 3 | Đọc hiểu văn bản phi hư cấu |
+| 5 | 3 | **Tự gõ** từ vào chỗ trống trong đoạn văn |
+| 6 | 2 | **Tự viết lại câu** cùng nghĩa (cho sẵn phần đầu) |
+| 7 | 1 | Tìm lỗi sai |
+| 8 | 1 | **Viết đoạn 50–70 từ** |
+
+Khác với các đề luyện khác, đề này **có đồng hồ đếm ngược 30 phút** — hết giờ vẫn nộp được,
+không khoá bài. Ba phần cuối là tự gõ:
+
+- **Điền từ / viết lại câu**: máy chấm tự động, nới lỏng (bỏ qua hoa-thường, dấu câu, và chấp
+  nhận nhiều đáp án đúng; bé viết thừa phần đầu câu đã cho vẫn tính đúng).
+- **Viết đoạn văn**: máy **không chấm** — hiện bộ đếm từ khi đang viết, nộp xong hiện **bài mẫu**
+  để bé tự so hoặc bố mẹ xem giúp. Điểm hiển thị dạng `đúng/số câu máy chấm được`, câu viết đoạn
+  không bị tính vào mẫu số.
+
+### Nhập đề riêng 📂 (đề thật của gia đình)
+
+Trang quản trị → tab **Nội dung** → *Nhập đề riêng*: dán đề dạng JSON (có nút **Xem mẫu JSON**
+kèm danh sách `kind` dùng được). Đề nhập vào **chỉ nằm trong `localStorage` của máy đó** — không
+nằm trong mã nguồn, **không bao giờ bị đẩy lên GitHub**.
+
+> ⚠️ **Vì sao repo này không chứa đề thi thật.** Đề thi tuyển sinh là tài sản của nhà trường
+> hoặc nhà xuất bản, và repo này công khai — chép nguyên văn vào đây là phát tán lại tài liệu
+> có bản quyền. Mọi câu hỏi trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
+> sao chép nội dung. Đề thật thì dùng chức năng nhập ở trên.
 
 ### Đề nâng cao 🎓 (lớp 5)
 
@@ -216,7 +254,7 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề tự sinh 10–34 câu + 5 đề nâng cao lớp 5 (86 câu), chấm điểm & giải thích |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 
 ## 📝 Làm đề
 
@@ -237,6 +275,43 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+### Thi thử vào lớp 6 🏫
+
+Một đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** (dạng THCS & THPT Nguyễn Tất Thành),
+theo tài liệu cấu trúc công khai: **30 phút · 8 phần · trình độ A2** (từ vựng chạm B1) ·
+**không có phần nghe**.
+
+| Phần | Số câu | Dạng |
+|---|---|---|
+| 1 | 11 | Chọn từ/cụm từ hoàn thành câu (mạo từ, thì, so sánh, đếm được/không đếm được, liên từ, động từ khuyết thiếu, cụm từ, kiến thức xã hội) |
+| 2 | 2 | Hoàn thành hội thoại |
+| 3 | 2 | Đọc bảng thông báo |
+| 4 | 3 | Đọc hiểu văn bản phi hư cấu |
+| 5 | 3 | **Tự gõ** từ vào chỗ trống trong đoạn văn |
+| 6 | 2 | **Tự viết lại câu** cùng nghĩa (cho sẵn phần đầu) |
+| 7 | 1 | Tìm lỗi sai |
+| 8 | 1 | **Viết đoạn 50–70 từ** |
+
+Khác với các đề luyện khác, đề này **có đồng hồ đếm ngược 30 phút** — hết giờ vẫn nộp được,
+không khoá bài. Ba phần cuối là tự gõ:
+
+- **Điền từ / viết lại câu**: máy chấm tự động, nới lỏng (bỏ qua hoa-thường, dấu câu, và chấp
+  nhận nhiều đáp án đúng; bé viết thừa phần đầu câu đã cho vẫn tính đúng).
+- **Viết đoạn văn**: máy **không chấm** — hiện bộ đếm từ khi đang viết, nộp xong hiện **bài mẫu**
+  để bé tự so hoặc bố mẹ xem giúp. Điểm hiển thị dạng `đúng/số câu máy chấm được`, câu viết đoạn
+  không bị tính vào mẫu số.
+
+### Nhập đề riêng 📂 (đề thật của gia đình)
+
+Trang quản trị → tab **Nội dung** → *Nhập đề riêng*: dán đề dạng JSON (có nút **Xem mẫu JSON**
+kèm danh sách `kind` dùng được). Đề nhập vào **chỉ nằm trong `localStorage` của máy đó** — không
+nằm trong mã nguồn, **không bao giờ bị đẩy lên GitHub**.
+
+> ⚠️ **Vì sao repo này không chứa đề thi thật.** Đề thi tuyển sinh là tài sản của nhà trường
+> hoặc nhà xuất bản, và repo này công khai — chép nguyên văn vào đây là phát tán lại tài liệu
+> có bản quyền. Mọi câu hỏi trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
+> sao chép nội dung. Đề thật thì dùng chức năng nhập ở trên.
 
 ### Đề nâng cao 🎓 (lớp 5)
 

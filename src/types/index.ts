@@ -118,7 +118,10 @@ export type QuestionKind =
   | 'defineToWord'    // đọc định nghĩa -> chọn từ
   | 'sameMeaning'     // chọn câu đồng nghĩa
   | 'grammarPick'     // chọn phương án ngữ pháp đúng
-  | 'trueFalse';      // đúng / sai / không đề cập
+  | 'trueFalse'       // đúng / sai / không đề cập
+  | 'fillBlank'       // tự gõ từ vào chỗ trống (chấm tự động)
+  | 'rewrite'         // viết lại câu cùng nghĩa (chấm tự động, nới lỏng)
+  | 'paragraph';      // viết đoạn 50-70 từ (không chấm máy, có bài mẫu)
 
 export interface ExamChoice {
   id: string;
@@ -136,10 +139,21 @@ export interface ExamQuestion {
   emoji?: string;
   /** Văn bản tiếng Anh để đọc to (các dạng nghe). */
   speak?: string;
+  /** Rỗng với các dạng tự gõ (fillBlank / rewrite / paragraph). */
   choices: ExamChoice[];
   answerId: string;
   /** Giải thích tiếng Việt hiện sau khi nộp bài. */
   explanation: string;
+
+  // --- chỉ dùng cho các dạng tự gõ ---
+  /** Phần đầu câu cho sẵn, ví dụ "The red bag is ______ than the blue one." */
+  prefix?: string;
+  /** Mọi đáp án được chấp nhận; so khớp sau khi chuẩn hoá hoa/thường và dấu câu. */
+  acceptedAnswers?: string[];
+  /** Bài mẫu cho dạng paragraph — bé tự so, máy không chấm. */
+  modelAnswer?: string;
+  /** Khoảng số từ yêu cầu, ví dụ [50, 70]. */
+  wordRange?: [number, number];
 }
 
 export interface ExamSection {
@@ -165,6 +179,12 @@ export interface Exam {
   source?: string;
   /** Mô tả ngắn hiện ở màn chọn đề. */
   blurb?: string;
+  /** 'entrance' = đề thi tuyển sinh: có đồng hồ, thang điểm theo số câu thật. */
+  format?: 'practice' | 'entrance';
+  /** Thời gian làm bài (phút). Chỉ bật đồng hồ khi có giá trị này. */
+  durationMinutes?: number;
+  /** Ghi chú hiện đầu đề, ví dụ "Không có phần nghe". */
+  note?: string;
 }
 
 export interface ExamResult {

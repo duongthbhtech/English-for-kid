@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { topics as builtInTopics } from '../data/topics';
 import { buildBundle, fetchBundle, type ContentBundle } from '../utils/backup';
-import type { SkillLevel, Topic, VocabItem } from '../types';
+import type { Exam, SkillLevel, Topic, VocabItem } from '../types';
 
 const CUSTOM_KEY = 'kea.customTopics.v1';
 const HIDDEN_KEY = 'kea.hiddenTopics.v1';
 const URL_KEY = 'kea.contentUrl.v1';
 const AUTOSYNC_KEY = 'kea.contentAutoSync.v1';
 const SYNCED_AT_KEY = 'kea.contentSyncedAt.v1';
+const EXAMS_KEY = 'kea.privateExams.v1';
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -62,6 +63,11 @@ export function useContent() {
   const [contentUrl, setContentUrlState] = useState<string>(() => localStorage.getItem(URL_KEY) ?? '');
   const [autoSync, setAutoSyncState] = useState<boolean>(() => localStorage.getItem(AUTOSYNC_KEY) === '1');
   const [syncedAt, setSyncedAt] = useState<string>(() => localStorage.getItem(SYNCED_AT_KEY) ?? '');
+  /**
+   * Đề do bố mẹ tự nhập. CỐ Ý chỉ lưu trong localStorage, không nằm trong mã nguồn,
+   * nên đề thi thật đã mua/được phát sẽ không bao giờ bị đẩy lên GitHub.
+   */
+  const [privateExams, setPrivateExams] = useState<Exam[]>(() => loadJson<Exam[]>(EXAMS_KEY, []));
   const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'ok' | 'error'>('idle');
   const [syncError, setSyncError] = useState('');
 
@@ -76,6 +82,14 @@ export function useContent() {
   useEffect(() => {
     localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenIds));
   }, [hiddenIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(EXAMS_KEY, JSON.stringify(privateExams));
+    } catch {
+      /* hết dung lượng hoặc chế độ riêng tư */
+    }
+  }, [privateExams]);
 
   const applyContent = useCallback((c: ContentBundle, stamp: string) => {
     setCustomTopics(c.customTopics);
@@ -170,6 +184,44 @@ export function useContent() {
 
   const getTopic = useCallback((id: string) => allTopics.find((t) => t.id === id), [allTopics]);
 
+  /** Nhập một đề từ JSON. Trả về chuỗi lỗi, hoặc null nếu thành công. */
+  const importExam = useCallback((raw: string): string | null => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      return 'Không đọc được JSON — kiểm tra lại dấu ngoặc và dấu phẩy.';
+    }
+    const list = (Array.isArray(parsed) ? parsed : [parsed]) as Exam[];
+    for (const e of list) {
+      if (!e?.id || !e?.title) return 'Mỗi đề cần có "id" và "title".';
+      if (!Array.isArray(e.sections) || !e.sections.length) return `Đề "${e.title}" chưa có phần nào.`;
+      for (const sec of e.sections) {
+        if (!Array.isArray(sec.questions) || !sec.questions.length)
+          return `Phần "${sec.title ?? sec.id}" chưa có câu hỏi.`;
+        for (const q of sec.questions) {
+          if (!q.id) return 'Có câu hỏi thiếu "id".';
+          const freeText = q.kind === 'fillBlank' || q.kind === 'rewrite' || q.kind === 'paragraph';
+          if (!freeText && !q.choices?.some((c) => c.id === q.answerId))
+            return `Câu "${q.id}": "answerId" không khớp với lựa chọn nào.`;
+          if (q.kind === 'fillBlank' && !q.acceptedAnswers?.length)
+            return `Câu "${q.id}": dạng điền từ cần "acceptedAnswers".`;
+        }
+      }
+    }
+    setPrivateExams((prev) => {
+      const byId = new Map(prev.map((e) => [e.id, e]));
+      for (const e of list) byId.set(e.id, { ...e, source: e.source ?? 'Đề tự nhập (chỉ lưu trên máy này)' });
+      return [...byId.values()];
+    });
+    return null;
+  }, []);
+
+  const deleteExam = useCallback(
+    (id: string) => setPrivateExams((prev) => prev.filter((e) => e.id !== id)),
+    [],
+  );
+
   const vocabCountByLevel = useCallback(
     (topic: Topic): Record<SkillLevel, number> => ({
       level1: topic.vocab.filter((v) => v.levels.includes('level1')).length,
@@ -188,6 +240,9 @@ export function useContent() {
     deleteTopic,
     toggleHidden,
     resetToBuiltIn,
+    privateExams,
+    importExam,
+    deleteExam,
     exportBundleJson,
     applyContent,
     contentUrl,

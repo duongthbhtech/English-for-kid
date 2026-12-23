@@ -3,6 +3,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileText,
   KeyRound,
   LogOut,
   Pencil,
@@ -415,6 +416,8 @@ function ContentTab({
         </div>
       </section>
 
+      <ExamImportSection content={content} onToast={onToast} />
+
       <section className="rounded-3xl bg-white p-4">
         <h2 className="text-lg font-extrabold text-slate-800 mb-2">Các trò chơi đang có</h2>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -434,6 +437,156 @@ function ContentTab({
         </p>
       </section>
     </div>
+  );
+}
+
+const EXAM_TEMPLATE = `[
+  {
+    "id": "de-cua-toi-1",
+    "title": "Đề luyện số 1",
+    "blurb": "20 câu · 30 phút",
+    "level": "level3",
+    "topicIds": [],
+    "durationMinutes": 30,
+    "note": "Đề không có phần nghe.",
+    "sections": [
+      {
+        "id": "p1",
+        "title": "Phần 1. Chọn đáp án đúng",
+        "instruction": "Chọn đáp án đúng nhất.",
+        "emoji": "✏️",
+        "questions": [
+          {
+            "id": "q1",
+            "kind": "grammarPick",
+            "prompt": "Câu 1",
+            "stem": "She ______ to school every day.",
+            "choices": [
+              { "id": "a", "label": "go" },
+              { "id": "b", "label": "goes" },
+              { "id": "c", "label": "going" }
+            ],
+            "answerId": "b",
+            "explanation": "Chủ ngữ số ít ở hiện tại đơn dùng \\"goes\\"."
+          },
+          {
+            "id": "q2",
+            "kind": "fillBlank",
+            "prompt": "Câu 2 — điền một từ",
+            "stem": "There ______ a book on the desk.",
+            "choices": [],
+            "answerId": "",
+            "acceptedAnswers": ["is"],
+            "explanation": "Danh từ số ít nên dùng \\"is\\"."
+          }
+        ]
+      }
+    ]
+  }
+]`;
+
+function ExamImportSection({
+  content,
+  onToast,
+}: {
+  content: ReturnType<typeof useContent>;
+  onToast: (m: string) => void;
+}) {
+  const [raw, setRaw] = useState('');
+  const [error, setError] = useState('');
+  const [showTemplate, setShowTemplate] = useState(false);
+
+  return (
+    <section className="rounded-3xl bg-white p-4">
+      <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+        <FileText size={20} /> Nhập đề riêng ({content.privateExams.length})
+      </h2>
+      <p className="text-sm font-bold text-slate-500 mb-3">
+        Dán đề dạng JSON vào đây. Đề nhập vào <b>chỉ nằm trong trình duyệt của máy này</b> — không
+        nằm trong mã nguồn và không bao giờ bị đẩy lên GitHub. Dùng cách này cho đề thi thật mà gia
+        đình đã mua hoặc được nhà trường phát.
+      </p>
+
+      {content.privateExams.length > 0 && (
+        <div className="mb-3 flex flex-col gap-2">
+          {content.privateExams.map((e) => (
+            <div key={e.id} className="flex items-center gap-2 rounded-2xl border-2 border-slate-200 p-2.5">
+              <span className="text-2xl">📂</span>
+              <span className="flex-1 min-w-0">
+                <span className="block font-extrabold text-slate-800 truncate">{e.title}</span>
+                <span className="block text-xs font-bold text-slate-500">
+                  {e.sections.reduce((n, sec) => n + sec.questions.length, 0)} câu · {e.sections.length} phần
+                </span>
+              </span>
+              <button
+                type="button"
+                aria-label={`Xoá đề ${e.title}`}
+                onClick={() => {
+                  content.deleteExam(e.id);
+                  onToast(`Đã xoá đề "${e.title}".`);
+                }}
+                className="h-10 w-10 grid place-items-center rounded-xl bg-rose-100 text-rose-600"
+              >
+                <Trash2 size={18} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <textarea
+        placeholder="Dán JSON của đề vào đây…"
+        value={raw}
+        onChange={(e) => setRaw(e.target.value)}
+        className="w-full h-32 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
+      />
+      {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <BigButton
+          variant="primary"
+          disabled={!raw.trim()}
+          onClick={() => {
+            const err = content.importExam(raw);
+            if (err) {
+              setError(err);
+            } else {
+              setError('');
+              setRaw('');
+              onToast('Đã nhập đề. Bé vào mục Làm đề là thấy ngay.');
+            }
+          }}
+        >
+          Nhập đề
+        </BigButton>
+        <BigButton variant="ghost" onClick={() => setShowTemplate((v) => !v)}>
+          {showTemplate ? 'Ẩn mẫu' : 'Xem mẫu JSON'}
+        </BigButton>
+      </div>
+
+      {showTemplate && (
+        <>
+          <p className="mt-3 text-xs font-bold text-slate-500">
+            Các <code className="bg-slate-100 px-1 rounded">kind</code> dùng được:
+            <code className="mx-1 bg-slate-100 px-1 rounded">grammarPick</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">oddOneOut</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">errorFix</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">sameMeaning</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">trueFalse</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">fillBlank</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">rewrite</code>
+            <code className="mx-1 bg-slate-100 px-1 rounded">paragraph</code>.
+            Thêm <code className="bg-slate-100 px-1 rounded">passage</code> vào phần nếu có bài đọc.
+          </p>
+          <textarea
+            readOnly
+            value={EXAM_TEMPLATE}
+            onFocus={(e) => e.currentTarget.select()}
+            className="mt-2 w-full h-56 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
+          />
+        </>
+      )}
+    </section>
   );
 }
 
