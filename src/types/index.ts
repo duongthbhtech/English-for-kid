@@ -111,7 +111,14 @@ export type QuestionKind =
   | 'oddOneOut'       // từ nào khác nhóm
   | 'cloze'           // điền từ vào chỗ trống trong câu
   | 'reply'           // chọn câu trả lời phù hợp trong hội thoại
-  | 'reorder';        // sắp xếp từ thành câu
+  | 'reorder'         // sắp xếp từ thành câu
+  | 'wordBank'        // chọn từ trong khung để điền vào chỗ trống
+  | 'errorFix'        // tìm phần sai trong câu
+  | 'wordForm'        // cho dạng đúng của từ
+  | 'defineToWord'    // đọc định nghĩa -> chọn từ
+  | 'sameMeaning'     // chọn câu đồng nghĩa
+  | 'grammarPick'     // chọn phương án ngữ pháp đúng
+  | 'trueFalse';      // đúng / sai / không đề cập
 
 export interface ExamChoice {
   id: string;
@@ -140,6 +147,11 @@ export interface ExamSection {
   title: string;
   instruction: string;
   emoji: string;
+  /** Khung từ cho dạng wordBank. */
+  wordBank?: string[];
+  /** Bài đọc dùng chung cho các câu trong phần này. */
+  passage?: string;
+  passageTitle?: string;
   questions: ExamQuestion[];
 }
 
@@ -149,6 +161,10 @@ export interface Exam {
   level: SkillLevel;
   topicIds: string[];
   sections: ExamSection[];
+  /** Đề soạn sẵn: ghi rõ nguồn/giáo trình tham chiếu. */
+  source?: string;
+  /** Mô tả ngắn hiện ở màn chọn đề. */
+  blurb?: string;
 }
 
 export interface ExamResult {

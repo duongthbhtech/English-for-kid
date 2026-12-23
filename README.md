@@ -61,7 +61,8 @@ src/
 │                  MissingLetter, SpellIt, SentenceBuilder, SimonSays, SpeakRoleplay
 ├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom, ExamScreen, ListeningScreen
 │   └── admin/     AdminPanel, TopicEditor
-├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe), rewards.ts, levels.ts
+├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
+│                  examBank.ts (5 đề nâng cao), rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
 ├── utils/         speechMatcher.ts, examBuilder.ts, hash.ts, backup.ts, celebrate.ts
 └── types/
@@ -73,7 +74,7 @@ src/
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề luyện tập 10–34 câu, nộp bài → chấm điểm + giải thích tiếng Việt |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu + 5 đề nâng cao lớp 5 (86 câu), chấm điểm & giải thích |
 
 ## 📝 Làm đề
 
@@ -94,6 +95,28 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+### Đề nâng cao 🎓 (lớp 5)
+
+Ngoài đề tự sinh còn có **5 đề soạn sẵn, 86 câu**, bám theo dàn bài các phiếu ôn tập
+*LOOK 5 – Revision Worksheet* (tiếng Anh lớp 5, học kì 1). Đây là nhóm khó nhất trong app và
+**không bị khoá theo cấp độ** — bố mẹ dùng được cho cả bé lớn hơn.
+
+| Đề | Trọng tâm |
+|---|---|
+| Phiếu 1 | Từ vựng tổng hợp · so sánh hơn · hiện tại hoàn thành |
+| Phiếu 2 | Thế giới tự nhiên · quá khứ đơn · quá khứ tiếp diễn |
+| Phiếu 4 | Đổi dạng từ · sửa lỗi · môi trường |
+| Phiếu 7 | Định nghĩa · câu đồng nghĩa · bài đọc *Desert nomads* |
+| Phiếu 8 | So sánh nhất · `used to` · `too/enough` · bài đọc môi trường |
+
+Dạng câu bổ sung so với đề tự sinh: điền từ theo **khung từ cho sẵn**, **tìm lỗi sai** (A/B/C/D),
+**đổi dạng từ**, **chọn câu đồng nghĩa**, **đọc định nghĩa đoán từ**, và **bài đọc dài** kèm
+*True / False / Doesn't say* — có nút 🔊 nghe cả bài đọc.
+
+> ⚠️ Các phiếu gốc là ứng dụng web (SPA) nên không đọc được nội dung câu hỏi từ bên ngoài.
+> **Toàn bộ câu hỏi ở đây do dự án tự soạn** theo cùng cấu trúc và cùng điểm ngữ pháp,
+> không sao chép nguyên văn. Thêm/sửa đề tại `src/data/examBank.ts`.
 
 ## 🎧 Nghe & Hiểu
 
@@ -166,7 +189,7 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề luyện tập 10–34 câu, nộp bài → chấm điểm + giải thích tiếng Việt |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu + 5 đề nâng cao lớp 5 (86 câu), chấm điểm & giải thích |
 
 ## 📝 Làm đề
 
@@ -187,6 +210,28 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+### Đề nâng cao 🎓 (lớp 5)
+
+Ngoài đề tự sinh còn có **5 đề soạn sẵn, 86 câu**, bám theo dàn bài các phiếu ôn tập
+*LOOK 5 – Revision Worksheet* (tiếng Anh lớp 5, học kì 1). Đây là nhóm khó nhất trong app và
+**không bị khoá theo cấp độ** — bố mẹ dùng được cho cả bé lớn hơn.
+
+| Đề | Trọng tâm |
+|---|---|
+| Phiếu 1 | Từ vựng tổng hợp · so sánh hơn · hiện tại hoàn thành |
+| Phiếu 2 | Thế giới tự nhiên · quá khứ đơn · quá khứ tiếp diễn |
+| Phiếu 4 | Đổi dạng từ · sửa lỗi · môi trường |
+| Phiếu 7 | Định nghĩa · câu đồng nghĩa · bài đọc *Desert nomads* |
+| Phiếu 8 | So sánh nhất · `used to` · `too/enough` · bài đọc môi trường |
+
+Dạng câu bổ sung so với đề tự sinh: điền từ theo **khung từ cho sẵn**, **tìm lỗi sai** (A/B/C/D),
+**đổi dạng từ**, **chọn câu đồng nghĩa**, **đọc định nghĩa đoán từ**, và **bài đọc dài** kèm
+*True / False / Doesn't say* — có nút 🔊 nghe cả bài đọc.
+
+> ⚠️ Các phiếu gốc là ứng dụng web (SPA) nên không đọc được nội dung câu hỏi từ bên ngoài.
+> **Toàn bộ câu hỏi ở đây do dự án tự soạn** theo cùng cấu trúc và cùng điểm ngữ pháp,
+> không sao chép nguyên văn. Thêm/sửa đề tại `src/data/examBank.ts`.
 
 ## 🎧 Nghe & Hiểu
 

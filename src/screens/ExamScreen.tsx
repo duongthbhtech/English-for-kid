@@ -6,6 +6,7 @@ import { SpeakerButton } from '../components/ui/SpeakerButton';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { LEVEL_META } from '../data/levels';
 import { buildExam, countQuestions } from '../utils/examBuilder';
+import { examBank } from '../data/examBank';
 import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
@@ -23,6 +24,7 @@ interface Props {
 export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Props) {
   const { speak } = speech;
   const [scope, setScope] = useState<string | 'all' | null>(null);
+  const [bankId, setBankId] = useState<string | null>(null);
   const [exam, setExam] = useState<Exam | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -41,6 +43,7 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
   const start = useCallback(
     (topicId: string | 'all') => {
       sfx('click');
+      setBankId(null);
       setScope(topicId);
       setExam(buildExam(topics, level, topicId === 'all' ? undefined : topicId));
       setAnswers({});
@@ -48,6 +51,31 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
     },
     [sfx, topics, level],
   );
+
+  /** Đề nâng cao soạn sẵn — cố định, không sinh lại mỗi lần. */
+  const startBank = useCallback(
+    (id: string) => {
+      const found = examBank.find((e) => e.id === id);
+      if (!found) return;
+      sfx('click');
+      setBankId(id);
+      setScope(id);
+      setExam(found);
+      setAnswers({});
+      setSubmitted(false);
+    },
+    [sfx],
+  );
+
+  const restart = useCallback(() => {
+    if (bankId) {
+      setAnswers({});
+      setSubmitted(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else if (scope) {
+      start(scope);
+    }
+  }, [bankId, scope, start]);
 
   const submit = useCallback(() => {
     if (!exam) return;
@@ -109,6 +137,35 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
             </motion.button>
           ))}
         </div>
+
+        <div className="mt-7 mb-2 px-1">
+          <h2 className="text-lg font-extrabold text-slate-700">Đề nâng cao 🎓</h2>
+          <p className="text-xs font-bold text-slate-400">
+            Bám theo phiếu ôn tập tiếng Anh lớp 5 (LOOK 5) — ngữ pháp và bài đọc dài hơn hẳn.
+            Câu hỏi do dự án tự soạn theo cùng dàn bài.
+          </p>
+        </div>
+        <div className="grid gap-2.5">
+          {examBank.map((e) => (
+            <motion.button
+              key={e.id}
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => startBank(e.id)}
+              className="flex items-center gap-3 rounded-3xl bg-white border-b-4 border-amber-300 p-4 text-left active:border-b-0 active:translate-y-1"
+            >
+              <span className="text-3xl shrink-0">🎓</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-base font-extrabold text-slate-800 leading-tight">{e.title}</span>
+                <span className="block text-sm font-bold text-slate-500">{e.blurb}</span>
+                <span className="mt-0.5 inline-block text-xs font-extrabold text-amber-700 bg-amber-100 rounded-full px-2 py-0.5">
+                  {countQuestions(e)} câu · Lớp 5
+                </span>
+              </span>
+              <span className="text-xl shrink-0">▶️</span>
+            </motion.button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -124,9 +181,10 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
           if (!submitted && answeredCount > 0 && !window.confirm('Thoát bây giờ sẽ mất bài đang làm. Thoát chứ?')) return;
           setExam(null);
           setScope(null);
+          setBankId(null);
         }}
         title={exam.title}
-        subtitle={`${total} câu · Cấp ${LEVEL_META[level].label}`}
+        subtitle={bankId ? `${total} câu · ${exam.source ?? 'Đề nâng cao'}` : `${total} câu · Cấp ${LEVEL_META[level].label}`}
       />
 
       {submitted ? (
@@ -167,6 +225,36 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
                 <p className="text-xs font-bold text-slate-400">{section.instruction}</p>
               </div>
             </div>
+
+            {section.wordBank && (
+              <div className="mb-2.5 rounded-3xl border-4 border-dashed border-sky-300 bg-sky-50 p-3">
+                <p className="text-xs font-extrabold uppercase tracking-wide text-sky-600 mb-1.5">Khung từ</p>
+                <div className="flex flex-wrap gap-2">
+                  {section.wordBank.map((w) => (
+                    <span
+                      key={w}
+                      className="px-3 py-1.5 rounded-2xl bg-white border-2 border-sky-200 text-base font-extrabold text-sky-900"
+                    >
+                      {w}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {section.passage && (
+              <div className="mb-2.5 rounded-3xl bg-amber-50 border-4 border-amber-200 p-4">
+                <div className="flex items-start gap-2 mb-1.5">
+                  <p className="flex-1 text-base font-extrabold text-amber-900">
+                    📄 {section.passageTitle ?? 'Bài đọc'}
+                  </p>
+                  <SpeakerButton size="sm" onClick={() => speak(section.passage!, { rate: 0.8 })} label="Nghe bài đọc" />
+                </div>
+                <p className="text-base leading-relaxed font-semibold text-slate-700 whitespace-pre-line">
+                  {section.passage}
+                </p>
+              </div>
+            )}
 
             <div className="flex flex-col gap-3">
               {section.questions.map((q) => {
@@ -254,12 +342,12 @@ export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Pro
         <div className="mx-auto max-w-2xl flex gap-2 justify-center">
           {submitted ? (
             <>
-              <BigButton variant="ghost" onClick={() => { setExam(null); setScope(null); }}>
+              <BigButton variant="ghost" onClick={() => { setExam(null); setScope(null); setBankId(null); }}>
                 Chọn đề khác
               </BigButton>
-              <BigButton variant="primary" onClick={() => start(scope)}>
+              <BigButton variant="primary" onClick={restart}>
                 <span className="flex items-center gap-2">
-                  <RotateCcw size={20} /> Làm đề mới
+                  <RotateCcw size={20} /> {bankId ? 'Làm lại đề này' : 'Làm đề mới'}
                 </span>
               </BigButton>
             </>
