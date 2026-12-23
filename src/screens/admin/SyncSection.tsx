@@ -1,0 +1,179 @@
+import { CheckCircle2, Cloud, CloudOff, LogIn, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
+import { BigButton } from '../../components/ui/BigButton';
+import type { useSync } from '../../hooks/useSync';
+
+const SQL_HINT = 'supabase/schema.sql';
+
+export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync>; onToast: (m: string) => void }) {
+  const [url, setUrl] = useState(sync.config?.url ?? '');
+  const [key, setKey] = useState(sync.config?.anonKey ?? '');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const busy = sync.state === 'syncing';
+
+  /* ---------- Bước 1: chưa kết nối dự án ---------- */
+  if (!sync.configured) {
+    return (
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+          <CloudOff size={20} /> Đồng bộ nhiều thiết bị — chưa bật
+        </h2>
+        <p className="text-sm font-bold text-slate-500 mb-3">
+          Hiện mỗi máy giữ dữ liệu riêng. Muốn tiến độ của bé theo sang máy khác thì làm 3 bước:
+        </p>
+        <ol className="text-sm font-bold text-slate-600 mb-3 space-y-1.5 list-decimal pl-5">
+          <li>
+            Tạo một dự án miễn phí tại <b>supabase.com</b> (gói Free đủ dùng cho gia đình).
+          </li>
+          <li>
+            Mở <b>SQL Editor → New query</b>, dán toàn bộ nội dung file{' '}
+            <code className="bg-slate-100 px-1 rounded">{SQL_HINT}</code> trong repo rồi bấm <b>Run</b>.
+          </li>
+          <li>
+            Vào <b>Project Settings → API</b>, chép <b>Project URL</b> và <b>anon public</b> key dán xuống dưới.
+          </li>
+        </ol>
+
+        <div className="grid gap-2">
+          <input
+            placeholder="https://xxxxxxxx.supabase.co"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
+          />
+          <input
+            placeholder="anon public key (chuỗi dài bắt đầu bằng eyJ…)"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
+          />
+        </div>
+        {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
+        <p className="mt-2 text-xs font-bold text-amber-700 bg-amber-50 rounded-2xl px-3 py-2">
+          ⚠️ Chỉ dùng <b>anon public</b> key — khoá này được thiết kế để công khai và bị chặn bởi Row Level
+          Security. Tuyệt đối không dán <b>service_role</b> key.
+        </p>
+        <div className="mt-3">
+          <BigButton
+            variant="primary"
+            disabled={!url.trim() || !key.trim()}
+            onClick={() => {
+              const err = sync.connect(url, key);
+              if (err) setError(err);
+              else {
+                setError('');
+                onToast('Đã kết nối dự án. Giờ đăng nhập tài khoản gia đình.');
+              }
+            }}
+          >
+            Kết nối
+          </BigButton>
+        </div>
+      </section>
+    );
+  }
+
+  /* ---------- Bước 2: đã kết nối, chưa đăng nhập ---------- */
+  if (!sync.session) {
+    return (
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+          <LogIn size={20} /> Tài khoản gia đình
+        </h2>
+        <p className="text-sm font-bold text-slate-500 mb-3">
+          Dùng <b>cùng một email</b> trên mọi máy thì dữ liệu của các bé sẽ đi theo. Tài khoản này khác với
+          mật khẩu quản trị ở trên — nó chỉ dùng để đồng bộ.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input
+            type="email"
+            placeholder="email của bố mẹ"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
+          />
+          <input
+            type="password"
+            placeholder="mật khẩu (tối thiểu 6 ký tự)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
+          />
+        </div>
+        {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <BigButton
+            variant="primary"
+            disabled={!email.trim() || password.length < 6}
+            onClick={async () => {
+              const err = mode === 'signup' ? await sync.signUp(email, password) : await sync.signIn(email, password);
+              if (err) setError(err);
+              else {
+                setError('');
+                onToast(mode === 'signup' ? 'Đã tạo tài khoản. Kiểm tra email nếu Supabase yêu cầu xác nhận.' : 'Đã đăng nhập. Đang kéo dữ liệu về…');
+              }
+            }}
+          >
+            {mode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập'}
+          </BigButton>
+          <BigButton variant="ghost" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); }}>
+            {mode === 'signup' ? 'Đã có tài khoản' : 'Tạo tài khoản mới'}
+          </BigButton>
+          <BigButton variant="ghost" onClick={() => void sync.disconnect()}>
+            Đổi dự án
+          </BigButton>
+        </div>
+      </section>
+    );
+  }
+
+  /* ---------- Bước 3: đang đồng bộ ---------- */
+  return (
+    <section className="rounded-3xl bg-white p-4">
+      <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+        <Cloud size={20} className="text-emerald-600" /> Đồng bộ đang bật
+      </h2>
+      <p className="text-sm font-bold text-slate-500">
+        Tài khoản: <b>{sync.email}</b>
+      </p>
+      <p className="mt-1 text-sm font-bold text-slate-500">
+        {sync.lastSync
+          ? `Lần đồng bộ gần nhất: ${new Date(sync.lastSync).toLocaleString('vi-VN')}`
+          : 'Chưa đồng bộ lần nào.'}
+      </p>
+      {sync.error && <p className="mt-2 text-sm font-extrabold text-rose-600">{sync.error}</p>}
+      {sync.state === 'idle' && sync.lastSync && (
+        <p className="mt-2 text-sm font-extrabold text-emerald-700 flex items-center gap-1.5">
+          <CheckCircle2 size={16} /> Dữ liệu đã khớp với máy chủ
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        <BigButton
+          variant="secondary"
+          disabled={busy}
+          onClick={async () => {
+            const err = await sync.syncNow();
+            onToast(err ? `Đồng bộ lỗi: ${err}` : 'Đã đồng bộ xong.');
+          }}
+        >
+          <span className="flex items-center gap-2 text-base">
+            <RefreshCw size={18} className={busy ? 'animate-spin' : ''} />
+            {busy ? 'Đang đồng bộ…' : 'Đồng bộ ngay'}
+          </span>
+        </BigButton>
+        <BigButton variant="ghost" onClick={() => void sync.signOut()}>
+          Đăng xuất
+        </BigButton>
+      </div>
+
+      <p className="mt-3 text-xs font-bold text-slate-400">
+        Cách gộp khi hai máy cùng chơi lúc không có mạng: game đã hoàn thành lấy hợp của hai bên, sao và cấp
+        đã mở lấy mức cao hơn — không bên nào bị mất tiến độ.
+      </p>
+    </section>
+  );
+}

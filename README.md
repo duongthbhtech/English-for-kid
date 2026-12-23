@@ -59,16 +59,43 @@ gốc lẫn thư mục con.
 Mở link bằng Safari/Chrome → **Chia sẻ → Thêm vào màn hình chính**. App sẽ có icon riêng và
 chạy toàn màn hình, không thanh địa chỉ (đã khai báo `public/manifest.webmanifest`).
 
-### ⚠️ Mỗi thiết bị có dữ liệu riêng
+### Đồng bộ nhiều thiết bị ☁️ (tuỳ chọn)
 
-App **không có server**, mọi thứ nằm trong `localStorage` của từng trình duyệt. Nghĩa là:
+Mặc định app chạy **hoàn toàn offline**, mỗi máy giữ dữ liệu riêng. Muốn tiến độ của bé đi theo
+giữa nhà và cơ quan thì bật đồng bộ qua Supabase — **3 bước, không phải sửa code, không phải
+build lại**:
+
+1. Tạo dự án miễn phí ở [supabase.com](https://supabase.com) (gói Free thừa cho một gia đình).
+2. **SQL Editor → New query** → dán toàn bộ `supabase/schema.sql` → **Run**.
+3. Trên app: **Quản trị → Đồng bộ** → dán **Project URL** + **anon public key** → **Kết nối** →
+   đăng ký/đăng nhập một email gia đình. Làm y hệt vậy trên máy thứ hai với **cùng email**.
+
+> ⚠️ Chỉ dùng **anon public** key. Khoá này được thiết kế để công khai và bị chặn bởi Row Level
+> Security (`family_id = auth.uid()`), nên mỗi gia đình chỉ đọc được dữ liệu của mình. **Tuyệt đối
+> không dán `service_role` key** — app có kiểm tra và từ chối nếu phát hiện.
+
+**Cách gộp khi hai máy cùng chơi lúc mất mạng** (`src/utils/mergeProgress.ts`) — không dùng
+"bản mới đè bản cũ" vì kiểu đó làm mất tiến độ một bên:
+
+| Dữ liệu | Cách gộp |
+|---|---|
+| Game đã hoàn thành | **Hợp** của hai máy, tách riêng theo từng cấp |
+| Sao · streak · cấp đã mở | Lấy **mức cao hơn** |
+| Sticker · phụ kiện thú cưng | Hợp, bỏ trùng |
+| Lịch sử làm đề | Trộn, bỏ bản ghi trùng, giữ 30 lần gần nhất |
+| Tên thú cưng · avatar | Lấy của bản ghi mới hơn |
+
+Đồng bộ chạy tự động khi: đăng nhập, bé chơi xong một game, và bé đăng xuất. Bấm tay được ở
+**Quản trị → Đồng bộ → Đồng bộ ngay**.
+
+### Không bật đồng bộ thì chuyển dữ liệu thế nào
 
 | | |
 |---|---|
 | Mở link ở máy khác | ✅ Chơi được bình thường |
-| Tiến độ, sao, hồ sơ bé | ❌ **Không tự đồng bộ** — mỗi máy một bộ riêng |
-| Chuyển dữ liệu sang máy mới | Quản trị → Cài đặt → *Tải toàn bộ* rồi *Mở file sao lưu* ở máy kia |
-| Chủ đề/nội dung tự soạn | Dùng *Đồng bộ nội dung từ URL* là mọi máy tự nhận |
+| Tiến độ, sao, hồ sơ bé | ❌ Không tự đi theo |
+| Chuyển sang máy mới | Quản trị → Cài đặt → *Tải toàn bộ* rồi *Mở file sao lưu* ở máy kia |
+| Chủ đề tự soạn | Dùng *Đồng bộ nội dung từ URL* là mọi máy tự nhận |
 
 Mật khẩu quản trị mặc định `admin123` giờ nằm sau một link công khai — **hãy đổi ngay**
 (Quản trị → Cài đặt). Lưu ý: vì không có server nên kẻ lạ đăng nhập cũng chỉ sửa được bản
@@ -84,10 +111,10 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 43 test
+### Test — 3 tầng, 51 test
 
 ```bash
-npm test        # 31 test logic + tương tác (vitest, ~3s)
+npm test        # 39 test logic + tương tác (vitest, ~3s)
 npm run test:e2e   # 12 test layout trên Chromium thật (~20s)
 npm run test:all   # cả hai
 ```
@@ -104,8 +131,8 @@ loại đều đã từng xảy ra thật trong dự án này.
 
 Hai điểm quan trọng khi sửa hạ tầng test:
 
-- Playwright chạy trên **dev server**, không dùng `npm run preview` — `preview` phục vụ
-  thư mục `dist/` đã build từ trước nên test sẽ báo xanh trên code cũ.
+- Playwright **build rồi mới preview**. Dùng `preview` một mình sẽ phục vụ `dist/` cũ (test báo
+  xanh trên code cũ); dùng `dev` thì xung đột với dev server đang chạy ở cổng 5173.
 - Mọi test đều được kiểm chứng ngược: cố tình hoàn tác bản sửa thì test **phải** fail.
 
 > Mẹo: mở bằng **Chrome / Edge** để micro (SpeechRecognition) hoạt động. Safari/Firefox vẫn chơi
@@ -125,8 +152,10 @@ src/
 ├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
 │                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
 │                  rewards.ts, levels.ts
-├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
-├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, hash.ts, backup.ts, celebrate.ts
+├── hooks/         useAuth, useContent, useSync, useSpeech, useSoundFx, useProgress
+├── lib/           supabase.ts (client, cấu hình lúc chạy)
+├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, mergeProgress.ts,
+│                  hash.ts, backup.ts, celebrate.ts
 └── test/          setup.ts (giả lập Web Speech / Web Audio / confetti)
 e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 └── types/

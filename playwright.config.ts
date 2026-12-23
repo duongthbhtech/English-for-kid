@@ -16,12 +16,14 @@ export default defineConfig({
     { name: 'phone-360', use: { ...devices['Pixel 5'], viewport: { width: 360, height: 740 } } },
     { name: 'tablet', use: { ...devices['Desktop Chrome'], viewport: { width: 820, height: 1180 }, isMobile: false } },
   ],
-  // Dùng dev server chứ KHÔNG dùng `preview`: preview phục vụ thư mục dist/ đã build
-  // từ trước, nên test sẽ chạy trên bản cũ và báo xanh sai.
+  // BUILD trước rồi mới preview. Hai lý do:
+  //  1. `preview` một mình sẽ phục vụ dist/ cũ -> test báo xanh trên code cũ.
+  //  2. `dev` sẽ xung đột với dev server đang chạy ở cổng 5173 (Vite không cho
+  //     hai dev process cùng một project).
   webServer: {
-    command: 'npm run dev -- --port 4173 --strictPort --host 127.0.0.1',
+    command: 'npm run build && npx vite preview --port 4173 --strictPort --host 127.0.0.1',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 180_000,
   },
 });

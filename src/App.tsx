@@ -24,6 +24,7 @@ import { LEVEL_STAGES } from './data/levels';
 import { useAuth } from './hooks/useAuth';
 import { useContent } from './hooks/useContent';
 import { useProgress } from './hooks/useProgress';
+import { useSync } from './hooks/useSync';
 import { useSoundFx } from './hooks/useSoundFx';
 import { useSpeech } from './hooks/useSpeech';
 import { bigCelebration } from './utils/celebrate';
@@ -53,6 +54,7 @@ const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
 export default function App() {
   const auth = useAuth();
   const content = useContent();
+  const sync = useSync();
 
   if (!auth.currentUser) {
     return (
@@ -67,20 +69,22 @@ export default function App() {
   }
 
   if (auth.currentUser.role === 'admin') {
-    return <AdminPanel auth={auth} content={content} />;
+    return <AdminPanel auth={auth} content={content} sync={sync} />;
   }
 
-  return <KidApp account={auth.currentUser} onLogout={auth.logout} content={content} />;
+  return <KidApp account={auth.currentUser} onLogout={auth.logout} content={content} sync={sync} />;
 }
 
 function KidApp({
   account,
   onLogout,
   content,
+  sync,
 }: {
   account: Account;
   onLogout: () => void;
   content: ReturnType<typeof useContent>;
+  sync: ReturnType<typeof useSync>;
 }) {
   const {
     progress,
@@ -125,8 +129,10 @@ function KidApp({
       bigCelebration();
       speech.stopSpeaking();
       setWin({ stars, isLast });
+      // Đẩy tiến độ lên ngay để máy khác thấy; thất bại thì im lặng, lần sau đồng bộ tiếp.
+      if (sync.session) void sync.syncNow();
     },
-    [view, progress.level, completeGame, sfx, speech],
+    [view, progress.level, completeGame, sfx, speech, sync],
   );
 
   const handleWinNext = useCallback(() => {
@@ -162,6 +168,7 @@ function KidApp({
         onHome={goMap}
         onLogout={() => {
           speech.stopSpeaking();
+          if (sync.session) void sync.syncNow();
           onLogout();
         }}
       />

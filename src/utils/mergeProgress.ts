@@ -1,0 +1,70 @@
+import { LEVELS } from '../data/levels';
+import type { GameId, SkillLevel, UserProgress } from '../types';
+
+/**
+ * Gộp tiến độ của cùng một bé từ hai máy.
+ *
+ * Không dùng "bản mới ghi đè bản cũ": nếu bé chơi ở nhà rồi chơi ở cơ quan thì
+ * kiểu đó sẽ xoá mất một bên. Thay vào đó gộp theo từng trường, luôn chọn
+ * hướng có lợi cho bé:
+ *   - completedGames: hợp của hai bên (chơi xong ở máy nào cũng tính)
+ *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
+ *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
+ *   - level đang chọn, tên thú cưng, avatar: lấy của bản ghi mới hơn
+ */
+export function mergeProgress(
+  a: UserProgress,
+  b: UserProgress,
+  opts: { aNewer: boolean } = { aNewer: true },
+): UserProgress {
+  const newer = opts.aNewer ? a : b;
+  const older = opts.aNewer ? b : a;
+
+  const completedGames: UserProgress['completedGames'] = {};
+  for (const level of LEVELS as SkillLevel[]) {
+    const topics = new Set([
+      ...Object.keys(a.completedGames[level] ?? {}),
+      ...Object.keys(b.completedGames[level] ?? {}),
+    ]);
+    if (!topics.size) continue;
+    const merged: Record<string, GameId[]> = {};
+    for (const topicId of topics) {
+      merged[topicId] = [
+        ...new Set([
+          ...(a.completedGames[level]?.[topicId] ?? []),
+          ...(b.completedGames[level]?.[topicId] ?? []),
+        ]),
+      ];
+    }
+    completedGames[level] = merged;
+  }
+
+  const history = [...(a.examHistory ?? []), ...(b.examHistory ?? [])];
+  const seen = new Set<string>();
+  const examHistory = history
+    .filter((r) => {
+      const key = `${r.examId}|${r.takenAt}|${r.score}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((x, y) => y.takenAt.localeCompare(x.takenAt))
+    .slice(0, 30);
+
+  const highestRank = Math.max(LEVELS.indexOf(a.highestUnlocked), LEVELS.indexOf(b.highestUnlocked));
+
+  return {
+    ...newer,
+    // Sao là tổng công sức, không phải trạng thái — lấy mức cao hơn để không ai mất sao.
+    stars: Math.max(a.stars, b.stars),
+    streakDays: Math.max(a.streakDays, b.streakDays),
+    lastPlayedDate: a.lastPlayedDate > b.lastPlayedDate ? a.lastPlayedDate : b.lastPlayedDate,
+    highestUnlocked: LEVELS[Math.max(0, highestRank)],
+    completedGames,
+    unlockedStickers: [...new Set([...a.unlockedStickers, ...b.unlockedStickers])],
+    petAccessories: [...new Set([...a.petAccessories, ...b.petAccessories])],
+    petName: newer.petName || older.petName,
+    avatar: newer.avatar || older.avatar,
+    examHistory,
+  };
+}

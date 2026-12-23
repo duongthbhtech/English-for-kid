@@ -17,6 +17,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
 import { TopicEditor } from './TopicEditor';
+import { SyncSection } from './SyncSection';
 import { GAME_META, LEVELS, LEVEL_META, gamesForLevel, levelRank } from '../../data/levels';
 import { emptyTopic, type useContent } from '../../hooks/useContent';
 import {
@@ -28,16 +29,18 @@ import {
 } from '../../hooks/useProgress';
 import { applyProfiles, backupFilename, downloadJson, parseBundle } from '../../utils/backup';
 import type { useAuth } from '../../hooks/useAuth';
+import type { useSync } from '../../hooks/useSync';
 import type { Topic } from '../../types';
 
-type Tab = 'kids' | 'content' | 'settings';
+type Tab = 'kids' | 'content' | 'sync' | 'settings';
 
 interface Props {
   auth: ReturnType<typeof useAuth>;
   content: ReturnType<typeof useContent>;
+  sync: ReturnType<typeof useSync>;
 }
 
-export function AdminPanel({ auth, content }: Props) {
+export function AdminPanel({ auth, content, sync }: Props) {
   const [tab, setTab] = useState<Tab>('kids');
   const [editing, setEditing] = useState<Topic | null>(null);
   const [toast, setToast] = useState('');
@@ -69,6 +72,7 @@ export function AdminPanel({ auth, content }: Props) {
           {([
             ['kids', 'Học viên', '🧒'],
             ['content', 'Nội dung', '📚'],
+            ['sync', 'Đồng bộ', sync.session ? '☁️' : '⚪'],
             ['settings', 'Cài đặt', '⚙️'],
           ] as const).map(([key, label, emoji]) => (
             <button
@@ -90,6 +94,7 @@ export function AdminPanel({ auth, content }: Props) {
         {tab === 'content' && (
           <ContentTab content={content} onEdit={setEditing} onToast={say} />
         )}
+        {tab === 'sync' && <SyncSection sync={sync} onToast={say} />}
         {tab === 'settings' && <SettingsTab auth={auth} content={content} onToast={say} />}
       </main>
 
