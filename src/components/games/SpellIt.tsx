@@ -5,9 +5,9 @@ import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { BigButton } from '../ui/BigButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 4;
 
 interface Tile {
   key: string;
@@ -15,9 +15,12 @@ interface Tile {
 }
 
 export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = Math.max(4, Math.round(diff.rounds * 0.7));
   const words = useMemo(
-    () => shuffle(vocabForLevel(topic, level).filter((v) => v.word.replace(/\s/g, '').length <= 9)).slice(0, ROUNDS),
-    [topic, level],
+    () => shuffle(vocabForLevel(topic, level).filter((v) => v.word.replace(/\s/g, '').length <= 11)).slice(0, ROUNDS),
+    [topic, level, ROUNDS],
   );
 
   const [round, setRound] = useState(0);
@@ -31,20 +34,20 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
   const letters = useMemo(() => current.word.replace(/\s/g, '').toLowerCase().split(''), [current]);
 
   const tiles = useMemo<Tile[]>(() => {
-    const extras = level === 'level3' ? 3 : 2;
+    const extras = diff.spellNoise;
     const alphabet = 'abcdefghijklmnopqrstuvwxyz'.split('');
     const noise = shuffle(alphabet.filter((c) => !letters.includes(c))).slice(0, extras);
     return shuffle([...letters, ...noise]).map((char, i) => ({ key: `${round}-${i}-${char}`, char }));
-  }, [letters, level, round]);
+  }, [letters, diff.spellNoise, round]);
 
   useEffect(() => {
     setFilled([]);
     setUsed([]);
     setHintOn(false);
     setSolved(false);
-    const t = setTimeout(() => speech.speak(`${current.word}. ${current.word}`, { rate: 0.75 }), 300);
+    const t = setTimeout(() => speak(`${current.word}. ${current.word}`, { rate: 0.75 }), 300);
     return () => clearTimeout(t);
-  }, [round, current, speech]);
+  }, [round, current, speak]);
 
   const nextChar = letters[filled.length];
 
@@ -61,7 +64,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
           setSolved(true);
           sfx('correct');
           popConfetti();
-          speech.speak(`${current.word}. ${current.sentence}`);
+          speak(`${current.word}. ${current.sentence}`);
           setTimeout(() => {
             if (round + 1 >= words.length) onComplete(3);
             else setRound((r) => r + 1);
@@ -73,7 +76,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
         setTimeout(() => setShake(false), 400);
       }
     },
-    [solved, used, nextChar, filled, letters.length, sfx, speech, current, round, words.length, onComplete],
+    [solved, used, nextChar, filled, letters.length, sfx, speak, current, round, words.length, onComplete],
   );
 
   const undo = useCallback(() => {
@@ -111,7 +114,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
         >
           <div className="flex items-center gap-4">
             <span className="text-7xl sm:text-8xl">{current.emoji}</span>
-            <SpeakerButton size="lg" onClick={() => speech.speak(current.word, { rate: 0.7 })} />
+            <SpeakerButton size="lg" onClick={() => speak(current.word, { rate: 0.7 })} />
           </div>
           <p className="text-base font-bold text-slate-500">{current.meaningVi}</p>
 

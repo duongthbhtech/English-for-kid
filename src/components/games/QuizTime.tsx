@@ -3,15 +3,18 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 6;
 
 /** Listen to a word (or a sentence with a blank at level 3) and tap the matching picture. */
 export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = diff.rounds;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
-  const optionCount = level === 'level1' ? 3 : 4;
-  const useSentence = level === 'level3';
+  const optionCount = diff.options;
+  const useSentence = level !== 'level1';
 
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -29,8 +32,8 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
   }, [answer, useSentence]);
 
   const speakPrompt = useCallback(() => {
-    speech.speak(useSentence ? `Which one? ${prompt}` : `Where is the ${answer.word}?`, { rate: 0.78 });
-  }, [speech, useSentence, prompt, answer.word]);
+    speak(useSentence ? `Which one? ${prompt}` : `Where is the ${answer.word}?`, { rate: 0.78 });
+  }, [speak, useSentence, prompt, answer.word]);
 
   useEffect(() => {
     setPicked(null);
@@ -46,7 +49,7 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
         setPicked(id);
         sfx('correct');
         popConfetti();
-        speech.speak(`Yes! ${answer.word}. ${answer.sentence}`, { rate: 0.82 });
+        speak(`Yes! ${answer.word}. ${answer.sentence}`, { rate: 0.82 });
         setTimeout(() => {
           if (round + 1 >= ROUNDS) onComplete(3);
           else setRound((r) => r + 1);
@@ -54,11 +57,11 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
       } else {
         sfx('wrong');
         setWrongId(id);
-        speech.speak(`That is a ${word}. Try again!`, { rate: 0.85 });
+        speak(`That is a ${word}. Try again!`, { rate: 0.85 });
         setTimeout(() => setWrongId(null), 700);
       }
     },
-    [picked, answer, sfx, speech, round, onComplete],
+    [picked, answer, sfx, speak, round, onComplete, ROUNDS],
   );
 
   return (
@@ -82,7 +85,7 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
           </div>
         </div>
 
-        <div className={`grid gap-3 w-full ${optionCount === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`grid gap-3 w-full ${optionCount >= 5 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {options.map((opt) => {
             const isAnswer = picked === opt.id;
             const isWrong = wrongId === opt.id;
@@ -103,7 +106,7 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
                 }`}
               >
                 <span className="text-6xl">{opt.emoji}</span>
-                {level !== 'level1' && (
+                {diff.showWordLabels && (
                   <span className="text-base font-extrabold text-slate-700">{opt.word}</span>
                 )}
               </motion.button>

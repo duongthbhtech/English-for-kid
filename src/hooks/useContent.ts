@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { topics as builtInTopics } from '../data/topics';
+import { buildBundle, fetchBundle, type ContentBundle } from '../utils/backup';
 import type { AgeLevel, Topic, VocabItem } from '../types';
 
 const CUSTOM_KEY = 'kea.customTopics.v1';
 const HIDDEN_KEY = 'kea.hiddenTopics.v1';
+const URL_KEY = 'kea.contentUrl.v1';
+const AUTOSYNC_KEY = 'kea.contentAutoSync.v1';
+const SYNCED_AT_KEY = 'kea.contentSyncedAt.v1';
 
 function loadJson<T>(key: string, fallback: T): T {
   try {
@@ -55,6 +59,11 @@ export function emptyVocab(): VocabItem {
 export function useContent() {
   const [customTopics, setCustomTopics] = useState<Topic[]>(() => loadJson<Topic[]>(CUSTOM_KEY, []));
   const [hiddenIds, setHiddenIds] = useState<string[]>(() => loadJson<string[]>(HIDDEN_KEY, []));
+  const [contentUrl, setContentUrlState] = useState<string>(() => localStorage.getItem(URL_KEY) ?? '');
+  const [autoSync, setAutoSyncState] = useState<boolean>(() => localStorage.getItem(AUTOSYNC_KEY) === '1');
+  const [syncedAt, setSyncedAt] = useState<string>(() => localStorage.getItem(SYNCED_AT_KEY) ?? '');
+  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'ok' | 'error'>('idle');
+  const [syncError, setSyncError] = useState('');
 
   useEffect(() => {
     try {
@@ -67,6 +76,51 @@ export function useContent() {
   useEffect(() => {
     localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenIds));
   }, [hiddenIds]);
+
+  const applyContent = useCallback((c: ContentBundle, stamp: string) => {
+    setCustomTopics(c.customTopics);
+    setHiddenIds(c.hiddenIds);
+    setSyncedAt(stamp);
+    localStorage.setItem(SYNCED_AT_KEY, stamp);
+  }, []);
+
+  /** Pull the published content pack. Content is React state, so no page reload is needed. */
+  const syncFromUrl = useCallback(
+    async (url?: string): Promise<string | null> => {
+      const target = (url ?? contentUrl).trim();
+      if (!target) return 'Chưa có URL nội dung.';
+      setSyncState('syncing');
+      setSyncError('');
+      const res = await fetchBundle(target);
+      if ('error' in res) {
+        setSyncState('error');
+        setSyncError(res.error);
+        return res.error;
+      }
+      applyContent(res.bundle.content, res.bundle.exportedAt);
+      setSyncState('ok');
+      return null;
+    },
+    [contentUrl, applyContent],
+  );
+
+  const setContentUrl = useCallback((url: string) => {
+    setContentUrlState(url);
+    localStorage.setItem(URL_KEY, url);
+  }, []);
+
+  const setAutoSync = useCallback((on: boolean) => {
+    setAutoSyncState(on);
+    localStorage.setItem(AUTOSYNC_KEY, on ? '1' : '0');
+  }, []);
+
+  // One quiet pull on boot when the family has published a content pack.
+  const bootedRef = useRef(false);
+  useEffect(() => {
+    if (bootedRef.current || !autoSync || !contentUrl) return;
+    bootedRef.current = true;
+    void syncFromUrl(contentUrl);
+  }, [autoSync, contentUrl, syncFromUrl]);
 
   const allTopics = useMemo<Topic[]>(() => {
     const overridden = builtInTopics.map((t) => customTopics.find((c) => c.id === t.id) ?? t);
@@ -105,24 +159,14 @@ export function useContent() {
   const resetToBuiltIn = useCallback(() => {
     setCustomTopics([]);
     setHiddenIds([]);
+    setSyncedAt('');
+    localStorage.removeItem(SYNCED_AT_KEY);
   }, []);
 
-  const exportJson = useCallback(
-    () => JSON.stringify({ customTopics, hiddenIds }, null, 2),
-    [customTopics, hiddenIds],
+  const exportBundleJson = useCallback(
+    (includeProfiles: boolean) => JSON.stringify(buildBundle(includeProfiles), null, 2),
+    [],
   );
-
-  const importJson = useCallback((raw: string): string | null => {
-    try {
-      const parsed = JSON.parse(raw) as { customTopics?: Topic[]; hiddenIds?: string[] };
-      if (!Array.isArray(parsed.customTopics)) return 'File không đúng định dạng.';
-      setCustomTopics(parsed.customTopics);
-      setHiddenIds(Array.isArray(parsed.hiddenIds) ? parsed.hiddenIds : []);
-      return null;
-    } catch {
-      return 'Không đọc được JSON.';
-    }
-  }, []);
 
   const getTopic = useCallback((id: string) => allTopics.find((t) => t.id === id), [allTopics]);
 
@@ -144,8 +188,16 @@ export function useContent() {
     deleteTopic,
     toggleHidden,
     resetToBuiltIn,
-    exportJson,
-    importJson,
+    exportBundleJson,
+    applyContent,
+    contentUrl,
+    setContentUrl,
+    autoSync,
+    setAutoSync,
+    syncFromUrl,
+    syncState,
+    syncError,
+    syncedAt,
     vocabCountByLevel,
     isBuiltIn: (id: string) => builtInTopics.some((t) => t.id === id),
   };

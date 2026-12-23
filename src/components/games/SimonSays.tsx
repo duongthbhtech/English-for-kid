@@ -4,18 +4,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 6;
 
 /**
  * Listening comprehension: obey only the commands that start with "Simon says".
  * Level 1 always says it, so the youngest kids just practise following instructions.
  */
 export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
-  const gridSize = level === 'level1' ? 4 : 6;
-  const trickChance = level === 'level1' ? 0 : level === 'level2' ? 0.3 : 0.45;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = diff.rounds;
+  const gridSize = diff.simonGrid;
+  const trickChance = diff.simonTrickChance;
 
   const [round, setRound] = useState(0);
   const [status, setStatus] = useState<'idle' | 'right' | 'oops'>('idle');
@@ -36,7 +39,7 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
     [isSimon, target.word],
   );
 
-  const sayCommand = useCallback(() => speech.speak(command, { rate: 0.76 }), [speech, command]);
+  const sayCommand = useCallback(() => speak(command, { rate: 0.76 }), [speak, command]);
 
   useEffect(() => {
     setStatus('idle');
@@ -50,27 +53,27 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
       if (round + 1 >= ROUNDS) onComplete(4);
       else setRound((r) => r + 1);
     }, 1500);
-  }, [round, onComplete]);
+  }, [round, onComplete, ROUNDS]);
 
   const succeed = useCallback(
     (praise: string) => {
       setStatus('right');
       sfx('correct');
       popConfetti();
-      speech.speak(praise, { rate: 0.85 });
+      speak(praise, { rate: 0.85 });
       advance();
     },
-    [sfx, speech, advance],
+    [sfx, speak, advance],
   );
 
   const fail = useCallback(
     (hint: string) => {
       setStatus('oops');
       sfx('wrong');
-      speech.speak(hint, { rate: 0.82 });
+      speak(hint, { rate: 0.82 });
       setTimeout(() => setStatus('idle'), 1400);
     },
-    [sfx, speech],
+    [sfx, speak],
   );
 
   const handleTap = useCallback(
@@ -148,7 +151,7 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
           <SpeakerButton size="md" onClick={sayCommand} />
         </div>
 
-        <div className={`grid gap-3 w-full ${gridSize === 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div className={`grid gap-3 w-full ${gridSize <= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {grid.map((item) => {
             const isTapped = tappedId === item.id;
             return (
@@ -168,7 +171,7 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
                 }`}
               >
                 <span className="text-5xl">{item.emoji}</span>
-                {level !== 'level1' && (
+                {diff.showWordLabels && (
                   <span className="text-sm font-extrabold text-slate-700 mt-1">{item.word}</span>
                 )}
               </motion.button>

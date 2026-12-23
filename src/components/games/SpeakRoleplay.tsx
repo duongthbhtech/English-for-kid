@@ -13,6 +13,7 @@ import type { DialogueOption } from '../../types';
 type Phase = 'npc' | 'choose' | 'speak' | 'reply';
 
 export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak, listen, stopListening, listening, recognitionSupported } = speech;
   const steps = useMemo(() => topic.roleplay[level] ?? [], [topic, level]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('npc');
@@ -32,7 +33,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
     setHeard('');
     setMicError('');
     const t = setTimeout(() => {
-      speech.speak(step.npcText, {
+      speak(step.npcText, {
         rate: 0.78,
         onEnd: () => {
           setPhase('choose');
@@ -41,7 +42,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [index, step, speech]);
+  }, [index, step, speak]);
 
   const goNext = useCallback(() => {
     if (index + 1 >= steps.length) {
@@ -57,9 +58,9 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
       popConfetti();
       setFeedback(note);
       setPhase('reply');
-      speech.speak(option.npcReply, { rate: 0.8, onEnd: () => setTimeout(goNext, 900) });
+      speak(option.npcReply, { rate: 0.8, onEnd: () => setTimeout(goNext, 900) });
     },
-    [sfx, speech, goNext],
+    [sfx, speak, goNext],
   );
 
   const handleChoose = useCallback(
@@ -69,20 +70,20 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
       setHeard('');
       setFeedback('');
       setPhase('speak');
-      speech.speak(option.label, { rate: 0.75 });
+      speak(option.label, { rate: 0.75 });
     },
-    [sfx, speech],
+    [sfx, speak],
   );
 
   const handleMic = useCallback(() => {
     if (!chosen) return;
-    if (speech.listening) {
-      speech.stopListening();
+    if (listening) {
+      stopListening();
       return;
     }
     setHeard('');
     setFeedback('🎤 Nói to lên nào…');
-    speech.listen(
+    listen(
       (transcript) => {
         setHeard(transcript.split(' | ')[0]);
         const best = transcript
@@ -94,7 +95,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
         } else {
           sfx('wrong');
           setFeedback('Gần đúng rồi! Nghe lại rồi thử nữa nhé 😊');
-          setTimeout(() => speech.speak(chosen.label, { rate: 0.7 }), 500);
+          setTimeout(() => speak(chosen.label, { rate: 0.7 }), 500);
         }
       },
       (err) => {
@@ -102,7 +103,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
         setFeedback('');
       },
     );
-  }, [chosen, speech, step, succeed, sfx]);
+  }, [chosen, listen, stopListening, listening, speak, step, succeed, sfx]);
 
   const handleSkip = useCallback(() => {
     if (!chosen) return;
@@ -119,7 +120,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
   }
 
   const showMicPanel = phase === 'speak' || (phase === 'choose' && singleOption);
-  const micBlocked = !speech.recognitionSupported || micError !== '';
+  const micBlocked = !recognitionSupported || micError !== '';
 
   return (
     <GameFrame
@@ -148,7 +149,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
               <SpeakerButton
                 size="sm"
                 onClick={() =>
-                  speech.speak(phase === 'reply' && chosen ? chosen.npcReply : step.npcText, { rate: 0.78 })
+                  speak(phase === 'reply' && chosen ? chosen.npcReply : step.npcText, { rate: 0.78 })
                 }
               />
             </div>
@@ -186,12 +187,12 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
               <div className="flex items-center gap-3">
                 <span className="text-3xl">{chosen.emoji}</span>
                 <p className="text-xl sm:text-2xl font-extrabold text-slate-800 text-center">{chosen.label}</p>
-                <SpeakerButton size="sm" onClick={() => speech.speak(chosen.label, { rate: 0.7 })} />
+                <SpeakerButton size="sm" onClick={() => speak(chosen.label, { rate: 0.7 })} />
               </div>
 
               <MicButton
-                listening={speech.listening}
-                supported={speech.recognitionSupported && !micError}
+                listening={listening}
+                supported={recognitionSupported && !micError}
                 onClick={handleMic}
               />
 
@@ -209,7 +210,7 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
                     <CheckCircle2 size={22} /> Mình đã đọc rồi!
                   </span>
                 </BigButton>
-                <BigButton variant="ghost" onClick={() => speech.speak(chosen.label, { rate: 0.65 })}>
+                <BigButton variant="ghost" onClick={() => speak(chosen.label, { rate: 0.65 })}>
                   <span className="flex items-center gap-2 text-base">
                     <SkipForward size={20} /> Nghe máy đọc
                   </span>

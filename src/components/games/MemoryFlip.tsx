@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 import type { VocabItem } from '../../types';
 
@@ -13,7 +14,8 @@ interface Card {
 }
 
 export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const pairCount = level === 'level1' ? 4 : 6;
+  const { speak } = speech;
+  const pairCount = DIFFICULTY[level].memoryPairs;
 
   const cards = useMemo<Card[]>(() => {
     const picked = shuffle(vocabForLevel(topic, level)).slice(0, pairCount);
@@ -41,7 +43,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
     (card: Card) => {
       if (locked || flipped.includes(card.key) || matched.includes(card.key)) return;
       sfx('flip');
-      speech.speak(card.item.word);
+      speak(card.item.word);
       const next = [...flipped, card.key];
       setFlipped(next);
 
@@ -52,7 +54,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
           setTimeout(() => {
             sfx('correct');
             popConfetti();
-            speech.speak(`${a.item.word}. ${a.item.sentence}`);
+            speak(`${a.item.word}. ${a.item.sentence}`);
             setMatched((m) => [...m, a.key, b.key]);
             setFlipped([]);
             setLocked(false);
@@ -66,7 +68,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
         }
       }
     },
-    [locked, flipped, matched, cards, sfx, speech],
+    [locked, flipped, matched, cards, sfx, speak],
   );
 
   return (
@@ -77,7 +79,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
       totalSteps={pairCount}
       onExit={onExit}
     >
-      <div className={`grid gap-2.5 sm:gap-3 ${pairCount === 4 ? 'grid-cols-4' : 'grid-cols-4 sm:grid-cols-6'}`}>
+      <div className="grid gap-2 sm:gap-3 grid-cols-4 sm:grid-cols-5 lg:grid-cols-8">
         {cards.map((card) => {
           const isOpen = flipped.includes(card.key) || matched.includes(card.key);
           const isDone = matched.includes(card.key);

@@ -1,52 +1,63 @@
 import { motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { BigButton } from '../ui/BigButton';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const MAX_CARDS = 6;
-
-/** Gentle warm-up: flip through new words, no wrong answers possible. */
+/**
+ * Gentle warm-up: flip through new words, no wrong answers possible.
+ * Audio is deliberately manual — it only plays when the child taps the speaker
+ * or flips the card, never on its own.
+ */
 export function Flashcards({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const cards = useMemo(() => shuffle(vocabForLevel(topic, level)).slice(0, MAX_CARDS), [topic, level]);
+  const { speak } = speech;
+  const limit = DIFFICULTY[level].flashcards;
+  const cards = useMemo(() => shuffle(vocabForLevel(topic, level)).slice(0, limit), [topic, level, limit]);
+
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [seen, setSeen] = useState<string[]>([]);
+  const [seen, setSeen] = useState<string[]>(() => (cards[0] ? [cards[0].id] : []));
 
   const card = cards[Math.min(index, cards.length - 1)];
   const isLast = index >= cards.length - 1;
 
-  useEffect(() => {
-    setFlipped(false);
-    setSeen((s) => (s.includes(card.id) ? s : [...s, card.id]));
-    const t = setTimeout(() => speech.speak(`${card.word}. ${card.sentence}`, { rate: 0.78 }), 350);
-    return () => clearTimeout(t);
-  }, [card, speech]);
+  const go = useCallback(
+    (delta: number) => {
+      sfx('click');
+      speech.stopSpeaking();
+      setFlipped(false);
+      setIndex((i) => {
+        const next = Math.min(cards.length - 1, Math.max(0, i + delta));
+        const nextCard = cards[next];
+        if (nextCard) setSeen((s) => (s.includes(nextCard.id) ? s : [...s, nextCard.id]));
+        return next;
+      });
+    },
+    [sfx, speech, cards],
+  );
 
   const next = useCallback(() => {
-    sfx('click');
-    if (isLast) onComplete(2);
-    else setIndex((i) => i + 1);
-  }, [isLast, onComplete, sfx]);
+    if (isLast) {
+      sfx('click');
+      speech.stopSpeaking();
+      onComplete(2);
+    } else {
+      go(1);
+    }
+  }, [isLast, sfx, speech, onComplete, go]);
 
   return (
     <GameFrame
       title="Thẻ học từ mới 📚"
-      hint="Bấm vào thẻ để xem nghĩa tiếng Việt"
+      hint="Bấm 🔊 để nghe · bấm vào thẻ để xem nghĩa"
       step={seen.length}
       totalSteps={cards.length}
       onExit={onExit}
       footer={
         <div className="flex gap-3 justify-center">
-          <BigButton
-            variant="ghost"
-            disabled={index === 0}
-            onClick={() => {
-              sfx('click');
-              setIndex((i) => Math.max(0, i - 1));
-            }}
-          >
+          <BigButton variant="ghost" disabled={index === 0} onClick={() => go(-1)}>
             ⬅️ Trước
           </BigButton>
           <BigButton variant="primary" onClick={next}>
@@ -61,8 +72,9 @@ export function Flashcards({ topic, level, speech, sfx, onExit, onComplete }: Ga
           aria-label={flipped ? card.meaningVi : card.word}
           onClick={() => {
             sfx('flip');
-            setFlipped((f) => !f);
-            if (!flipped) speech.speak(card.word, { rate: 0.7 });
+            const nowFlipped = !flipped;
+            setFlipped(nowFlipped);
+            if (nowFlipped) speak(card.word, { rate: 0.7 });
           }}
           className="relative w-full max-w-sm aspect-[4/3]"
           style={{ perspective: 1000 }}
@@ -92,7 +104,11 @@ export function Flashcards({ topic, level, speech, sfx, onExit, onComplete }: Ga
           </motion.div>
         </button>
 
-        <SpeakerButton size="lg" onClick={() => speech.speak(`${card.word}. ${card.sentence}`, { rate: 0.72 })} />
+        <div className="flex items-center gap-3">
+          <SpeakerButton size="lg" onClick={() => speak(card.word, { rate: 0.68 })} label="Nghe từ" />
+          <SpeakerButton size="md" onClick={() => speak(card.sentence, { rate: 0.8 })} label="Nghe cả câu" />
+        </div>
+        <p className="text-xs font-bold text-slate-400">🔊 to = nghe từ · 🔊 nhỏ = nghe cả câu</p>
       </div>
     </GameFrame>
   );

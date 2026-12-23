@@ -3,18 +3,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 5;
 
 /** Three words belong to this topic, one sneaked in from another island. Spot the stranger. */
 export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, otherVocab }: GameProps) {
+  const { speak } = speech;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
   const intruders = useMemo(
     () => otherVocab.filter((v) => v.levels.includes(level) && !pool.some((p) => p.id === v.id)),
     [otherVocab, level, pool],
   );
-  const sameCount = level === 'level1' ? 2 : 3;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = diff.rounds;
+  const sameCount = Math.max(2, diff.options - 2);
 
   const [round, setRound] = useState(0);
   const [solvedId, setSolvedId] = useState<string | null>(null);
@@ -31,14 +34,14 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
   useEffect(() => {
     setSolvedId(null);
     setWrongId(null);
-    const t = setTimeout(() => speech.speak(`Which one is different?`, { rate: 0.8 }), 350);
+    const t = setTimeout(() => speak(`Which one is different?`, { rate: 0.8 }), 350);
     return () => clearTimeout(t);
-  }, [round, speech]);
+  }, [round, speak]);
 
   const choose = useCallback(
     (id: string, word: string) => {
       if (solvedId) return;
-      speech.speak(word, { rate: 0.85 });
+      speak(word, { rate: 0.85 });
       if (id === oddId) {
         setSolvedId(id);
         sfx('correct');
@@ -53,7 +56,7 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
         setTimeout(() => setWrongId(null), 650);
       }
     },
-    [solvedId, oddId, speech, sfx, round, onComplete],
+    [solvedId, oddId, speak, sfx, round, onComplete, ROUNDS],
   );
 
   if (!oddId) {
@@ -76,10 +79,10 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
         <div className="flex items-center gap-3 rounded-3xl bg-white/80 border-2 border-white px-4 py-3">
           <span className="text-4xl">{topic.emoji}</span>
           <p className="text-lg font-extrabold text-slate-700">{topic.titleVi}</p>
-          <SpeakerButton size="sm" onClick={() => speech.speak('Which one is different?', { rate: 0.8 })} />
+          <SpeakerButton size="sm" onClick={() => speak('Which one is different?', { rate: 0.8 })} />
         </div>
 
-        <div className={`grid gap-3 w-full ${items.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`grid gap-3 w-full ${items.length >= 5 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {items.map((item) => {
             const isSolved = solvedId === item.id;
             const isWrong = wrongId === item.id;
@@ -100,7 +103,7 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
                 }`}
               >
                 <span className="text-6xl">{item.emoji}</span>
-                {level !== 'level1' && (
+                {diff.showWordLabels && (
                   <span className="text-base font-extrabold text-slate-700">{item.word}</span>
                 )}
               </motion.button>

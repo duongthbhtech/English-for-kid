@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -29,8 +29,10 @@ export function useSpeech(muted = false) {
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
 
-  const speechSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
-  const recognitionSupported = getRecognitionCtor() !== null;
+  // Capability flags are constant for the lifetime of the tab, so freezing them here
+  // keeps every useCallback below stable — effects in games depend on those identities.
+  const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
+  const [recognitionSupported] = useState(() => getRecognitionCtor() !== null);
 
   useEffect(() => {
     if (!speechSupported) return;
@@ -130,5 +132,17 @@ export function useSpeech(muted = false) {
     [],
   );
 
-  return { speak, stopSpeaking, listen, stopListening, listening, speaking, speechSupported, recognitionSupported };
+  return useMemo(
+    () => ({
+      speak,
+      stopSpeaking,
+      listen,
+      stopListening,
+      listening,
+      speaking,
+      speechSupported,
+      recognitionSupported,
+    }),
+    [speak, stopSpeaking, listen, stopListening, listening, speaking, speechSupported, recognitionSupported],
+  );
 }

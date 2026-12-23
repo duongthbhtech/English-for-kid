@@ -3,61 +3,88 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 6;
 
 /** Phonics drill: one letter is punched out of the word, pick it from a few choices. */
 export function MissingLetter({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
   const pool = useMemo(
     () => vocabForLevel(topic, level).filter((v) => v.word.replace(/\s/g, '').length >= 3),
     [topic, level],
   );
-  const choiceCount = level === 'level1' ? 3 : 4;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = diff.rounds;
+  const choiceCount = diff.options;
 
   const [round, setRound] = useState(0);
   const [solved, setSolved] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
+  /** How many of the holes are already filled, left to right. */
+  const [filledHoles, setFilledHoles] = useState(0);
 
-  const { item, letters, hiddenIndex, choices } = useMemo(() => {
-    const picked = shuffle(pool)[round % Math.max(1, pool.length)];
+  // Shuffle once, then walk it — otherwise a fresh shuffle each round repeats words.
+  const queue = useMemo(() => shuffle(pool), [pool]);
+
+  const { item, letters, hiddenIndexes, choices } = useMemo(() => {
+    const picked = queue[round % Math.max(1, queue.length)];
     const chars = picked.word.replace(/\s/g, '').toLowerCase().split('');
     // Never hide the first letter at level 1 — too hard without the initial sound.
     const minIdx = level === 'level1' ? 1 : 0;
-    const idx = minIdx + Math.floor(Math.random() * Math.max(1, chars.length - minIdx));
-    const correct = chars[idx];
+    const holes = Math.min(diff.missingLetters, Math.max(1, chars.length - minIdx - 1));
+    const idxs = shuffle(chars.map((_, i) => i).filter((i) => i >= minIdx))
+      .slice(0, holes)
+      .sort((a, b) => a - b);
+    const answers = idxs.map((i) => chars[i]);
     const alphabet = 'abcdefghijklmnopqrstuvwxyz'.split('');
-    const noise = shuffle(alphabet.filter((c) => c !== correct)).slice(0, choiceCount - 1);
-    return { item: picked, letters: chars, hiddenIndex: idx, choices: shuffle([correct, ...noise]) };
+    const noise = shuffle(alphabet.filter((c) => !answers.includes(c))).slice(
+      0,
+      Math.max(1, choiceCount - answers.length),
+    );
+    return {
+      item: picked,
+      letters: chars,
+      hiddenIndexes: idxs,
+      choices: shuffle([...new Set([...answers, ...noise])]),
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, pool, choiceCount, level]);
+  }, [round, queue, choiceCount, level, diff.missingLetters]);
 
   useEffect(() => {
     setSolved(false);
     setWrong(null);
-    const t = setTimeout(() => speech.speak(`${item.word}. ${item.word}`, { rate: 0.7 }), 350);
+    setFilledHoles(0);
+    const t = setTimeout(() => speak(`${item.word}. ${item.word}`, { rate: 0.7 }), 350);
     return () => clearTimeout(t);
-  }, [round, item, speech]);
+  }, [round, item, speak]);
 
   const choose = useCallback(
     (letter: string) => {
       if (solved) return;
-      if (letter === letters[hiddenIndex]) {
-        setSolved(true);
-        sfx('correct');
-        popConfetti();
-        speech.speak(`${item.word}! ${item.sentence}`, { rate: 0.82 });
-        setTimeout(() => {
-          if (round + 1 >= ROUNDS) onComplete(3);
-          else setRound((r) => r + 1);
-        }, 1800);
-      } else {
+      const expected = letters[hiddenIndexes[filledHoles]];
+      if (letter !== expected) {
         sfx('wrong');
         setWrong(letter);
         setTimeout(() => setWrong(null), 600);
+        return;
       }
+      const nextFilled = filledHoles + 1;
+      setFilledHoles(nextFilled);
+      if (nextFilled < hiddenIndexes.length) {
+        sfx('click');
+        return;
+      }
+      setSolved(true);
+      sfx('correct');
+      popConfetti();
+      speak(`${item.word}! ${item.sentence}`, { rate: 0.82 });
+      setTimeout(() => {
+        if (round + 1 >= ROUNDS) onComplete(3);
+        else setRound((r) => r + 1);
+      }, 1800);
     },
-    [solved, letters, hiddenIndex, sfx, speech, item, round, onComplete],
+    [solved, letters, hiddenIndexes, filledHoles, sfx, speak, item, round, onComplete, ROUNDS],
   );
 
   if (!pool.length) {
@@ -79,20 +106,25 @@ export function MissingLetter({ topic, level, speech, sfx, onExit, onComplete }:
       <div className="flex flex-col items-center gap-5">
         <div className="flex items-center gap-4">
           <span className="text-7xl sm:text-8xl">{item.emoji}</span>
-          <SpeakerButton size="lg" onClick={() => speech.speak(item.word, { rate: 0.68 })} />
+          <SpeakerButton size="lg" onClick={() => speak(item.word, { rate: 0.68 })} />
         </div>
         <p className="text-base font-bold text-slate-500">{item.meaningVi}</p>
 
         <div className="flex flex-wrap justify-center gap-2">
           {letters.map((ch, i) => {
-            const hidden = i === hiddenIndex && !solved;
+            const holeAt = hiddenIndexes.indexOf(i);
+            const hidden = holeAt >= 0 && holeAt >= filledHoles;
+            const isActiveHole = holeAt === filledHoles;
+            const justFilled = holeAt >= 0 && holeAt < filledHoles;
             return (
               <div
                 key={`${round}-slot-${i}`}
                 className={`h-16 w-14 sm:h-20 sm:w-16 grid place-items-center rounded-2xl border-b-4 text-3xl sm:text-4xl font-extrabold uppercase ${
                   hidden
-                    ? 'bg-amber-100 border-amber-400 text-amber-500 animate-pulse'
-                    : solved && i === hiddenIndex
+                    ? isActiveHole
+                      ? 'bg-amber-200 border-amber-500 text-amber-700 ring-4 ring-amber-200 animate-pulse'
+                      : 'bg-slate-100 border-slate-300 text-slate-400'
+                    : justFilled
                       ? 'bg-lime-200 border-lime-500 text-lime-900'
                       : 'bg-white border-slate-300 text-slate-700'
                 }`}

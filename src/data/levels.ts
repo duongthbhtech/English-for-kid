@@ -66,3 +66,75 @@ export const LEVEL_STAGES: Record<AgeLevel, Stage[]> = {
 export function gamesForLevel(level: AgeLevel): GameId[] {
   return LEVEL_STAGES[level].flatMap((s) => s.games);
 }
+
+/**
+ * One place to tune how hard every game is. Bumped up after play-testing showed
+ * the first pass was far too easy for 7+ — more rounds, more options, fewer labels.
+ */
+export interface Difficulty {
+  /** How many cards Flashcards walks through. */
+  flashcards: number;
+  /** Pairs in Memory Flip. */
+  memoryPairs: number;
+  /** Rounds for the "pick the right one" games. */
+  rounds: number;
+  /** Answer choices shown per round. */
+  options: number;
+  /** Show the English word under pictures (false = listening only — much harder). */
+  showWordLabels: boolean;
+  /** Extra wrong letters mixed into Spell It. */
+  spellNoise: number;
+  /** Letters punched out of the word in Missing Letter. */
+  missingLetters: number;
+  /** Extra words that do NOT belong in the sentence (Sentence Builder). */
+  sentenceDecoys: number;
+  /** Longest sentence (in words) Sentence Builder will use. */
+  sentenceMaxWords: number;
+  /** Chance a Simon Says command omits "Simon says". */
+  simonTrickChance: number;
+  /** Tiles in the Simon Says grid. */
+  simonGrid: number;
+}
+
+export const DIFFICULTY: Record<AgeLevel, Difficulty> = {
+  level1: {
+    flashcards: 10,
+    memoryPairs: 5,
+    rounds: 6,
+    options: 4,
+    showWordLabels: true,
+    spellNoise: 2,
+    missingLetters: 1,
+    sentenceDecoys: 0,
+    sentenceMaxWords: 5,
+    simonTrickChance: 0,
+    simonGrid: 4,
+  },
+  level2: {
+    flashcards: 12,
+    memoryPairs: 7,
+    rounds: 8,
+    options: 5,
+    showWordLabels: true,
+    spellNoise: 4,
+    missingLetters: 1,
+    sentenceDecoys: 1,
+    sentenceMaxWords: 7,
+    simonTrickChance: 0.35,
+    simonGrid: 6,
+  },
+  level3: {
+    flashcards: 15,
+    memoryPairs: 8,
+    rounds: 10,
+    options: 6,
+    // Level 3 hides the spelling: the child must recognise the word by ear alone.
+    showWordLabels: false,
+    spellNoise: 6,
+    missingLetters: 2,
+    sentenceDecoys: 2,
+    sentenceMaxWords: 10,
+    simonTrickChance: 0.5,
+    simonGrid: 9,
+  },
+};

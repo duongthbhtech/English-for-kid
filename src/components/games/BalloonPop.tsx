@@ -3,10 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 import type { VocabItem } from '../../types';
 
-const ROUNDS = 5;
 const BALLOON_COLORS = ['bg-rose-400', 'bg-sky-400', 'bg-amber-400', 'bg-emerald-400', 'bg-violet-400', 'bg-orange-400'];
 
 interface Balloon {
@@ -19,9 +19,12 @@ interface Balloon {
 }
 
 export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = diff.rounds;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
-  const optionCount = level === 'level1' ? 4 : 5;
-  const showWord = level !== 'level1';
+  const optionCount = diff.options;
+  const showWord = diff.showWordLabels;
 
   const [round, setRound] = useState(0);
   const [popped, setPopped] = useState<string[]>([]);
@@ -38,19 +41,19 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
         item,
         left: 6 + i * (88 / Math.max(1, picked.length - 1)),
         delay: i * 0.35,
-        duration: 9 + (i % 3) * 2,
+        duration: (level === 'level1' ? 11 : level === 'level2' ? 8 : 6.5) + (i % 3) * 1.5,
         color: BALLOON_COLORS[i % BALLOON_COLORS.length],
       })),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, pool, optionCount]);
+  }, [round, pool, optionCount, level]);
 
   // Read the target word aloud whenever a new round starts.
   useEffect(() => {
     roundRef.current = round;
-    const t = setTimeout(() => speech.speak(`Find the ${target.word}`, { rate: 0.8 }), 350);
+    const t = setTimeout(() => speak(`Find the ${target.word}`, { rate: 0.8 }), 350);
     return () => clearTimeout(t);
-  }, [round, target, speech]);
+  }, [round, target, speak]);
 
   const handlePop = useCallback(
     (b: Balloon) => {
@@ -59,7 +62,7 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
         sfx('pop');
         popConfetti({ x: b.left / 100, y: 0.5 });
         setPopped((p) => [...p, b.id]);
-        speech.speak(`${b.item.word}! ${b.item.sentence}`);
+        speak(`${b.item.word}! ${b.item.sentence}`);
         setTimeout(() => {
           if (round + 1 >= ROUNDS) onComplete(3);
           else setRound((r) => r + 1);
@@ -67,11 +70,11 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
       } else {
         sfx('wrong');
         setWrongId(b.id);
-        speech.speak('Oops, try again!', { rate: 0.9 });
+        speak('Oops, try again!', { rate: 0.9 });
         setTimeout(() => setWrongId(null), 600);
       }
     },
-    [popped, target, sfx, speech, round, onComplete],
+    [popped, target, sfx, speak, round, onComplete, ROUNDS],
   );
 
   return (
@@ -84,7 +87,7 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
     >
       <div className="flex flex-col h-full gap-3">
         <div className="flex items-center justify-center gap-4 rounded-3xl bg-white/80 border-2 border-white p-3">
-          <SpeakerButton size="lg" onClick={() => speech.speak(`Find the ${target.word}`, { rate: 0.8 })} />
+          <SpeakerButton size="lg" onClick={() => speak(`Find the ${target.word}`, { rate: 0.8 })} />
           <div className="text-left">
             <p className="text-sm font-bold text-slate-500">Tìm quả bóng</p>
             <p className="text-2xl sm:text-3xl font-extrabold text-slate-800">

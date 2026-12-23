@@ -4,9 +4,9 @@ import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { BigButton } from '../ui/BigButton';
 import { popConfetti } from '../../utils/celebrate';
+import { DIFFICULTY } from '../../data/levels';
 import { shuffle, vocabForLevel, type GameProps } from './types';
 
-const ROUNDS = 4;
 
 interface WordChip {
   key: string;
@@ -14,11 +14,15 @@ interface WordChip {
 }
 
 export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
+  const { speak } = speech;
+  const diff = DIFFICULTY[level];
+  const ROUNDS = Math.max(4, Math.round(diff.rounds * 0.7));
   const items = useMemo(() => {
-    const maxWords = level === 'level2' ? 5 : 8;
-    const pool = vocabForLevel(topic, level).filter((v) => v.sentence.split(' ').length <= maxWords);
+    const pool = vocabForLevel(topic, level).filter(
+      (v) => v.sentence.split(' ').length <= diff.sentenceMaxWords,
+    );
     return shuffle(pool.length >= 3 ? pool : vocabForLevel(topic, level)).slice(0, ROUNDS);
-  }, [topic, level]);
+  }, [topic, level, diff.sentenceMaxWords, ROUNDS]);
 
   const [round, setRound] = useState(0);
   const [picked, setPicked] = useState<WordChip[]>([]);
@@ -28,17 +32,23 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
   const current = items[Math.min(round, items.length - 1)];
   const target = useMemo(() => current.sentence.replace(/\.$/, '').split(' '), [current]);
 
-  const chips = useMemo<WordChip[]>(
-    () => shuffle(target).map((word, i) => ({ key: `${round}-${i}-${word}`, word })),
-    [target, round],
-  );
+  // Decoy words come from other sentences in the topic and never fit the answer,
+  // so the child has to read rather than just drain the tray.
+  const chips = useMemo<WordChip[]>(() => {
+    const lower = target.map((w) => w.toLowerCase());
+    const decoyPool = topic.vocab
+      .flatMap((v) => v.sentence.replace(/\.$/, '').split(' '))
+      .filter((w) => w.length > 1 && !lower.includes(w.toLowerCase()));
+    const decoys = shuffle([...new Set(decoyPool)]).slice(0, diff.sentenceDecoys);
+    return shuffle([...target, ...decoys]).map((word, i) => ({ key: `${round}-${i}-${word}`, word }));
+  }, [target, round, topic.vocab, diff.sentenceDecoys]);
 
   useEffect(() => {
     setPicked([]);
     setSolved(false);
-    const t = setTimeout(() => speech.speak(current.sentence, { rate: 0.8 }), 300);
+    const t = setTimeout(() => speak(current.sentence, { rate: 0.8 }), 300);
     return () => clearTimeout(t);
-  }, [round, current, speech]);
+  }, [round, current, speak]);
 
   const handleChip = useCallback(
     (chip: WordChip) => {
@@ -46,14 +56,14 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
       const expected = target[picked.length];
       if (chip.word.toLowerCase() === expected.toLowerCase()) {
         sfx('click');
-        speech.speak(chip.word, { rate: 0.95 });
+        speak(chip.word, { rate: 0.95 });
         const next = [...picked, chip];
         setPicked(next);
         if (next.length === target.length) {
           setSolved(true);
           sfx('win');
           popConfetti();
-          setTimeout(() => speech.speak(current.sentence, { rate: 0.85 }), 400);
+          setTimeout(() => speak(current.sentence, { rate: 0.85 }), 400);
           setTimeout(() => {
             if (round + 1 >= items.length) onComplete(3);
             else setRound((r) => r + 1);
@@ -65,7 +75,7 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
         setTimeout(() => setShake(false), 400);
       }
     },
-    [solved, picked, target, sfx, speech, current.sentence, round, items.length, onComplete],
+    [solved, picked, target, sfx, speak, current.sentence, round, items.length, onComplete],
   );
 
   const undo = useCallback(() => {
@@ -92,7 +102,7 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
       <div className="flex flex-col items-center gap-5">
         <div className="flex items-center gap-4">
           <span className="text-6xl sm:text-7xl">{current.emoji}</span>
-          <SpeakerButton size="lg" onClick={() => speech.speak(current.sentence, { rate: 0.8 })} />
+          <SpeakerButton size="lg" onClick={() => speak(current.sentence, { rate: 0.8 })} />
         </div>
 
         <motion.div

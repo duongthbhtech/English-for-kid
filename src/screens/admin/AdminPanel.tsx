@@ -1,10 +1,25 @@
-import { Eye, EyeOff, KeyRound, LogOut, Pencil, Plus, RotateCcw, Trash2, Users } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import {
+  Cloud,
+  Download,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  Pencil,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Trash2,
+  Upload,
+  Users,
+} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
 import { TopicEditor } from './TopicEditor';
 import { GAME_META, LEVEL_META, gamesForLevel } from '../../data/levels';
 import { emptyTopic, type useContent } from '../../hooks/useContent';
 import { loadProgressFor, resetProgressFor } from '../../hooks/useProgress';
+import { applyProfiles, backupFilename, downloadJson, parseBundle } from '../../utils/backup';
 import type { useAuth } from '../../hooks/useAuth';
 import type { AgeLevel, Topic } from '../../types';
 
@@ -402,8 +417,9 @@ function SettingsTab({
 }) {
   const [pw1, setPw1] = useState('');
   const [pw2, setPw2] = useState('');
-  const [importText, setImportText] = useState('');
+  const [urlDraft, setUrlDraft] = useState(content.contentUrl);
   const [error, setError] = useState('');
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const changePassword = () => {
     if (pw1.length < 6) {
@@ -419,6 +435,45 @@ function SettingsTab({
     setPw2('');
     setError('');
     onToast('Đã đổi mật khẩu quản trị.');
+  };
+
+  const download = (includeProfiles: boolean) => {
+    downloadJson(backupFilename(includeProfiles), content.exportBundleJson(includeProfiles));
+    onToast(includeProfiles ? 'Đã tải file sao lưu đầy đủ.' : 'Đã tải file nội dung.');
+  };
+
+  const openFile = async (file: File) => {
+    const res = parseBundle(await file.text());
+    if ('error' in res) {
+      setError(res.error);
+      return;
+    }
+    const { bundle } = res;
+    content.applyContent(bundle.content, bundle.exportedAt);
+
+    if (bundle.accounts?.length) {
+      const ok = window.confirm(
+        `File này chứa ${bundle.accounts.length} hồ sơ bé kèm tiến độ.\n\n` +
+          'Nhập vào sẽ GHI ĐÈ toàn bộ hồ sơ và tiến độ đang có trên máy này. Tiếp tục?',
+      );
+      if (ok) {
+        applyProfiles(bundle);
+        window.location.reload();
+        return;
+      }
+    }
+    setError('');
+    onToast('Đã nhập nội dung từ file.');
+  };
+
+  const syncNow = async () => {
+    content.setContentUrl(urlDraft);
+    const err = await content.syncFromUrl(urlDraft);
+    if (err) setError(err);
+    else {
+      setError('');
+      onToast('Đã tải nội dung mới nhất.');
+    }
   };
 
   return (
@@ -447,7 +502,6 @@ function SettingsTab({
             className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
           />
         </div>
-        {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
         <div className="mt-3">
           <BigButton variant="secondary" onClick={changePassword}>
             Đổi mật khẩu
@@ -456,57 +510,110 @@ function SettingsTab({
       </section>
 
       <section className="rounded-3xl bg-white p-4">
-        <h2 className="text-lg font-extrabold text-slate-800 mb-2">Sao lưu nội dung</h2>
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+          <Download size={20} /> Sao lưu &amp; chuyển sang máy khác
+        </h2>
         <p className="text-sm font-bold text-slate-500 mb-3">
-          Sao chép đoạn JSON dưới đây để lưu lại, hoặc dán JSON vào ô bên dưới rồi bấm Nhập để khôi phục.
+          Tải file về rồi mở file đó trên máy thứ hai (qua AirDrop, USB, Drive…).
         </p>
-        <textarea
-          readOnly
-          value={content.exportJson()}
-          onFocus={(e) => e.currentTarget.select()}
-          className="w-full h-32 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
-        />
-        <textarea
-          placeholder="Dán JSON vào đây để nhập…"
-          value={importText}
-          onChange={(e) => setImportText(e.target.value)}
-          className="mt-2 w-full h-24 rounded-2xl border-2 border-slate-200 p-3 font-mono text-xs"
-        />
-        <div className="mt-3 flex flex-wrap gap-2">
-          <BigButton
-            variant="secondary"
-            disabled={!importText.trim()}
-            onClick={() => {
-              const err = content.importJson(importText);
-              if (err) setError(err);
-              else {
-                setError('');
-                setImportText('');
-                onToast('Đã nhập nội dung.');
-              }
-            }}
-          >
-            Nhập JSON
+        <div className="flex flex-wrap gap-2">
+          <BigButton variant="secondary" onClick={() => download(false)}>
+            <span className="flex items-center gap-2 text-base">
+              <Download size={18} /> Tải nội dung
+            </span>
           </BigButton>
-          <BigButton
-            variant="danger"
-            onClick={() => {
-              content.resetToBuiltIn();
-              onToast('Đã khôi phục về nội dung gốc.');
-            }}
-          >
-            Khôi phục nội dung gốc
+          <BigButton variant="secondary" onClick={() => download(true)}>
+            <span className="flex items-center gap-2 text-base">
+              <Download size={18} /> Tải toàn bộ (kèm hồ sơ &amp; tiến độ)
+            </span>
+          </BigButton>
+          <BigButton variant="primary" onClick={() => fileRef.current?.click()}>
+            <span className="flex items-center gap-2 text-base">
+              <Upload size={18} /> Mở file sao lưu
+            </span>
           </BigButton>
         </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void openFile(f);
+            e.target.value = '';
+          }}
+        />
       </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+          <Cloud size={20} /> Đồng bộ nội dung từ URL
+        </h2>
+        <p className="text-sm font-bold text-slate-500 mb-3">
+          Tải file nội dung lên một nơi công khai (GitHub Gist dạng <b>raw</b>, GitHub Pages, hosting tĩnh…) rồi dán
+          link vào đây. Máy nào mở app cũng tự nhận nội dung mới nhất — không cần dựng server.
+        </p>
+        <input
+          placeholder="https://gist.githubusercontent.com/.../kea-noi-dung.json"
+          value={urlDraft}
+          onChange={(e) => setUrlDraft(e.target.value)}
+          className="w-full rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-mono text-sm"
+        />
+        <label className="mt-3 flex items-center gap-2 text-sm font-extrabold text-slate-600">
+          <input
+            type="checkbox"
+            checked={content.autoSync}
+            onChange={(e) => content.setAutoSync(e.target.checked)}
+            className="h-5 w-5"
+          />
+          Tự động tải mỗi lần mở app
+        </label>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <BigButton variant="secondary" disabled={!urlDraft.trim() || content.syncState === 'syncing'} onClick={syncNow}>
+            <span className="flex items-center gap-2 text-base">
+              <RefreshCw size={18} className={content.syncState === 'syncing' ? 'animate-spin' : ''} />
+              {content.syncState === 'syncing' ? 'Đang tải…' : 'Tải ngay'}
+            </span>
+          </BigButton>
+          {content.syncedAt && (
+            <span className="text-xs font-bold text-slate-500">
+              Nội dung gói: {new Date(content.syncedAt).toLocaleString('vi-VN')}
+            </span>
+          )}
+        </div>
+        {content.syncError && (
+          <p className="mt-2 text-sm font-extrabold text-rose-600">{content.syncError}</p>
+        )}
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-2">Khôi phục</h2>
+        <BigButton
+          variant="danger"
+          onClick={() => {
+            if (!window.confirm('Xoá mọi chủ đề tự tạo và bỏ ẩn, quay về 6 chủ đề gốc?')) return;
+            content.resetToBuiltIn();
+            onToast('Đã khôi phục về nội dung gốc.');
+          }}
+        >
+          Khôi phục nội dung gốc
+        </BigButton>
+      </section>
+
+      {error && (
+        <p className="rounded-2xl bg-rose-100 border-2 border-rose-300 px-4 py-3 text-sm font-extrabold text-rose-700">
+          {error}
+        </p>
+      )}
 
       <section className="rounded-3xl bg-white p-4">
         <h2 className="text-lg font-extrabold text-slate-800 mb-1">Lưu ý về bảo mật</h2>
         <p className="text-sm font-bold text-slate-500">
           Bản này chạy hoàn toàn trong trình duyệt: tài khoản, mật khẩu và tiến độ đều nằm trong
           <code className="mx-1 bg-slate-100 px-1 rounded">localStorage</code> của máy này. Người dùng máy tính này
-          vẫn có thể xem/xoá dữ liệu bằng DevTools. Nếu muốn dùng cho nhiều máy hoặc cả lớp học, cần bổ sung
-          server + database thật.
+          vẫn có thể xem/xoá dữ liệu bằng DevTools. File “toàn bộ” có chứa tên bé và mã PIN đã băm — đừng để công
+          khai; URL đồng bộ chỉ nên dùng cho file <b>nội dung</b>.
         </p>
       </section>
     </div>

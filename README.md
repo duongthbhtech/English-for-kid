@@ -19,7 +19,24 @@ tiến độ đều lưu ở `localStorage` của trình duyệt.
 - **Học viên** — tạo/xoá hồ sơ bé, đặt PIN, xem sao · streak · tiến độ từng chủ đề, xoá tiến độ.
 - **Nội dung** — thêm/sửa/ẩn chủ đề và từ vựng (emoji, word, nghĩa tiếng Việt, câu ví dụ, gắn cấp độ).
   Chủ đề có sẵn chỉ ẩn được chứ không xoá; bản sửa sẽ đè lên bản gốc.
-- **Cài đặt** — đổi mật khẩu, xuất/nhập nội dung dạng JSON, khôi phục về dữ liệu gốc.
+- **Cài đặt** — đổi mật khẩu, sao lưu/đồng bộ (xem dưới), khôi phục về dữ liệu gốc.
+
+## Dùng trên 2 máy
+
+Không cần server. Hai cách, dùng cái nào cũng được:
+
+**Cách 1 — file** (chuyển cả hồ sơ & tiến độ)
+Cài đặt → *Tải toàn bộ* → file `kea-full-<ngày>.json`. Gửi sang máy kia (AirDrop/USB/Drive) →
+Cài đặt → *Mở file sao lưu*. App hỏi xác nhận trước khi ghi đè rồi tự tải lại trang.
+Dùng *Tải nội dung* nếu chỉ muốn chuyển chủ đề, giữ nguyên tiến độ của bé trên máy đó.
+
+**Cách 2 — URL** (nội dung tự cập nhật)
+Tải file *nội dung* lên GitHub Gist (lấy link **raw**), GitHub Pages hoặc bất kỳ hosting tĩnh nào →
+dán link vào Cài đặt → bật *Tự động tải mỗi lần mở app*. Từ đó soạn bài trên một máy, máy kia tự nhận.
+
+> ⚠️ File **toàn bộ** chứa tên bé và PIN đã băm — đừng để công khai. URL đồng bộ chỉ nên trỏ tới file
+> *nội dung*. Host phải cho phép CORS (Gist raw và GitHub Pages thì được; link chia sẻ Google Drive
+> thường bị chặn).
 
 ## Chạy local
 
@@ -44,9 +61,9 @@ src/
 │                  MissingLetter, SpellIt, SentenceBuilder, SimonSays, SpeakRoleplay
 ├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom
 │   └── admin/     AdminPanel, TopicEditor
-├── data/          topics.ts (6 chủ đề), rewards.ts, levels.ts
+├── data/          topics.ts (6 chủ đề × 18 từ), rewards.ts, levels.ts (+ bảng DIFFICULTY)
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
-├── utils/         speechMatcher.ts, hash.ts, celebrate.ts
+├── utils/         speechMatcher.ts, hash.ts, backup.ts, celebrate.ts
 └── types/
 ```
 
@@ -54,7 +71,7 @@ src/
 
 | Game | Nội dung | Sao |
 |---|---|---|
-| 📚 Thẻ học từ mới | Lật thẻ xem nghĩa, nghe phát âm — khởi động, không sai được | 2 |
+| 📚 Thẻ học từ mới | 10–15 thẻ, lật xem nghĩa. Âm thanh **chỉ phát khi bấm 🔊** | 2 |
 | 🃏 Lật thẻ tìm cặp | Ghép emoji với chữ tiếng Anh | 3 |
 | 🎈 Bắt bóng bay | Nghe từ, bấm đúng quả bóng đang bay | 3 |
 | 🧠 Nghe và chọn | Nghe từ (L3: nghe câu thiếu từ) rồi chọn hình đúng | 3 |
@@ -64,6 +81,28 @@ src/
 | 🚂 Đoàn tàu ghép câu | Ghép các block từ thành câu đúng thứ tự | 3 |
 | 🙌 Simon Says | Chỉ làm theo khi nghe “Simon says” — luyện nghe hiểu | 4 |
 | 🎤 Thử thách giao tiếp | Hội thoại nhiều lượt với NPC, nói vào mic | 5 |
+
+## Chỉnh độ khó
+
+Toàn bộ độ khó nằm trong **một bảng duy nhất**: `DIFFICULTY` ở `src/data/levels.ts`.
+Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game nào cả.
+
+| Thông số | 5–6 | 7–8 | 8–9 |
+|---|---|---|---|
+| Số thẻ học từ | 10 | 12 | 15 |
+| Cặp thẻ lật | 5 | 7 | 8 |
+| Số vòng mỗi game | 6 | 8 | 10 |
+| Số lựa chọn/vòng | 4 | 5 | 6 |
+| Hiện chữ dưới hình | ✅ | ✅ | ❌ *(chỉ nghe)* |
+| Chữ nhiễu khi xếp chữ | 2 | 4 | 6 |
+| Số chữ cái bị giấu | 1 | 1 | 2 |
+| Từ "mồi" khi ghép câu | 0 | 1 | 2 |
+| Câu dài tối đa (từ) | 5 | 7 | 10 |
+| Tỉ lệ bẫy Simon Says | 0% | 35% | 50% |
+| Ô trong lưới Simon | 4 | 6 | 9 |
+
+Mỗi chủ đề có 18 từ: cấp 5–6 thấy 12 từ, 7–8 thấy 15, 8–9 thấy cả 18.
+Điểm khó nhất ở cấp 8–9 là **ẩn hoàn toàn chữ tiếng Anh dưới hình** — bé phải nghe mới chọn được.
 
 ## Cấp độ & 3 chặng
 
