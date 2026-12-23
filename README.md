@@ -67,8 +67,8 @@ build lại**:
 
 1. Tạo dự án miễn phí ở [supabase.com](https://supabase.com) (gói Free thừa cho một gia đình).
 2. **SQL Editor → New query** → dán toàn bộ `supabase/schema.sql` → **Run**.
-3. Lấy khoá ở **Settings → API Keys** rồi dán vào app: **Quản trị → Đồng bộ** → **Kết nối** →
-   đăng ký/đăng nhập một email gia đình. Làm y hệt trên máy thứ hai với **cùng email**.
+3. Lấy khoá ở **Settings → API Keys** rồi dán vào app: **Quản trị → Đồng bộ** → **Kết nối**.
+4. Tạo **tài khoản gia đình** ngay trong app — xem mục dưới.
 
 **Không cần đi tìm Project URL.** Ô “Dự án Supabase” nhận cả 4 kiểu, app tự suy ra địa chỉ và
 hiện lên để bạn kiểm lại trước khi bấm Kết nối:
@@ -92,6 +92,19 @@ hiện lên để bạn kiểm lại trước khi bấm Kết nối:
 > `sb_secret_…` hay `service_role`** — app kiểm tra và từ chối cả hai, nhưng đừng thử.
 >
 > Supabase sẽ ngừng khoá `anon`/`service_role` cũ vào cuối 2026 — dự án mới nên dùng Publishable key.
+
+**Tài khoản gia đình là gì** — đây là chỗ hay nhầm nhất. Nó **không phải** tài khoản bạn dùng để
+đăng nhập dashboard Supabase, cũng không phải Google/Facebook. Nó là một tài khoản **bạn tự đặt ra
+ngay trong app**, được tạo bên trong chính dự án của bạn, chỉ để app biết "đây là dữ liệu của gia
+đình mình".
+
+- Máy đầu tiên: chọn **Tạo tài khoản mới** → điền email + mật khẩu bất kỳ bạn nhớ được.
+- Máy thứ hai: chọn **Đã có tài khoản** → đăng nhập bằng **đúng email đó**.
+
+> Supabase mặc định **bắt xác nhận email**. Nếu gặp, app sẽ báo rõ và cho hai lựa chọn: mở hộp thư
+> bấm link xác nhận, **hoặc** vào Supabase → **Authentication → Sign In / Providers → Email** rồi
+> tắt **Confirm email** (tiện hơn nếu bạn dùng email không có thật). Mọi lỗi auth hay gặp đều được
+> dịch sang tiếng Việt kèm chỉ dẫn chỗ cần sửa.
 
 **Cách gộp khi hai máy cùng chơi lúc mất mạng** (`src/utils/mergeProgress.ts`) — không dùng
 "bản mới đè bản cũ" vì kiểu đó làm mất tiến độ một bên:
@@ -130,10 +143,10 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 60 test
+### Test — 3 tầng, 74 test
 
 ```bash
-npm test        # 48 test logic + tương tác (vitest, ~3s)
+npm test        # 62 test logic + tương tác (vitest, ~3s)
 npm run test:e2e   # 12 test layout trên Chromium thật (~20s)
 npm run test:all   # cả hai
 ```

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizeProjectUrl, validateConfig } from '../supabase';
+import { translateAuthError } from '../../hooks/useSync';
 
 const URL_OK = 'https://abcdefghijkl.supabase.co';
 const PUBLISHABLE = 'sb_publishable_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3';
@@ -87,5 +88,33 @@ describe('suy ra Project URL', () => {
     expect(normalizeProjectUrl('')).toBeNull();
     expect(normalizeProjectUrl('abc')).toBeNull();
     expect(normalizeProjectUrl('http://khong-phai-supabase')).toBeNull();
+  });
+});
+
+describe('dịch lỗi đăng nhập', () => {
+  it('giải thích rõ khi email chưa xác nhận — kèm cách tắt yêu cầu đó', () => {
+    const m = translateAuthError('Email not confirmed');
+    expect(m).toMatch(/chưa xác nhận/i);
+    expect(m).toMatch(/Confirm email/);
+  });
+
+  it('gợi ý tạo tài khoản khi sai thông tin đăng nhập', () => {
+    expect(translateAuthError('Invalid login credentials')).toMatch(/Tạo tài khoản mới/);
+  });
+
+  it('gợi ý đăng nhập khi email đã tồn tại', () => {
+    expect(translateAuthError('User already registered')).toMatch(/đã có tài khoản/i);
+  });
+
+  it('chỉ chỗ bật đăng ký khi dự án tắt signup', () => {
+    expect(translateAuthError('Signups not allowed for this instance')).toMatch(/Allow new users to sign up/);
+  });
+
+  it('nói rõ khi không kết nối được', () => {
+    expect(translateAuthError('Failed to fetch')).toMatch(/Kiểm tra mạng/);
+  });
+
+  it('giữ nguyên lỗi lạ thay vì nuốt mất', () => {
+    expect(translateAuthError('Some brand new error')).toBe('Some brand new error');
   });
 });

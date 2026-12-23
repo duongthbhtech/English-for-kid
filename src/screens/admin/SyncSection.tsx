@@ -12,7 +12,9 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signup');
+  const [notice, setNotice] = useState('');
+  const [working, setWorking] = useState(false);
   const busy = sync.state === 'syncing';
 
   /* ---------- Bước 1: chưa kết nối dự án ---------- */
@@ -118,13 +120,36 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
         <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
           <LogIn size={20} /> Tài khoản gia đình
         </h2>
-        <p className="text-sm font-bold text-slate-500 mb-3">
-          Dùng <b>cùng một email</b> trên mọi máy thì dữ liệu của các bé sẽ đi theo. Tài khoản này khác với
-          mật khẩu quản trị ở trên — nó chỉ dùng để đồng bộ.
+        <p className="text-sm font-bold text-slate-500">
+          Tài khoản này <b>bạn tự đặt ra ngay tại đây</b> — không phải tài khoản Supabase bạn dùng để
+          đăng nhập dashboard, cũng không phải Google hay Facebook. Nó được tạo bên trong chính dự án
+          của bạn, chỉ dùng để nhận ra “đây là dữ liệu của gia đình mình”.
         </p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <p className="mt-2 text-sm font-bold text-slate-500">
+          Lần đầu: chọn <b>Tạo tài khoản mới</b>, điền một email và mật khẩu bất kỳ mà bạn nhớ được.
+          Sau đó ở máy thứ hai, chọn <b>Đã có tài khoản</b> và đăng nhập bằng <b>đúng email đó</b> —
+          dữ liệu của bé sẽ tự theo sang.
+        </p>
+
+        <div className="mt-3 flex gap-1 rounded-2xl bg-slate-100 p-1">
+          {([['signup', 'Tạo tài khoản mới'], ['signin', 'Đã có tài khoản']] as const).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => { setMode(m); setError(''); setNotice(''); }}
+              className={`flex-1 min-h-[44px] rounded-xl text-sm font-extrabold transition-colors ${
+                mode === m ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <input
             type="email"
+            autoComplete="email"
             placeholder="email của bố mẹ"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -132,30 +157,61 @@ export function SyncSection({ sync, onToast }: { sync: ReturnType<typeof useSync
           />
           <input
             type="password"
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             placeholder="mật khẩu (tối thiểu 6 ký tự)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="rounded-2xl border-2 border-slate-200 px-3 py-2.5 font-bold"
           />
         </div>
-        {error && <p className="mt-2 text-sm font-extrabold text-rose-600">{error}</p>}
+
+        {error && (
+          <p className="mt-2 rounded-2xl bg-rose-50 border-2 border-rose-200 px-3 py-2 text-sm font-extrabold text-rose-700">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="mt-2 rounded-2xl bg-sky-50 border-2 border-sky-200 px-3 py-2 text-sm font-bold text-sky-800">
+            {notice}
+          </p>
+        )}
+
         <div className="mt-3 flex flex-wrap gap-2">
           <BigButton
             variant="primary"
-            disabled={!email.trim() || password.length < 6}
+            disabled={!email.trim() || password.length < 6 || working}
             onClick={async () => {
-              const err = mode === 'signup' ? await sync.signUp(email, password) : await sync.signIn(email, password);
-              if (err) setError(err);
-              else {
-                setError('');
-                onToast(mode === 'signup' ? 'Đã tạo tài khoản. Kiểm tra email nếu Supabase yêu cầu xác nhận.' : 'Đã đăng nhập. Đang kéo dữ liệu về…');
+              setWorking(true);
+              setError('');
+              setNotice('');
+              try {
+                if (mode === 'signin') {
+                  const err = await sync.signIn(email, password);
+                  if (err) setError(err);
+                  else onToast('Đã đăng nhập. Đang kéo dữ liệu về…');
+                  return;
+                }
+                const res = await sync.signUp(email, password);
+                if (res.status === 'error') setError(res.message);
+                else if (res.status === 'already-exists') {
+                  setMode('signin');
+                  setNotice('Email này đã có tài khoản rồi. Bấm Đăng nhập là vào được.');
+                } else if (res.status === 'needs-confirmation') {
+                  setNotice(
+                    'Đã tạo tài khoản, nhưng dự án của bạn đang bắt xác nhận email. Hai cách: (1) mở hộp thư ' +
+                      `${email.trim()} và bấm link xác nhận, rồi quay lại đăng nhập; hoặc (2) vào Supabase → ` +
+                      'Authentication → Sign In / Providers → Email, tắt "Confirm email", rồi bấm Đăng nhập ở đây.',
+                  );
+                  setMode('signin');
+                } else {
+                  onToast('Đã tạo tài khoản và đăng nhập. Đang kéo dữ liệu về…');
+                }
+              } finally {
+                setWorking(false);
               }
             }}
           >
-            {mode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập'}
-          </BigButton>
-          <BigButton variant="ghost" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setError(''); }}>
-            {mode === 'signup' ? 'Đã có tài khoản' : 'Tạo tài khoản mới'}
+            {working ? 'Đang xử lý…' : mode === 'signup' ? 'Tạo tài khoản' : 'Đăng nhập'}
           </BigButton>
           <BigButton variant="ghost" onClick={() => void sync.disconnect()}>
             Đổi dự án

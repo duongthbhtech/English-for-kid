@@ -24,6 +24,33 @@ const LOCAL_KEYS = {
 
 export type SyncState = 'off' | 'signed-out' | 'idle' | 'syncing' | 'error';
 
+export type SignUpResult =
+  | { status: 'signed-in' }
+  /** Supabase đang bật xác nhận email — phải mở email bấm link, hoặc tắt yêu cầu đó. */
+  | { status: 'needs-confirmation' }
+  | { status: 'already-exists' }
+  | { status: 'error'; message: string };
+
+/** Dịch các lỗi auth hay gặp sang tiếng Việt kèm cách xử lý. */
+export function translateAuthError(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes('email not confirmed'))
+    return 'Email chưa xác nhận. Mở hộp thư bấm link xác nhận, hoặc vào Supabase → Authentication → Sign In / Providers → Email và tắt "Confirm email".';
+  if (m.includes('invalid login credentials'))
+    return 'Sai email hoặc mật khẩu. Nếu chưa từng tạo tài khoản thì bấm "Tạo tài khoản mới".';
+  if (m.includes('user already registered') || m.includes('already been registered'))
+    return 'Email này đã có tài khoản — hãy bấm "Đã có tài khoản" rồi đăng nhập.';
+  if (m.includes('password should be at least'))
+    return 'Mật khẩu quá ngắn — cần ít nhất 6 ký tự.';
+  if (m.includes('unable to validate email') || m.includes('invalid email'))
+    return 'Địa chỉ email không hợp lệ.';
+  if (m.includes('signups not allowed') || m.includes('signup is disabled'))
+    return 'Dự án đang tắt đăng ký. Vào Supabase → Authentication → Sign In / Providers → bật "Allow new users to sign up".';
+  if (m.includes('failed to fetch') || m.includes('networkerror'))
+    return 'Không kết nối được tới dự án. Kiểm tra mạng và địa chỉ dự án đã dán.';
+  return msg;
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = localStorage.getItem(key);
@@ -81,19 +108,35 @@ export function useSync() {
     setState('off');
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string): Promise<string | null> => {
-    const sb = getClient();
-    if (!sb) return 'Chưa kết nối Supabase.';
-    const { error: e } = await sb.auth.signUp({ email: email.trim(), password });
-    if (e) return e.message;
-    return null;
-  }, []);
+  /**
+   * Kết quả đăng ký. Supabase mặc định BẮT XÁC NHẬN EMAIL: khi đó signUp thành
+   * công nhưng KHÔNG tạo phiên, nên nếu chỉ xem `error` thì màn hình sẽ báo
+   * "đã tạo tài khoản" rồi đứng im — người dùng không biết phải làm gì tiếp.
+   */
+  const signUp = useCallback(
+    async (email: string, password: string): Promise<SignUpResult> => {
+      const sb = getClient();
+      if (!sb) return { status: 'error', message: 'Chưa kết nối Supabase.' };
+
+      const { data, error: e } = await sb.auth.signUp({ email: email.trim(), password });
+      if (e) return { status: 'error', message: translateAuthError(e.message) };
+
+      // Supabase cố tình không nói thẳng "email đã tồn tại" (tránh dò tài khoản);
+      // dấu hiệu là user trả về với mảng identities rỗng.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        return { status: 'already-exists' };
+      }
+      if (!data.session) return { status: 'needs-confirmation' };
+      return { status: 'signed-in' };
+    },
+    [],
+  );
 
   const signIn = useCallback(async (email: string, password: string): Promise<string | null> => {
     const sb = getClient();
     if (!sb) return 'Chưa kết nối Supabase.';
     const { error: e } = await sb.auth.signInWithPassword({ email: email.trim(), password });
-    if (e) return e.message;
+    if (e) return translateAuthError(e.message);
     return null;
   }, []);
 
