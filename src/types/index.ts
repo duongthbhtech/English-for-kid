@@ -66,6 +66,8 @@ export interface UserProgress {
   unlockedStickers: string[];
   petName: string;
   petAccessories: string[];
+  /** Kết quả các lần làm đề và nghe hiểu, mới nhất ở đầu. */
+  examHistory?: ExamResult[];
 }
 
 export interface Sticker {
@@ -97,4 +99,96 @@ export interface Account {
 export interface AuthSession {
   accountId: string;
   role: Role;
+}
+
+// ---------------- Luyện đề (practice test) ----------------
+
+export type QuestionKind =
+  | 'pictureToWord'   // nhìn hình -> chọn từ
+  | 'wordToMeaning'   // đọc từ tiếng Anh -> chọn nghĩa tiếng Việt
+  | 'meaningToWord'   // đọc nghĩa tiếng Việt -> chọn từ tiếng Anh
+  | 'listenPick'      // nghe -> chọn hình/từ
+  | 'oddOneOut'       // từ nào khác nhóm
+  | 'cloze'           // điền từ vào chỗ trống trong câu
+  | 'reply'           // chọn câu trả lời phù hợp trong hội thoại
+  | 'reorder';        // sắp xếp từ thành câu
+
+export interface ExamChoice {
+  id: string;
+  label: string;
+  emoji?: string;
+}
+
+export interface ExamQuestion {
+  id: string;
+  kind: QuestionKind;
+  /** Câu hỏi hiển thị (tiếng Việt). */
+  prompt: string;
+  /** Nội dung phụ: câu có chỗ trống, lời thoại NPC, hình minh hoạ… */
+  stem?: string;
+  emoji?: string;
+  /** Văn bản tiếng Anh để đọc to (các dạng nghe). */
+  speak?: string;
+  choices: ExamChoice[];
+  answerId: string;
+  /** Giải thích tiếng Việt hiện sau khi nộp bài. */
+  explanation: string;
+}
+
+export interface ExamSection {
+  id: string;
+  title: string;
+  instruction: string;
+  emoji: string;
+  questions: ExamQuestion[];
+}
+
+export interface Exam {
+  id: string;
+  title: string;
+  level: SkillLevel;
+  topicIds: string[];
+  sections: ExamSection[];
+}
+
+export interface ExamResult {
+  examId: string;
+  level: SkillLevel;
+  score: number;
+  total: number;
+  takenAt: string;
+}
+
+// ---------------- Nghe & Hiểu (listening) ----------------
+
+export interface ListeningLine {
+  /** Tên nhân vật; bỏ trống nếu là podcast một người kể. */
+  speaker?: string;
+  emoji: string;
+  /** Giọng: 'adult' trầm hơn, 'child' cao hơn, 'host' là người dẫn. */
+  voice: 'adult' | 'child' | 'host';
+  text: string;
+  textVi: string;
+}
+
+export interface ListeningQuestion {
+  id: string;
+  prompt: string;
+  choices: ExamChoice[];
+  answerId: string;
+  explanation: string;
+}
+
+export interface ListeningTrack {
+  id: string;
+  title: string;
+  titleVi: string;
+  emoji: string;
+  level: SkillLevel;
+  kind: 'dialogue' | 'podcast';
+  /** Ước lượng thời lượng khi đọc, tính bằng giây. */
+  seconds: number;
+  topicId?: string;
+  lines: ListeningLine[];
+  questions: ListeningQuestion[];
 }

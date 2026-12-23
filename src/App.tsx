@@ -17,6 +17,8 @@ import { LoginScreen } from './screens/LoginScreen';
 import { HomeMap } from './screens/HomeMap';
 import { TopicHub } from './screens/TopicHub';
 import { PetRoom } from './screens/PetRoom';
+import { ExamScreen } from './screens/ExamScreen';
+import { ListeningScreen } from './screens/ListeningScreen';
 import { AdminPanel } from './screens/admin/AdminPanel';
 import { LEVEL_STAGES } from './data/levels';
 import { useAuth } from './hooks/useAuth';
@@ -31,7 +33,9 @@ type View =
   | { name: 'map' }
   | { name: 'hub'; topicId: string }
   | { name: 'game'; topicId: string; gameId: GameId; runId: number }
-  | { name: 'pet' };
+  | { name: 'pet' }
+  | { name: 'exam' }
+  | { name: 'listen' };
 
 const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
   flashcard: Flashcards,
@@ -78,8 +82,19 @@ function KidApp({
   onLogout: () => void;
   content: ReturnType<typeof useContent>;
 }) {
-  const { progress, muted, setMuted, unlockedLevels, justUnlocked, clearJustUnlocked, setLevel, setPetName, completeGame, buy } =
-    useProgress(account.id);
+  const {
+    progress,
+    muted,
+    setMuted,
+    unlockedLevels,
+    justUnlocked,
+    clearJustUnlocked,
+    setLevel,
+    setPetName,
+    completeGame,
+    recordExam,
+    buy,
+  } = useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
   const [view, setView] = useState<View>({ name: 'map' });
@@ -164,6 +179,14 @@ function KidApp({
               sfx('click');
               setView({ name: 'hub', topicId });
             }}
+            onOpenExam={() => {
+              sfx('click');
+              setView({ name: 'exam' });
+            }}
+            onOpenListening={() => {
+              sfx('click');
+              setView({ name: 'listen' });
+            }}
           />
         ))}
 
@@ -192,6 +215,27 @@ function KidApp({
             onComplete={handleComplete}
           />
         </main>
+      )}
+
+      {view.name === 'exam' && (
+        <ExamScreen
+          topics={topics}
+          level={progress.level}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onFinish={(score, total) => recordExam('exam', score, total)}
+        />
+      )}
+
+      {view.name === 'listen' && (
+        <ListeningScreen
+          level={progress.level}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onFinish={(score, total) => recordExam('listening', score, total)}
+        />
       )}
 
       {view.name === 'pet' && (

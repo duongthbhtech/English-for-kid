@@ -59,13 +59,54 @@ src/
 │   ├── layout/    Header (avatar, sao, streak, đổi cấp độ, tắt tiếng, đăng xuất)
 │   └── games/     Flashcards, MemoryFlip, BalloonPop, QuizTime, OddOneOut,
 │                  MissingLetter, SpellIt, SentenceBuilder, SimonSays, SpeakRoleplay
-├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom
+├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom, ExamScreen, ListeningScreen
 │   └── admin/     AdminPanel, TopicEditor
-├── data/          topics.ts (6 chủ đề × 46 từ, 3 tầng rời nhau), rewards.ts, levels.ts
+├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe), rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSpeech, useSoundFx, useProgress
-├── utils/         speechMatcher.ts, hash.ts, backup.ts, celebrate.ts
+├── utils/         speechMatcher.ts, examBuilder.ts, hash.ts, backup.ts, celebrate.ts
 └── types/
 ```
+
+## Ba chế độ chơi
+
+| Chế độ | Nội dung |
+|---|---|
+| 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
+| 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
+| 📝 **Làm đề** | Đề luyện tập 10–34 câu, nộp bài → chấm điểm + giải thích tiếng Việt |
+
+## 📝 Làm đề
+
+Đề **tự sinh từ chính dữ liệu từ vựng và hội thoại** — không có câu hỏi nào viết tay, nên
+thêm từ trong trang quản trị là tự động có thêm đề mới. Mỗi lần bấm “Làm đề mới” là một đề khác.
+
+Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề riêng từng chủ đề. 7 phần:
+
+| Phần | Dạng câu |
+|---|---|
+| 🔤 Từ vựng | Nhìn hình → chọn từ |
+| 🔁 Anh – Việt | Từ → nghĩa, và nghĩa → từ |
+| 🎧 Nghe hiểu | Bấm loa nghe → chọn đáp án (nghe lại thoải mái) |
+| 🔍 Từ lạc | Tìm từ không cùng nhóm |
+| 📖 Đọc & điền | Điền từ vào chỗ trống trong câu |
+| 💬 Giao tiếp | Chọn câu trả lời phù hợp với lời NPC |
+| 🚂 Trật tự câu | Chọn câu đúng thứ tự từ *(từ cấp 2)* |
+
+Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
+tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+## 🎧 Nghe & Hiểu
+
+9 bài (3 bài mỗi cấp), gồm hội thoại hai nhân vật và podcast một người dẫn.
+Không dùng file mp3 — mỗi vai được đọc bằng `SpeechSynthesis` với **cao độ và tốc độ riêng**
+(người lớn trầm, trẻ em cao hơn), nên thêm bài mới chỉ là thêm một object vào
+`src/data/listening.ts`.
+
+Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc độ (rất chậm / chậm / bình thường) ·
+**ẩn lời thoại mặc định** (muốn xem mới bấm) · bật/tắt bản dịch tiếng Việt · 2–4 câu hỏi đọc hiểu
+kèm giải thích.
+
+Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
 
 ## 10 trò chơi
 
@@ -118,6 +159,47 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 | Câu dài tối đa (từ) | 5 | 7 | 10 |
 | Tỉ lệ bẫy Simon Says | 0% | 35% | 50% |
 | Ô trong lưới Simon | 4 | 6 | 9 |
+
+## Ba chế độ chơi
+
+| Chế độ | Nội dung |
+|---|---|
+| 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
+| 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
+| 📝 **Làm đề** | Đề luyện tập 10–34 câu, nộp bài → chấm điểm + giải thích tiếng Việt |
+
+## 📝 Làm đề
+
+Đề **tự sinh từ chính dữ liệu từ vựng và hội thoại** — không có câu hỏi nào viết tay, nên
+thêm từ trong trang quản trị là tự động có thêm đề mới. Mỗi lần bấm “Làm đề mới” là một đề khác.
+
+Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề riêng từng chủ đề. 7 phần:
+
+| Phần | Dạng câu |
+|---|---|
+| 🔤 Từ vựng | Nhìn hình → chọn từ |
+| 🔁 Anh – Việt | Từ → nghĩa, và nghĩa → từ |
+| 🎧 Nghe hiểu | Bấm loa nghe → chọn đáp án (nghe lại thoải mái) |
+| 🔍 Từ lạc | Tìm từ không cùng nhóm |
+| 📖 Đọc & điền | Điền từ vào chỗ trống trong câu |
+| 💬 Giao tiếp | Chọn câu trả lời phù hợp với lời NPC |
+| 🚂 Trật tự câu | Chọn câu đúng thứ tự từ *(từ cấp 2)* |
+
+Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
+tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+
+## 🎧 Nghe & Hiểu
+
+9 bài (3 bài mỗi cấp), gồm hội thoại hai nhân vật và podcast một người dẫn.
+Không dùng file mp3 — mỗi vai được đọc bằng `SpeechSynthesis` với **cao độ và tốc độ riêng**
+(người lớn trầm, trẻ em cao hơn), nên thêm bài mới chỉ là thêm một object vào
+`src/data/listening.ts`.
+
+Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc độ (rất chậm / chậm / bình thường) ·
+**ẩn lời thoại mặc định** (muốn xem mới bấm) · bật/tắt bản dịch tiếng Việt · 2–4 câu hỏi đọc hiểu
+kèm giải thích.
+
+Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
 
 ## 10 trò chơi
 

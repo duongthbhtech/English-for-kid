@@ -29,6 +29,7 @@ export const defaultProgress: UserProgress = {
   unlockedStickers: [],
   petName: 'Bông',
   petAccessories: [],
+  examHistory: [],
 };
 
 /**
@@ -142,6 +143,24 @@ export function useProgress(accountId: string) {
     [touchStreak],
   );
 
+  /** Ghi điểm một lần làm đề / nghe hiểu và thưởng sao theo tỉ lệ đúng. */
+  const recordExam = useCallback(
+    (examId: string, score: number, total: number) => {
+      const earned = total > 0 ? Math.max(1, Math.round((score / total) * 5)) : 0;
+      setProgress((p) => ({
+        ...p,
+        stars: p.stars + earned,
+        examHistory: [
+          { examId, level: p.level, score, total, takenAt: new Date().toISOString() },
+          ...(p.examHistory ?? []),
+        ].slice(0, 30),
+      }));
+      touchStreak();
+      return earned;
+    },
+    [touchStreak],
+  );
+
   const buy = useCallback((cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
     let ok = false;
     setProgress((p) => {
@@ -168,6 +187,7 @@ export function useProgress(accountId: string) {
     setAvatar,
     setPetName,
     completeGame,
+    recordExam,
     buy,
     resetAll,
   };

@@ -1,0 +1,302 @@
+import { motion } from 'framer-motion';
+import { ArrowLeft, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { BigButton } from '../components/ui/BigButton';
+import { SpeakerButton } from '../components/ui/SpeakerButton';
+import { ProgressBar } from '../components/ui/ProgressBar';
+import { LEVEL_META } from '../data/levels';
+import { buildExam, countQuestions } from '../utils/examBuilder';
+import { bigCelebration } from '../utils/celebrate';
+import type { SpeechApi } from '../components/games/types';
+import type { SfxName } from '../hooks/useSoundFx';
+import type { Exam, SkillLevel, Topic } from '../types';
+
+interface Props {
+  topics: Topic[];
+  level: SkillLevel;
+  speech: SpeechApi;
+  sfx: (n: SfxName) => void;
+  onBack: () => void;
+  onFinish: (score: number, total: number) => void;
+}
+
+export function ExamScreen({ topics, level, speech, sfx, onBack, onFinish }: Props) {
+  const { speak } = speech;
+  const [scope, setScope] = useState<string | 'all' | null>(null);
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+
+  const total = exam ? countQuestions(exam) : 0;
+  const answeredCount = Object.keys(answers).length;
+
+  const score = useMemo(() => {
+    if (!exam) return 0;
+    return exam.sections.reduce(
+      (sum, s) => sum + s.questions.filter((q) => answers[q.id] === q.answerId).length,
+      0,
+    );
+  }, [exam, answers]);
+
+  const start = useCallback(
+    (topicId: string | 'all') => {
+      sfx('click');
+      setScope(topicId);
+      setExam(buildExam(topics, level, topicId === 'all' ? undefined : topicId));
+      setAnswers({});
+      setSubmitted(false);
+    },
+    [sfx, topics, level],
+  );
+
+  const submit = useCallback(() => {
+    if (!exam) return;
+    speech.stopSpeaking();
+    setSubmitted(true);
+    const correct = exam.sections.reduce(
+      (sum, s) => sum + s.questions.filter((q) => answers[q.id] === q.answerId).length,
+      0,
+    );
+    if (correct / Math.max(1, total) >= 0.8) {
+      sfx('win');
+      bigCelebration();
+    } else {
+      sfx('correct');
+    }
+    onFinish(correct, total);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [exam, speech, answers, total, sfx, onFinish]);
+
+  /* ---------- chọn phạm vi đề ---------- */
+  if (!exam || !scope) {
+    return (
+      <div className="mx-auto max-w-2xl px-3 py-5">
+        <Head onBack={onBack} title="Làm đề 📝" subtitle={`Cấp ${LEVEL_META[level].label}`} />
+        <p className="mb-4 text-base font-bold text-slate-500">
+          Bé làm bài rồi bấm <b>Nộp bài</b> — máy chấm điểm và giải thích từng câu bằng tiếng Việt.
+          Không có đồng hồ đếm ngược, cứ từ từ nhé!
+        </p>
+        <div className="grid gap-2.5">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.98 }}
+            onClick={() => start('all')}
+            className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-violet-300 to-purple-500 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
+          >
+            <span className="text-5xl">🎯</span>
+            <span>
+              <span className="block text-xl font-extrabold text-white">Đề tổng hợp</span>
+              <span className="block text-sm font-bold text-white/90">Trộn tất cả chủ đề</span>
+            </span>
+          </motion.button>
+
+          {topics.map((t) => (
+            <motion.button
+              key={t.id}
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => start(t.id)}
+              className="flex items-center gap-4 rounded-3xl bg-white border-b-4 border-slate-300 p-4 text-left active:border-b-0 active:translate-y-1"
+            >
+              <span className="text-4xl">{t.emoji}</span>
+              <span className="flex-1">
+                <span className="block text-lg font-extrabold text-slate-800">{t.titleVi}</span>
+                <span className="block text-sm font-bold text-slate-500">
+                  {t.vocab.filter((v) => v.levels.includes(level)).length} từ ở cấp này
+                </span>
+              </span>
+              <span className="text-xl">▶️</span>
+            </motion.button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- làm bài ---------- */
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  let qNo = 0;
+
+  return (
+    <div className="mx-auto max-w-2xl px-3 py-5 pb-28">
+      <Head
+        onBack={() => {
+          if (!submitted && answeredCount > 0 && !window.confirm('Thoát bây giờ sẽ mất bài đang làm. Thoát chứ?')) return;
+          setExam(null);
+          setScope(null);
+        }}
+        title={exam.title}
+        subtitle={`${total} câu · Cấp ${LEVEL_META[level].label}`}
+      />
+
+      {submitted ? (
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className={`rounded-3xl border-b-8 p-5 text-center mb-5 ${
+            pct >= 80 ? 'bg-lime-100 border-lime-400' : pct >= 50 ? 'bg-amber-100 border-amber-400' : 'bg-sky-100 border-sky-400'
+          }`}
+        >
+          <div className="text-6xl">{pct >= 80 ? '🏆' : pct >= 50 ? '💪' : '🌱'}</div>
+          <p className="mt-1 text-4xl font-extrabold text-slate-800">
+            {score}/{total}
+          </p>
+          <p className="text-lg font-extrabold text-slate-600">{pct} điểm</p>
+          <p className="mt-1 text-sm font-bold text-slate-500">
+            {pct >= 80 ? 'Xuất sắc! Bé nắm rất chắc.' : pct >= 50 ? 'Khá tốt! Xem lại vài câu bên dưới nhé.' : 'Không sao cả — đọc giải thích rồi làm lại nhé!'}
+          </p>
+        </motion.div>
+      ) : (
+        <div className="mb-4">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-sm font-extrabold text-slate-500">
+              Đã làm {answeredCount}/{total} câu
+            </span>
+          </div>
+          <ProgressBar value={answeredCount} total={total} />
+        </div>
+      )}
+
+      <div className="flex flex-col gap-6">
+        {exam.sections.map((section) => (
+          <section key={section.id}>
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-2xl">{section.emoji}</span>
+              <div>
+                <h2 className="text-lg font-extrabold text-slate-700">{section.title}</h2>
+                <p className="text-xs font-bold text-slate-400">{section.instruction}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-3">
+              {section.questions.map((q) => {
+                qNo += 1;
+                const picked = answers[q.id];
+                const isRight = picked === q.answerId;
+                return (
+                  <div
+                    key={q.id}
+                    className={`rounded-3xl border-2 p-3.5 ${
+                      submitted
+                        ? isRight
+                          ? 'border-lime-400 bg-lime-50'
+                          : 'border-rose-300 bg-rose-50'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2">
+                      <span className="shrink-0 h-7 min-w-7 px-1.5 grid place-items-center rounded-full bg-slate-200 text-xs font-extrabold text-slate-600">
+                        {qNo}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-extrabold text-slate-800">{q.prompt}</p>
+                        {q.emoji && <p className="text-6xl text-center my-2">{q.emoji}</p>}
+                        {q.stem && (
+                          <p className="mt-1 text-lg font-extrabold text-slate-700 leading-snug">{q.stem}</p>
+                        )}
+                      </div>
+                      {q.speak && (
+                        <SpeakerButton
+                          size="sm"
+                          onClick={() => speak(q.speak!, { rate: 0.75 })}
+                          label="Nghe câu hỏi"
+                        />
+                      )}
+                    </div>
+
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      {q.choices.map((c) => {
+                        const chosen = picked === c.id;
+                        const isAnswer = c.id === q.answerId;
+                        const tone = submitted
+                          ? isAnswer
+                            ? 'bg-lime-200 border-lime-500 text-lime-900'
+                            : chosen
+                              ? 'bg-rose-200 border-rose-400 text-rose-900'
+                              : 'bg-white border-slate-200 text-slate-500'
+                          : chosen
+                            ? 'bg-sky-200 border-sky-400 text-sky-950'
+                            : 'bg-white border-slate-200 text-slate-700';
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            disabled={submitted}
+                            onClick={() => {
+                              sfx('click');
+                              setAnswers((a) => ({ ...a, [q.id]: c.id }));
+                            }}
+                            className={`min-h-[52px] flex items-center gap-2 text-left px-3 py-2.5 rounded-2xl border-2 font-extrabold ${tone}`}
+                          >
+                            {c.emoji && <span className="text-2xl shrink-0">{c.emoji}</span>}
+                            <span className="flex-1 leading-snug">{c.label}</span>
+                            {submitted && isAnswer && <CheckCircle2 size={20} className="shrink-0 text-lime-700" />}
+                            {submitted && chosen && !isAnswer && <XCircle size={20} className="shrink-0 text-rose-600" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {submitted && (
+                      <p className="mt-2.5 rounded-2xl bg-white/80 border-2 border-slate-200 px-3 py-2 text-sm font-bold text-slate-600">
+                        💡 {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-white/90 backdrop-blur border-t-2 border-white px-3 py-3">
+        <div className="mx-auto max-w-2xl flex gap-2 justify-center">
+          {submitted ? (
+            <>
+              <BigButton variant="ghost" onClick={() => { setExam(null); setScope(null); }}>
+                Chọn đề khác
+              </BigButton>
+              <BigButton variant="primary" onClick={() => start(scope)}>
+                <span className="flex items-center gap-2">
+                  <RotateCcw size={20} /> Làm đề mới
+                </span>
+              </BigButton>
+            </>
+          ) : (
+            <BigButton
+              variant="primary"
+              disabled={answeredCount === 0}
+              className="w-full max-w-sm"
+              onClick={() => {
+                if (answeredCount < total && !window.confirm(`Còn ${total - answeredCount} câu chưa làm. Nộp bài luôn chứ?`)) return;
+                submit();
+              }}
+            >
+              NỘP BÀI VÀ XEM KẾT QUẢ
+            </BigButton>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Head({ onBack, title, subtitle }: { onBack: () => void; title: string; subtitle: string }) {
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <button
+        type="button"
+        aria-label="Quay lại"
+        onClick={onBack}
+        className="h-12 w-12 shrink-0 grid place-items-center rounded-2xl bg-white border-b-4 border-slate-300 text-slate-600 active:border-b-0 active:translate-y-1"
+      >
+        <ArrowLeft size={26} strokeWidth={2.8} />
+      </button>
+      <div className="min-w-0">
+        <h1 className="text-2xl font-extrabold text-slate-800 truncate">{title}</h1>
+        <p className="text-sm font-bold text-slate-500">{subtitle}</p>
+      </div>
+    </div>
+  );
+}

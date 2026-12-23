@@ -9,9 +9,11 @@ interface Props {
   progress: UserProgress;
   topics: Topic[];
   onOpenTopic: (topicId: string) => void;
+  onOpenExam: () => void;
+  onOpenListening: () => void;
 }
 
-export function HomeMap({ progress, topics, onOpenTopic }: Props) {
+export function HomeMap({ progress, topics, onOpenTopic, onOpenExam, onOpenListening }: Props) {
   const levelGames = gamesForLevel(progress.level);
   const totalGames = levelGames.length;
 
@@ -25,6 +27,35 @@ export function HomeMap({ progress, topics, onOpenTopic }: Props) {
         <p className="text-sm font-bold text-slate-400">{LEVEL_META[progress.level].blurb}</p>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-2 mb-5">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={onOpenListening}
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-indigo-300 to-violet-500 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
+        >
+          <span className="text-5xl shrink-0">🎧</span>
+          <span className="min-w-0">
+            <span className="block text-xl font-extrabold text-white">Nghe &amp; Hiểu</span>
+            <span className="block text-sm font-bold text-white/90">Hội thoại &amp; podcast ngắn</span>
+          </span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={onOpenExam}
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-orange-300 to-rose-500 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
+        >
+          <span className="text-5xl shrink-0">📝</span>
+          <span className="min-w-0">
+            <span className="block text-xl font-extrabold text-white">Làm đề</span>
+            <span className="block text-sm font-bold text-white/90">Chấm điểm &amp; giải thích</span>
+          </span>
+        </motion.button>
+      </div>
+
+      <h2 className="mb-2 px-1 text-base font-extrabold text-slate-500">Các hòn đảo chủ đề</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         {topics.map((topic, i) => {
           const done = gamesDoneAt(progress, progress.level, topic.id);
