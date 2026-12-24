@@ -26,11 +26,13 @@ import { emptyTopic, type useContent } from '../../hooks/useContent';
 import {
   gamesDoneAt,
   loadProgressFor,
+  saveProgressFor,
   resetProgressFor,
   setUnlockedFor,
   topicsClearedAt,
 } from '../../hooks/useProgress';
 import { applyProfiles, backupFilename, downloadJson, parseBundle } from '../../utils/backup';
+import { DEMO_NAME, demoProgress } from '../../utils/demoProfile';
 import type { useAuth } from '../../hooks/useAuth';
 import type { useSync } from '../../hooks/useSync';
 import type { Topic } from '../../types';
@@ -680,6 +682,21 @@ function SettingsTab({
     onToast('Đã nhập nội dung từ file.');
   };
 
+  /**
+   * Tạo (hoặc làm mới) một hồ sơ riêng đã mở sẵn mọi thứ, để người lớn xem trước
+   * nội dung mà KHÔNG đụng vào tiến độ thật của bé.
+   */
+  const makeDemoProfile = () => {
+    const existing = auth.kids.find((k) => k.name === DEMO_NAME);
+    const acc = existing ?? auth.createKid(DEMO_NAME, '🧪');
+    saveProgressFor(acc.id, demoProgress());
+    onToast(
+      existing
+        ? `Đã làm mới hồ sơ “${DEMO_NAME}”.`
+        : `Đã tạo hồ sơ “${DEMO_NAME}”. Thoát ra rồi chọn hồ sơ đó để xem thử.`,
+    );
+  };
+
   const syncNow = async () => {
     content.setContentUrl(urlDraft);
     const err = await content.syncFromUrl(urlDraft);
@@ -721,6 +738,20 @@ function SettingsTab({
             Đổi mật khẩu
           </BigButton>
         </div>
+      </section>
+
+      <section className="rounded-3xl bg-white p-4">
+        <h2 className="text-lg font-extrabold text-slate-800 mb-1 flex items-center gap-2">
+          🧪 Hồ sơ thử nghiệm
+        </h2>
+        <p className="text-sm font-bold text-slate-500 mb-3">
+          Tạo một hồ sơ riêng tên <b>{DEMO_NAME}</b> đã có 999 sao, mở hết cấp, học xong mọi bài và
+          nuôi sẵn vài con thú ở các giai đoạn khác nhau — để xem trước nội dung mà không phải chơi
+          lại từ đầu. Tiến độ thật của bé nằm ở hồ sơ khác nên không bị ảnh hưởng.
+        </p>
+        <BigButton variant="secondary" onClick={makeDemoProfile}>
+          <span className="text-base">Tạo / làm mới hồ sơ thử nghiệm</span>
+        </BigButton>
       </section>
 
       <section className="rounded-3xl bg-white p-4">

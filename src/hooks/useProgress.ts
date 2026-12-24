@@ -345,6 +345,11 @@ export function useProgress(accountId: string) {
 }
 
 /** Admin helper: wipe one child's save without mounting their session. */
+/** Ghi đè tiến độ của một hồ sơ — dùng cho hồ sơ thử nghiệm ở trang quản trị. */
+export function saveProgressFor(accountId: string, progress: UserProgress) {
+  localStorage.setItem(storageKey(accountId), JSON.stringify(progress));
+}
+
 export function resetProgressFor(accountId: string) {
   localStorage.removeItem(storageKey(accountId));
 }

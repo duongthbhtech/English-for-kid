@@ -23,6 +23,15 @@ tiến độ đều lưu ở `localStorage` của trình duyệt.
   Chủ đề có sẵn chỉ ẩn được chứ không xoá; bản sửa sẽ đè lên bản gốc.
 - **Cài đặt** — đổi mật khẩu, sao lưu/đồng bộ (xem dưới), khôi phục về dữ liệu gốc.
 
+### 🧪 Hồ sơ thử nghiệm
+
+**Cài đặt → Tạo / làm mới hồ sơ thử nghiệm** dựng một hồ sơ riêng tên *Thử nghiệm ⭐* có 999 sao,
+mở hết 3 cấp, đánh dấu xong mọi bài học, có sẵn kết quả làm đề và nuôi sẵn 4 con thú ở 4 giai đoạn
+khác nhau (trứng · sơ sinh · nhỡ · trưởng thành).
+
+Dùng để xem trước nội dung mà không phải chơi lại từ đầu. Vì là **một hồ sơ riêng**, tiến độ thật
+của bé không bị đụng tới — bấm lại nút này chỉ làm mới đúng hồ sơ đó.
+
 ## Dùng trên 2 máy
 
 Không cần server. Hai cách, dùng cái nào cũng được:
@@ -252,6 +261,10 @@ chăm sóc của con cũ mất ý nghĩa. Giờ bé bế một con, các con kh�
 
 Loài còn khoá hiện thành **bóng xám** kèm điều kiện và **số đang có trên số cần** (`25/45`), để bé
 biết còn thiếu bao nhiêu chứ không chỉ biết là chưa được.
+
+Thú **diễn lại hành động** bé vừa bấm trong ~2,6 giây rồi về đứng yên: tắm thì nhắm mắt, đội bọt
+xà phòng, bong bóng bay lên · ngủ thì nhắm mắt, thở chậm, chữ `z` bay lên · ăn thì há miệng nhai ·
+chơi thì nhún nhảy, tim bay · đi vệ sinh thì thở phào.
 
 Con ở chuồng **không bao giờ đói hay bẩn đi** — bỏ quên một con vì đang nuôi con khác không phải
 lỗi của bé — và được chia **1/4** công chăm sóc của con đang bế, nên vẫn lớn theo, chỉ chậm hơn.

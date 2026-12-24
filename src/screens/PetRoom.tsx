@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
-import { PetAvatar } from '../components/pet/PetAvatar';
+import { PetAvatar, type PetDoing } from '../components/pet/PetAvatar';
 import { PetDex } from '../components/pet/PetDex';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
@@ -34,6 +34,11 @@ interface Props {
 }
 
 const NEEDS = ['hunger', 'clean', 'happy', 'energy', 'bladder'] as const;
+
+/** Phòng nào thì thú diễn kiểu đó — bếp là ăn, nhà tắm là tắm… */
+const ROOM_DOING: Partial<Record<RoomId, PetDoing>> = {
+  kitchen: 'eat', bathroom: 'bath', toilet: 'toilet', bedroom: 'sleep', playground: 'play',
+};
 const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 
 export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
@@ -43,6 +48,8 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const [room, setRoom] = useState<RoomId>(egg ? 'incubator' : 'playground');
   const [bubble, setBubble] = useState<{ en: string; vi: string } | null>(null);
   const [toast, setToast] = useState('');
+  // Thú diễn lại hành động vừa bấm trong vài giây rồi về đứng yên.
+  const [doing, setDoing] = useState<PetDoing>(null);
   const [tab, setTab] = useState<'care' | 'shop'>('care');
   const [slotTab, setSlotTab] = useState<(typeof ACCESSORY_SLOTS)[number]['id']>('hat');
 
@@ -55,6 +62,11 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
   }, [egg, pet]);
+
+  const playDoing = useCallback((d: PetDoing) => {
+    setDoing(d);
+    window.setTimeout(() => setDoing(null), 2600);
+  }, []);
 
   const species = speciesOf(pet.species);
   const stage = stageOf(pet.carePoints);
@@ -90,6 +102,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       const action = PET_ACTIONS.find((a) => a.id === actionId);
       if (!action) return;
       sfx('correct');
+      playDoing(ROOM_DOING[action.room] ?? null);
       const { pet: after, grewUp } = applyAction(pet, action);
       onSetPet(after);
       say(action.say, action.sayVi);
@@ -101,7 +114,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         popConfetti();
       }
     },
-    [pet, sfx, onSetPet, say],
+    [pet, sfx, onSetPet, say, playDoing],
   );
 
   const feed = useCallback(
@@ -109,6 +122,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       const item = shop.find((f) => f.vocabId === vocabId);
       if (!item || !canFeed(pet, vocabId)) return;
       sfx('correct');
+      playDoing('eat');
       const { pet: after, grewUp } = applyFeed(pet, item);
       onSetPet(after);
       // Cho ăn cũng là học từ: đọc tên món và câu ví dụ.
@@ -121,7 +135,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         popConfetti();
       }
     },
-    [shop, pet, sfx, onSetPet, say],
+    [shop, pet, sfx, onSetPet, say, playDoing],
   );
 
   const doIncubate = useCallback(() => {
@@ -214,6 +228,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               mood={petMood}
               size={120 + stage * 26}
               hatching={egg && hatchProgress(pet) >= 0.75}
+              doing={doing}
             />
           </motion.button>
           {face && <span className="absolute bottom-6 text-3xl">{face.emoji}</span>}

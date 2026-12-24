@@ -63,3 +63,63 @@ test('đàn thú sống qua lần tải lại trang', async ({ page }) => {
   await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
   await expect(page.getByText('đã có 2/10')).toBeVisible();
 });
+
+test('thú diễn lại hành động vừa bấm rồi về đứng yên', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  // Cho nở trứng trước, chứ trứng thì chưa có phòng nào khác.
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!;
+    const p = JSON.parse(localStorage.getItem(k)!);
+    const pet = { ...p.pet, carePoints: 40 };
+    localStorage.setItem(k, JSON.stringify({ ...p, pet, pets: [pet], activePet: pet.species }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  const avatar = page.locator('svg[data-doing]').first();
+  await expect(avatar).toHaveAttribute('data-doing', 'idle');
+
+  for (const [room, action, doing] of [
+    ['Nhà tắm', 'Tắm cho bé', 'bath'],
+    ['Phòng ngủ', 'Đi ngủ', 'sleep'],
+    ['Sân chơi', 'Chơi cùng', 'play'],
+    ['Vệ sinh', 'Đi vệ sinh', 'toilet'],
+  ] as const) {
+    await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 4000 });
+    await page.getByRole('button', { name: new RegExp(room) }).first().click();
+    await page.getByRole('button', { name: new RegExp(action) }).first().click();
+    await expect(avatar, `bấm ${action} mà thú không diễn`).toHaveAttribute('data-doing', doing);
+  }
+
+  // Diễn xong thì tự về đứng yên, không kẹt mãi ở một hành động.
+  await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 4000 });
+});
+
+test('hồ sơ thử nghiệm: mở sẵn mọi thứ và không đụng tới hồ sơ của bé', async ({ page }) => {
+  // Hồ sơ thật của bé, có đúng 0 sao.
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Đổi người chơi/ }).click();
+
+  await page.getByRole('button', { name: /Bố mẹ \/ Giáo viên/ }).click();
+  await page.getByLabel('Tên đăng nhập').fill('admin');
+  await page.getByLabel('Mật khẩu').fill('admin123');
+  await page.getByRole('button', { name: /Đăng nhập/ }).click();
+  await page.getByRole('button', { name: /Cài đặt/ }).click();
+  await page.getByRole('button', { name: /Tạo \/ làm mới hồ sơ thử nghiệm/ }).click();
+  await page.getByRole('button', { name: /Thoát/ }).click();
+
+  await page.getByRole('button', { name: /Thử nghiệm/ }).click();
+  await expect(page.getByText('999')).toBeVisible();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await expect(page.getByText('đã có 4/10')).toBeVisible();
+  // Đủ sao và đủ bài học nên không còn loài nào bị khoá.
+  await expect(page.getByTestId('pet-unicorn').getByText('Cần 80 ngôi sao')).toHaveCount(0);
+
+  // Hồ sơ của bé vẫn nguyên 0 sao.
+  await page.getByRole('button', { name: /Quay lại|Về bản đồ/ }).first().click();
+  await page.getByRole('button', { name: /Đổi người chơi/ }).click();
+  await page.getByRole('button', { name: /Bi\b/ }).click();
+  await expect(page.getByText('999')).toHaveCount(0);
+});

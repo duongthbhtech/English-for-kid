@@ -17,6 +17,9 @@ import type { PetArt } from '../../types';
 export type PetStage = 0 | 1 | 2 | 3;
 export type PetMood = 'happy' | 'ok' | 'sad';
 
+/** Thú đang làm gì — quyết định mặt, miệng và hiệu ứng quanh người. */
+export type PetDoing = 'eat' | 'bath' | 'sleep' | 'play' | 'toilet' | null;
+
 /** Đầu càng to so với thân thì càng baby. Trưởng thành thì cao lên, đầu nhỏ lại. */
 const PROPORTION: Record<Exclude<PetStage, 0>, { head: number; bodyW: number; bodyH: number; headY: number }> = {
   1: { head: 30, bodyW: 25, bodyH: 20, headY: 42 },
@@ -74,12 +77,12 @@ function Tail({ art, cx, cy, s }: { art: PetArt; cx: number; cy: number; s: numb
 }
 
 /** Mắt: to, tròn, hai đốm sáng. Vui thì cong thành ^^, buồn thì sụp mí. */
-function Eyes({ mood, cx, cy, r, blink, patched }: { mood: PetMood; cx: number; cy: number; r: number; blink: boolean; patched?: boolean }) {
+function Eyes({ mood, cx, cy, r, blink, patched, shut }: { mood: PetMood; cx: number; cy: number; r: number; blink: boolean; patched?: boolean; shut?: boolean }) {
   const dx = r * 0.42;
   const ey = cy + r * 0.08;
   const er = r * 0.2;
 
-  if (blink) {
+  if (blink || shut) {
     return (
       <>
         {[-1, 1].map((s) => (
@@ -120,12 +123,15 @@ export function PetAvatar({
   mood = 'ok',
   size = 160,
   hatching = false,
+  doing = null,
   className = '',
 }: {
   art: PetArt;
   stage: PetStage;
   mood?: PetMood;
   size?: number;
+  /** Hành động bé vừa bấm — thú diễn lại trong vài giây rồi về bình thường. */
+  doing?: PetDoing;
   /** Trứng sắp nở: nứt vỏ và lúc lắc. */
   hatching?: boolean;
   className?: string;
@@ -175,9 +181,28 @@ export function PetAvatar({
   const headY = p.headY;
   const bodyY = headY + headR * 0.86;
 
+  // Ngủ thì phình xẹp chậm như đang thở, chơi thì nhún, ăn thì gật nhẹ.
+  const beat =
+    doing === 'sleep' ? { scale: [1, 1.05, 1], duration: 3 }
+    : doing === 'play' ? { scale: [1, 1.08, 1], duration: 0.5 }
+    : doing === 'eat' ? { scale: [1, 1.03, 1], duration: 0.45 }
+    : { scale: [1, 1.02, 1], duration: 2.6 };
+
   return (
-    <svg viewBox="0 0 100 100" width={size} height={size} className={className} aria-hidden>
+    <svg
+      viewBox="0 0 100 100"
+      width={size}
+      height={size}
+      className={className}
+      aria-hidden
+      data-doing={doing ?? 'idle'}
+    >
       <ellipse cx={cx} cy="94" rx={p.bodyW * 0.9} ry="4" fill="#000" opacity="0.12" />
+      <motion.g
+        style={{ originX: '50px', originY: '94px' }}
+        animate={{ scale: beat.scale }}
+        transition={{ repeat: Infinity, duration: beat.duration }}
+      >
 
       <Tail art={art} cx={cx + p.bodyW * 0.8} cy={bodyY + p.bodyH * 0.5} s={p.bodyW * 0.5} />
 
@@ -227,7 +252,7 @@ export function PetAvatar({
         <ellipse cx={cx} cy={headY + headR * 0.46} rx={headR * 0.34} ry={headR * 0.26} fill={art.belly} />
       )}
 
-      <Eyes mood={mood} cx={cx} cy={headY} r={headR} blink={blink} patched={art.eyePatch} />
+      <Eyes mood={mood} cx={cx} cy={headY} r={headR} blink={blink} patched={art.eyePatch} shut={doing === 'sleep' || doing === 'bath'} />
 
       {/* vui thì lấp lánh quanh đầu */}
       {mood === 'happy' &&
@@ -248,7 +273,17 @@ export function PetAvatar({
         <ellipse key={s} cx={cx + s * headR * 0.66} cy={headY + headR * 0.38} rx={headR * 0.17} ry={headR * 0.11} fill="#ff9fb0" opacity="0.75" />
       ))}
 
-      {!art.beak && (
+      {!art.beak && doing === 'eat' && (
+        <motion.ellipse
+          cx={cx}
+          cy={headY + headR * 0.56}
+          rx={headR * 0.17}
+          fill="#7a3b46"
+          animate={{ ry: [headR * 0.05, headR * 0.17, headR * 0.05] }}
+          transition={{ repeat: Infinity, duration: 0.45 }}
+        />
+      )}
+      {!art.beak && doing !== 'eat' && (
         <path
           d={
             mood === 'sad'
@@ -261,6 +296,82 @@ export function PetAvatar({
           fill="none"
         />
       )}
+
+      {/* ---- hiệu ứng theo hành động ---- */}
+      {doing === 'bath' && (
+        <>
+          {/* bọt xà phòng trên đầu */}
+          <circle cx={cx - headR * 0.2} cy={headY - headR * 1.0} r={headR * 0.26} fill="#fff" opacity="0.9" />
+          <circle cx={cx + headR * 0.22} cy={headY - headR * 1.06} r={headR * 0.2} fill="#fff" opacity="0.9" />
+          <circle cx={cx} cy={headY - headR * 1.2} r={headR * 0.17} fill="#fff" opacity="0.9" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <motion.circle
+              key={i}
+              cx={22 + i * 15}
+              r={2.5 + (i % 3)}
+              fill="#bfe9ff"
+              stroke="#fff"
+              strokeWidth="0.8"
+              animate={{ cy: [92, 20], opacity: [0, 0.95, 0] }}
+              transition={{ repeat: Infinity, duration: 1.8 + i * 0.25, delay: i * 0.2 }}
+            />
+          ))}
+        </>
+      )}
+
+      {doing === 'sleep' &&
+        [0, 1, 2].map((i) => (
+          <motion.text
+            key={i}
+            x={cx + headR * 0.85 + i * 5}
+            fontSize={8 + i * 3}
+            fontWeight="bold"
+            fill="#6b7a99"
+            animate={{ y: [headY - headR * 0.6, headY - headR * 1.6], opacity: [0, 1, 0] }}
+            transition={{ repeat: Infinity, duration: 2.4, delay: i * 0.7 }}
+          >
+            z
+          </motion.text>
+        ))}
+
+      {doing === 'play' &&
+        [0, 1, 2].map((i) => (
+          <motion.path
+            key={i}
+            d={`M ${22 + i * 28} 70 c -3 -4 -8 -1 -5 3 l 5 6 l 5 -6 c 3 -4 -2 -7 -5 -3 z`}
+            fill="#ff7aa2"
+            animate={{ y: [0, -34], opacity: [0, 1, 0], scale: [0.7, 1.1, 0.8] }}
+            transition={{ repeat: Infinity, duration: 1.5, delay: i * 0.35 }}
+          />
+        ))}
+
+      {doing === 'toilet' &&
+        [0, 1].map((i) => (
+          <motion.circle
+            key={i}
+            cx={cx + (i ? 1 : -1) * headR * 1.25}
+            cy={headY - headR * 0.2}
+            r={3}
+            fill="#cfe6ff"
+            stroke="#8fc3ef"
+            strokeWidth="0.7"
+            animate={{ y: [0, -10], opacity: [0, 0.9, 0] }}
+            transition={{ repeat: Infinity, duration: 1.4, delay: i * 0.4 }}
+          />
+        ))}
+
+      {doing === 'eat' &&
+        [0, 1, 2].map((i) => (
+          <motion.circle
+            key={i}
+            cx={cx - headR * 0.5 + i * headR * 0.5}
+            cy={headY + headR * 0.95}
+            r={1.8}
+            fill={art.shade}
+            animate={{ y: [0, 8], opacity: [0.9, 0] }}
+            transition={{ repeat: Infinity, duration: 1, delay: i * 0.3 }}
+          />
+        ))}
 
       {art.whiskers &&
         [-1, 1].map((s) =>
@@ -278,6 +389,7 @@ export function PetAvatar({
             />
           )),
         )}
+      </motion.g>
     </svg>
   );
 }
