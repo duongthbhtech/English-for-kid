@@ -29,6 +29,14 @@ const VOICE: Record<'adult' | 'child' | 'host', { pitch: number; rate: number }>
 
 const SPEEDS = [0.6, 0.8, 1] as const;
 
+/**
+ * Nghỉ giữa hai lượt thoại, tính ở tốc độ bình thường. Trước để 320ms thì nghe như
+ * hai người cướp lời nhau, bé chưa kịp hiểu câu trước đã sang câu sau. Chọn chậm lại
+ * ngay cả khi điều đó làm cả bài dài thêm vài giây: mục đích là nghe hiểu, không phải
+ * nghe cho nhanh. Tốc độ càng chậm thì khoảng nghỉ càng giãn ra theo.
+ */
+const LINE_GAP_MS = 900;
+
 export function ListeningScreen({ level, speech, sfx, onBack, onFinish }: Props) {
   const { speak, stopSpeaking } = speech;
   const [track, setTrack] = useState<ListeningTrack | null>(null);
@@ -170,11 +178,11 @@ function Player({
           setLineIndex(-1);
           return;
         }
-        speakLine(i, () => setTimeout(() => step(i + 1), 320));
+        speakLine(i, () => setTimeout(() => step(i + 1), Math.round(LINE_GAP_MS / speed)));
       };
       step(start);
     },
-    [track.lines.length, speakLine],
+    [track.lines.length, speakLine, speed],
   );
 
   const stop = useCallback(() => {

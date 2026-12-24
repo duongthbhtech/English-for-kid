@@ -127,6 +127,27 @@ describe('Luồng nghe hiểu', () => {
     expect(screen.getByText('Hello! My name is Mi.')).toBeTruthy();
   });
 
+  // Hồi quy cho lỗi bé báo: nghe cả bài thì hai lượt thoại nối nhau quá nhanh,
+  // chưa kịp hiểu câu trước đã sang câu sau.
+  it('nghỉ hẳn giữa hai lượt thoại chứ không nối liền', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Nghe & Hiểu/i }));
+    await user.click(await screen.findByRole('button', { name: /Chào bạn mới/i }));
+
+    await user.click(screen.getByRole('button', { name: /Nghe cả bài/i }));
+    await waitFor(() => expect(spoken).toHaveLength(1), { timeout: 4000 });
+    const firstAt = Date.now();
+
+    await waitFor(() => expect(spoken.length).toBeGreaterThan(1), { timeout: 8000 });
+    const gap = Date.now() - firstAt;
+
+    // Máy giả đọc 60ms/ký tự, nên câu 1 chiếm chừng đó; phần dôi ra chính là khoảng nghỉ.
+    const spokenFor = spoken[0].length * 60;
+    const pause = gap - spokenFor;
+    expect(pause, `chỉ nghỉ ${pause}ms giữa hai câu, nghe như cướp lời`).toBeGreaterThan(800);
+  });
+
   it('đọc từng lời thoại bằng giọng riêng khi bấm nghe lại', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
