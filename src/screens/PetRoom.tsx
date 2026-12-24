@@ -15,6 +15,7 @@ import {
   applyAction, applyFeed, canFeed, foodByCategory, foodShop, hatchProgress, incubate,
   incubateCooldown, incubationsLeft, isEgg, mood, neediest, toNextStage,
 } from '../utils/petLogic';
+import { outfitOf, toggleWear } from '../utils/petWearing';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
@@ -83,12 +84,10 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const shop = useMemo(() => foodShop(topics), [topics]);
   const pantry = shop.filter((f) => (pet.food[f.vocabId] ?? 0) > 0);
 
-  const worn = accessories.filter((a) => pet.accessories.includes(a.id));
-  const hat = worn.find((a) => a.slot === 'hat');
-  const face = worn.find((a) => a.slot === 'face');
-  const neck = worn.find((a) => a.slot === 'neck');
-  const back = worn.find((a) => a.slot === 'back');
-  const aura = worn.find((a) => a.slot === 'aura');
+  const outfit = outfitOf(pet);
+  const aura = accessories.find((a) => a.id === outfit.aura);
+  const wallStickers = stickers.filter((st) => progress.unlockedStickers.includes(st.id));
+  const petSize = 120 + stage * 26;
 
   // Cùng lý do với doingTimer: câu trước hết giờ không được tắt luôn câu đang nói.
   const bubbleTimer = useRef<number | undefined>(undefined);
@@ -216,6 +215,22 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         </AnimatePresence>
 
         <div className="relative grid place-items-center min-h-[140px] pt-4 pb-1">
+          {/* Sticker bé đã mở thì dán lên tường, chia đều hai bên thú. */}
+          {wallStickers.map((st, i) => (
+            <span
+              key={st.id}
+              role="img"
+              aria-label={`Sticker ${st.label}`}
+              className={`absolute text-[26px] leading-none ${i % 2 ? 'right-0' : 'left-0'}`}
+              style={{
+                top: `${22 + Math.floor(i / 2) * 20}%`,
+                transform: `rotate(${i % 4 < 2 ? -8 : 9}deg)`,
+                filter: 'drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))',
+              }}
+            >
+              {st.emoji}
+            </span>
+          ))}
           {/* Đi ngủ thì tắt đèn. */}
           <span
             aria-hidden
@@ -231,6 +246,21 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               doing === 'sleep' ? 'opacity-0' : 'opacity-100'
             }`}
           />
+          {/* Hào quang: bốn cái bay vòng quanh sau lưng thú. */}
+          {aura && doing !== 'sleep' && (
+            <motion.div
+              aria-hidden
+              data-testid="pet-aura"
+              className="absolute"
+              style={{ width: petSize + 24, height: petSize + 24 }}
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 10, ease: 'linear' }}
+            >
+              {['left-1/2 top-0 -translate-x-1/2', 'right-0 top-1/2 -translate-y-1/2', 'bottom-0 left-1/2 -translate-x-1/2', 'left-0 top-1/2 -translate-y-1/2'].map((at) => (
+                <span key={at} className={`absolute text-2xl leading-none ${at}`}>{aura.emoji}</span>
+              ))}
+            </motion.div>
+          )}
           <motion.button
             type="button"
             aria-label={`Vuốt ve ${pet.name}`}
@@ -247,33 +277,13 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               art={species.art}
               stage={stage as 0 | 1 | 2 | 3}
               mood={petMood}
-              size={120 + stage * 26}
+              size={petSize}
               hatching={egg && hatchProgress(pet) >= 0.75}
               doing={doing}
               food={eating}
-              wear={{ hat: hat?.emoji, face: face?.emoji, neck: neck?.emoji, back: back?.emoji }}
+              wear={outfit}
             />
           </motion.button>
-          {aura && (
-            <>
-              <motion.span
-                aria-hidden
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 6, ease: 'linear' }}
-                className="absolute -top-2 -left-2 text-xl"
-              >
-                {aura.emoji}
-              </motion.span>
-              <motion.span
-                aria-hidden
-                animate={{ rotate: -360 }}
-                transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
-                className="absolute -bottom-2 -right-2 text-xl"
-              >
-                {aura.emoji}
-              </motion.span>
-            </>
-          )}
           {!doing && <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>}
         </div>
 
@@ -492,40 +502,46 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         ))}
       </div>
       <p className="mt-1.5 px-1 text-xs font-bold text-slate-500">
-        {ACCESSORY_SLOTS.find((sl) => sl.id === slotTab)!.label} — mỗi vị trí chỉ mặc được một món.
+        {ACCESSORY_SLOTS.find((sl) => sl.id === slotTab)!.label} — mỗi vị trí chỉ mặc được một món. Bấm món đã có để mặc hoặc cởi.
       </p>
       <div className="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2">
         {accessories
           .filter((a) => a.slot === slotTab)
           .map((a) => {
             const owned = pet.accessories.includes(a.id);
+            const wearing = outfit[a.slot] === a.id;
             return (
               <button
                 key={a.id}
                 type="button"
-                disabled={owned}
+                aria-pressed={owned ? wearing : undefined}
                 onClick={() => {
+                  if (owned) {
+                    sfx('click');
+                    onSetPet(toggleWear(pet, a));
+                    return;
+                  }
                   const ok = onBuy(a.cost, 'accessory', a.id);
                   sfx(ok ? 'correct' : 'wrong');
                   flash(ok ? `Đã nhận ${a.label}! 🎉` : 'Chưa đủ sao, chơi thêm nhé! ⭐');
                 }}
                 className={`min-h-[96px] rounded-2xl border-b-4 p-2 ${
                   owned
-                    ? 'bg-lime-100 border-lime-400'
+                    ? wearing ? 'bg-lime-100 border-lime-400' : 'bg-sky-50 border-sky-300'
                     : 'bg-white border-slate-300 active:border-b-0 active:translate-y-1'
                 }`}
               >
                 <div className="text-2xl">{a.emoji}</div>
                 <div className="text-[11px] font-bold text-slate-600 leading-tight">{a.label}</div>
                 <div className="text-[10px] font-extrabold text-amber-700">
-                  {owned ? 'Đã có ✅' : `⭐ ${a.cost}`}
+                  {owned ? (wearing ? 'Đang mặc ✅' : 'Bấm để mặc') : `⭐ ${a.cost}`}
                 </div>
               </button>
             );
           })}
       </div>
 
-      <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-700">Bộ sưu tập sticker</h2>
+      <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-700">Bộ sưu tập sticker · dán lên tường phòng thú</h2>
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
         {stickers.map((st) => {
           const owned = progress.unlockedStickers.includes(st.id);

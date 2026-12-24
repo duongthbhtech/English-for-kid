@@ -298,7 +298,8 @@ sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câ
 *"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
 
 **Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
-Mỗi vị trí mặc được một món; cánh, áo choàng và hào quang được vẽ quanh thú (hào quang còn xoay).
+Mua xong là thú mặc luôn; mỗi vị trí mặc một món, bấm món đã có để mặc hoặc cởi. Cánh và áo choàng
+xoè sau lưng, hào quang bay vòng quanh. **Sticker** đã mở thì dán lên tường phòng thú.
 
 > Trước đây xương/cà rốt/bánh bị để nhầm làm "phụ kiện", giờ đã chuyển sang hệ thức ăn. Ai đã mua
 > rồi thì những món đó **tự thành phần ăn trong tủ lạnh** — số sao đã bỏ ra không mất.
@@ -614,7 +615,8 @@ sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câ
 *"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
 
 **Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
-Mỗi vị trí mặc được một món; cánh, áo choàng và hào quang được vẽ quanh thú (hào quang còn xoay).
+Mua xong là thú mặc luôn; mỗi vị trí mặc một món, bấm món đã có để mặc hoặc cởi. Cánh và áo choàng
+xoè sau lưng, hào quang bay vòng quanh. **Sticker** đã mở thì dán lên tường phòng thú.
 
 > Trước đây xương/cà rốt/bánh bị để nhầm làm "phụ kiện", giờ đã chuyển sang hệ thức ăn. Ai đã mua
 > rồi thì những món đó **tự thành phần ăn trong tủ lạnh** — số sao đã bỏ ra không mất.

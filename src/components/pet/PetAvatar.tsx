@@ -1,14 +1,16 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { PetArt } from '../../types';
+import type { Outfit } from '../../utils/petWearing';
 import {
-  ArmsUp, Body, CX, GROUND, Head, INK, RIGS, Shape, oval,
+  ArmsUp, Body, CX, GROUND, Head, INK, RIGS, Shape, eyeSpot, oval,
   type BodyPose, type EyeLook, type MouthLook,
 } from './petParts';
 import {
   BathBack, BathFront, BedBack, BedFront, EatFront, PLAY_BEAT, PlayBack, PlayFront, Sparkle,
   ToiletBack, ToiletBowl, ToiletFront,
 } from './petScenes';
+import { BackWear, FaceWear, Hat, NeckWear } from './petWear';
 
 /**
  * Thú cưng vẽ bằng SVG ngay trong code — không emoji, không file ảnh.
@@ -24,14 +26,6 @@ export type PetMood = 'happy' | 'ok' | 'sad';
 
 /** Thú đang làm gì — quyết định tư thế, nét mặt và đạo cụ. */
 export type PetDoing = 'eat' | 'bath' | 'sleep' | 'play' | 'toilet' | null;
-
-/** Đồ đang mặc (emoji), gắn vào đúng chỗ trên người nên thú cử động thì đồ đi theo. */
-export interface PetWear {
-  hat?: string;
-  face?: string;
-  neck?: string;
-  back?: string;
-}
 
 /** Rặn bấy lâu rồi mới "nhẹ cả người". */
 const STRAIN_MS = 2000;
@@ -64,7 +58,10 @@ function useBlink() {
   return blink;
 }
 
-function Egg({ art, size, hatching, className }: { art: PetArt; size: number; hatching: boolean; className: string }) {
+/** Trứng chưa có người ngợm gì, nhưng bé mua đồ thì vẫn phải thấy đồ. */
+const EGG_RIG = { hx: 32, hy: 20, cy: 40, bw: 32 };
+
+function Egg({ art, size, hatching, wear, className }: { art: PetArt; size: number; hatching: boolean; wear: Outfit; className: string }) {
   const line = art.line ?? INK;
   const shell = 'M 60 18 C 82 18 94 52 94 74 C 94 97 79 110 60 110 C 41 110 26 97 26 74 C 26 52 38 18 60 18 z';
   return (
@@ -73,11 +70,13 @@ function Egg({ art, size, hatching, className }: { art: PetArt; size: number; ha
       width={size}
       height={size}
       className={className}
+      style={{ overflow: 'visible' }}
       aria-hidden
       animate={hatching ? { rotate: [-5, 5, -5] } : { rotate: [-1.5, 1.5, -1.5] }}
       transition={{ repeat: Infinity, duration: hatching ? 0.7 : 3 }}
     >
       <ellipse cx={CX} cy="112" rx="28" ry="4" fill="#000" opacity="0.12" />
+      {wear.back && <BackWear id={wear.back} rig={EGG_RIG} />}
       <Shape d={shell} fill="#fff" halo />
       <path d={shell} fill={art.eggTint ?? '#fdf1dc'} />
       <path d="M 91 66 C 96 94 76 110 58 108 C 44 107 34 101 30 90 C 52 104 82 98 91 66 z" fill={art.shade} opacity="0.4" />
@@ -89,12 +88,11 @@ function Egg({ art, size, hatching, className }: { art: PetArt; size: number; ha
       {hatching && (
         <path d="M 28 62 l 11 8 l 9 -9 l 11 10 l 10 -10 l 11 9 l 12 -8" stroke={line} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       )}
+      {wear.face && <FaceWear id={wear.face} y={56} dx={15} />}
+      {wear.neck && <NeckWear id={wear.neck} y={82} />}
+      {wear.hat && <Hat id={wear.hat} y={20} />}
     </motion.svg>
   );
-}
-
-function Emoji({ x, y, size, children }: { x: number; y: number; size: number; children: string }) {
-  return <text x={x} y={y} fontSize={size} textAnchor="middle">{children}</text>;
 }
 
 export function PetAvatar({
@@ -116,7 +114,8 @@ export function PetAvatar({
   doing?: PetDoing;
   /** Món đang ăn, để thú ăn đúng thứ bé vừa cho. */
   food?: string;
-  wear?: PetWear;
+  /** id món đang mặc ở từng vị trí, vẽ gắn vào người nên thú cử động thì đồ đi theo. */
+  wear?: Outfit;
   /** Trứng sắp nở: nứt vỏ và lúc lắc. */
   hatching?: boolean;
   className?: string;
@@ -134,7 +133,7 @@ export function PetAvatar({
     };
   }, [doing]);
 
-  if (stage === 0) return <Egg art={art} size={size} hatching={hatching} className={className} />;
+  if (stage === 0) return <Egg art={art} size={size} hatching={hatching} wear={wear} className={className} />;
 
   const rig = RIGS[stage];
   const straining = doing === 'toilet' && !relieved;
@@ -150,19 +149,19 @@ export function PetAvatar({
   const head = (
     <>
       <Head art={art} rig={rig} {...face} sad={mood === 'sad' && !doing} flushed={straining} capped={!dressed} />
-      {dressed && wear.face && <Emoji x={CX} y={rig.cy + 18} size={42}>{wear.face}</Emoji>}
-      {dressed && wear.hat && doing !== 'play' && <Emoji x={CX} y={top + 8} size={30}>{wear.hat}</Emoji>}
+      {dressed && wear.face && <FaceWear id={wear.face} {...eyeSpot(art, rig)} />}
+      {dressed && wear.hat && <Hat id={wear.hat} y={top} />}
     </>
   );
   const body = <Body art={wear.neck && dressed ? { ...art, bow: undefined } : art} rig={rig} pose={pose} />;
-  const neck = dressed && wear.neck && <Emoji x={CX} y={rig.cy + rig.hy + 12} size={20}>{wear.neck}</Emoji>;
+  const neck = dressed && wear.neck && <NeckWear id={wear.neck} y={rig.cy + rig.hy} />;
   const halo = (
     <>
       <Body art={art} rig={rig} pose={pose} halo />
       <Head art={art} rig={rig} {...face} halo />
     </>
   );
-  const back = dressed && wear.back && <Emoji x={CX - rig.bw - 14} y={GROUND - 12} size={26}>{wear.back}</Emoji>;
+  const back = dressed && wear.back && <BackWear id={wear.back} rig={rig} />;
 
   let scene: ReactNode;
   if (doing === 'bath') {
@@ -218,7 +217,7 @@ export function PetAvatar({
             <ArmsUp art={art} rig={rig} />
           </g>
         </motion.g>
-        <PlayFront headTop={GROUND - (GROUND - top) * k} />
+        <PlayFront headTop={GROUND - (GROUND - top + (wear.hat ? 18 : 0)) * k} />
       </>
     );
   } else {

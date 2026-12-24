@@ -3,6 +3,7 @@ import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } fr
 import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
 import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
+import { giveAccessory, recoverAccessories } from '../utils/petWearing';
 import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
@@ -77,7 +78,9 @@ function migrate(raw: Partial<UserProgress> & { completedGames?: unknown }): Use
   // Chỉ con ĐANG BẾ mới hao hụt theo thời gian. Các con ở chuồng giữ nguyên:
   // bé bỏ quên một con vì đang nuôi con khác thì không đáng bị phạt.
   const decayed = pets.map((pt) => (pt.species === activeId ? applyDecay(pt) : pt));
-  return withPets(merged, decayed, activeId);
+  const bought = merged.petAccessories ?? [];
+  const recovered = decayed.map((pt) => (pt.species === activeId ? recoverAccessories(pt, bought) : pt));
+  return withPets(merged, recovered, activeId);
 }
 
 /**
@@ -274,13 +277,15 @@ export function useProgress(accountId: string) {
 
   const buy = useCallback(
     (cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
-      const owned = kind === 'sticker' ? progress.unlockedStickers : progress.petAccessories;
+      const owned = kind === 'sticker' ? progress.unlockedStickers : (progress.pet?.accessories ?? []);
       if (owned.includes(id) || progress.stars < cost) return false;
-      setProgress((p) =>
-        kind === 'sticker'
-          ? { ...p, stars: p.stars - cost, unlockedStickers: [...p.unlockedStickers, id] }
-          : { ...p, stars: p.stars - cost, petAccessories: [...p.petAccessories, id] },
-      );
+      if (kind === 'accessory' && !progress.pet) return false;
+      setProgress((p) => {
+        const paid = { ...p, stars: p.stars - cost };
+        if (kind === 'sticker') return { ...paid, unlockedStickers: [...p.unlockedStickers, id] };
+        // Phải ghi vào CHÍNH con thú: `petAccessories` chỉ là bản sao, withPets sẽ ghi đè nó.
+        return p.pet ? withActivePet(paid, giveAccessory(p.pet, id)) : p;
+      });
       return true;
     },
     [progress],

@@ -89,12 +89,14 @@ export interface Sticker {
   cost: number;
 }
 
+export type AccessorySlot = 'hat' | 'face' | 'neck' | 'back' | 'aura';
+
 export interface PetAccessory {
   id: string;
   emoji: string;
   label: string;
   cost: number;
-  slot: 'hat' | 'face' | 'neck' | 'back' | 'aura';
+  slot: AccessorySlot;
 }
 
 export interface Account {
@@ -283,7 +285,10 @@ export interface PetState {
   lastIncubated?: string;
   /** vocabId -> số phần đang có trong tủ lạnh. */
   food: Record<string, number>;
+  /** Phụ kiện con này đang có. */
   accessories: string[];
+  /** Vị trí -> món đang mặc; null là bé đã cởi ra. Đọc qua `outfitOf`. */
+  worn?: Partial<Record<AccessorySlot, string | null>>;
 }
 
 type EarShape = 'round' | 'pointed' | 'long' | 'floppy' | 'none';

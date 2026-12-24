@@ -97,6 +97,32 @@ test('thú diễn lại hành động vừa bấm rồi về đứng yên', asyn
   await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 7000 });
 });
 
+test('mua phụ kiện và sticker thì thấy ngay ở chỗ thú, tải lại vẫn còn', async ({ page }) => {
+  await enterAsKid(page);
+  await giveStars(page, 60);
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  await page.getByRole('button', { name: /Mũ quý ông/ }).click();
+  await page.getByRole('button', { name: 'Hào quang' }).click();
+  await page.getByRole('button', { name: /Tim bay/ }).click();
+  await page.getByRole('button', { name: /Cầu vồng/ }).last().click();
+
+  const pet = page.getByRole('button', { name: /Vuốt ve/ });
+  const check = async () => {
+    await expect(pet.locator('text', { hasText: '🎩' })).toBeVisible();
+    await expect(page.getByTestId('pet-aura')).toContainText('💖');
+    await expect(page.getByRole('img', { name: 'Sticker Cầu vồng' })).toBeVisible();
+  };
+  await check();
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await check();
+
+  // Bấm món đang mặc thì cởi ra.
+  await page.getByRole('button', { name: /Mũ quý ông/ }).click();
+  await expect(pet.locator('text', { hasText: '🎩' })).toHaveCount(0);
+});
+
 test('hồ sơ thử nghiệm: mở sẵn mọi thứ và không đụng tới hồ sơ của bé', async ({ page }) => {
   // Hồ sơ thật của bé, có đúng 0 sao.
   await enterAsKid(page);

@@ -75,6 +75,21 @@ describe('useProgress.buy', () => {
     expect(result.current.progress.unlockedStickers).toContain('star');
   });
 
+  // Lỗi cũ: trừ sao nhưng thú không nhận được đồ, chăm sóc lần sau là mất luôn món đã mua.
+  it('mua phụ kiện thì thú nhận được và không mất sau lần chăm sóc kế tiếp', () => {
+    const { result } = renderHook(() => useProgress('kid-acc'));
+    act(() => {
+      result.current.recordExam({ examId: 'e1', title: 'Đề thử', kind: 'practice', score: 10, total: 10 });
+    });
+    act(() => {
+      result.current.buy(4, 'accessory', 'cap');
+    });
+    expect(result.current.progress.pet!.accessories).toContain('cap');
+    act(() => result.current.setPet({ ...result.current.progress.pet!, clean: 100 }));
+    expect(result.current.progress.pet!.accessories).toContain('cap');
+    expect(result.current.progress.petAccessories).toContain('cap');
+  });
+
   it('trả về false khi không đủ sao và không trừ gì', () => {
     const { result } = renderHook(() => useProgress('kid-2'));
     let ok: boolean | undefined;

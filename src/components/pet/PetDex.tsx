@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Lock } from 'lucide-react';
 import { PET_SPECIES, STAGE_NAMES, stageOf } from '../../data/pet';
 import { allPets, unlockState } from '../../utils/petCollection';
+import { outfitOf } from '../../utils/petWearing';
 import { PetAvatar } from './PetAvatar';
 import type { PetArt, UserProgress } from '../../types';
 
@@ -70,6 +71,7 @@ export function PetDex({
                   stage={(mine ? stage : 1) as 0 | 1 | 2 | 3}
                   mood={isActive ? 'happy' : 'ok'}
                   size={72}
+                  wear={mine && outfitOf(mine)}
                 />
                 {!u.open && !mine && (
                   <span className="absolute right-0 top-0 grid h-7 w-7 place-items-center rounded-full bg-slate-500 text-white">

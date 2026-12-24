@@ -247,12 +247,19 @@ function FloppyEars({ art, rig, halo }: { art: PetArt; rig: Rig; halo?: boolean 
   );
 }
 
+/** Tâm hai mắt — kính cũng dựa vào đây để nằm đúng chỗ. */
+export function eyeSpot(art: PetArt, rig: Rig, capped = false) {
+  const high = art.bumps && !capped;
+  return {
+    dx: rig.hx * (high ? 0.5 : 0.46),
+    y: high ? rig.cy - rig.hy * 0.78 : rig.cy + rig.hy * 0.14,
+  };
+}
+
 function Eyes({ art, rig, look, sad, capped }: { art: PetArt; rig: Rig; look: EyeLook; sad: boolean; capped: boolean }) {
   const ink = lineOf(art);
   const er = rig.hx * 0.145;
-  const high = art.bumps && !capped;
-  const dx = rig.hx * (high ? 0.5 : 0.46);
-  const y = high ? rig.cy - rig.hy * 0.78 : rig.cy + rig.hy * 0.14;
+  const { dx, y } = eyeSpot(art, rig, capped);
   return (
     <>
       {SIDES.map((s) => {
