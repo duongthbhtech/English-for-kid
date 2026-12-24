@@ -148,6 +148,8 @@ export interface ExamQuestion {
   emoji?: string;
   /** Văn bản tiếng Anh để đọc to (các dạng nghe). */
   speak?: string;
+  /** Khoá file mp3 trong kho âm thanh. Có file thì phát bản thu thật, không có thì đọc `speak`. */
+  audioKey?: string;
   /** Rỗng với các dạng tự gõ (fillBlank / rewrite / paragraph). */
   choices: ExamChoice[];
   answerId: string;
@@ -175,6 +177,8 @@ export interface ExamSection {
   /** Bài đọc dùng chung cho các câu trong phần này. */
   passage?: string;
   passageTitle?: string;
+  /** Bản thu dùng chung cho cả phần, ví dụ một đoạn hội thoại dài rồi hỏi nhiều câu. */
+  audioKey?: string;
   questions: ExamQuestion[];
 }
 
@@ -241,6 +245,8 @@ export interface ListeningTrack {
   /** Ước lượng thời lượng khi đọc, tính bằng giây. */
   seconds: number;
   topicId?: string;
+  /** Khoá file mp3 cho cả bài. Có file thì hiện trình phát bản thu, không có thì đọc bằng giọng máy. */
+  audioKey?: string;
   lines: ListeningLine[];
   questions: ListeningQuestion[];
 }

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, CheckCircle2, Clock, RotateCcw, Shuffle, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
+import { ClipBlock, QuestionAudio } from '../components/ui/AudioPlayer';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import { ExamHistory } from '../components/ui/ExamHistory';
@@ -409,6 +410,8 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
               </div>
             </div>
 
+            <ClipBlock audioKey={section.audioKey ?? section.id} title="Bản thu thật của phần này" />
+
             {section.wordBank && (
               <div className="mb-2.5 rounded-3xl border-4 border-dashed border-sky-300 bg-sky-50 p-3">
                 <p className="text-xs font-extrabold uppercase tracking-wide text-sky-600 mb-1.5">Khung từ</p>
@@ -469,11 +472,18 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
                           <p className="mt-1 text-lg font-extrabold text-slate-700 leading-snug">{q.stem}</p>
                         )}
                       </div>
-                      {q.speak && (
-                        <SpeakerButton
-                          size="sm"
-                          onClick={() => speak(q.speak!, { rate: 0.75 })}
-                          label="Nghe câu hỏi"
+                      {(q.speak || q.audioKey) && (
+                        <QuestionAudio
+                          audioKey={q.audioKey ?? q.id}
+                          fallback={
+                            q.speak ? (
+                              <SpeakerButton
+                                size="sm"
+                                onClick={() => speak(q.speak!, { rate: 0.75 })}
+                                label="Nghe câu hỏi"
+                              />
+                            ) : null
+                          }
                         />
                       )}
                     </div>

@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, Eye, EyeOff, Languages, Pause, Play, RotateCcw, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AudioPlayer } from '../components/ui/AudioPlayer';
 import { BigButton } from '../components/ui/BigButton';
+import { useAudioClip } from '../hooks/useAudioClip';
 import { LEVEL_META } from '../data/levels';
 import { listeningTracks } from '../data/listening';
 import { grade5Tracks } from '../data/listeningGrade5';
@@ -135,6 +137,10 @@ function Player({
   const [showVi, setShowVi] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
+  // Có mp3 thì ưu tiên bản thu thật; không có thì mọi thứ chạy như cũ.
+  // Không khai báo audioKey thì id bài chính là khoá, nên bố mẹ chỉ cần đặt tên file
+  // trùng id (vd g5-football-match.mp3) là bài đó có bản thu, khỏi sửa code.
+  const { url: clipUrl } = useAudioClip(track.audioKey ?? track.id);
 
   // Dừng chuỗi đọc nếu người dùng bấm Dừng giữa chừng.
   const cancelRef = useRef(false);
@@ -203,8 +209,21 @@ function Player({
         subtitle={`${track.title} · ${track.kind === 'podcast' ? 'Podcast' : 'Hội thoại'} · ~${track.seconds}s`}
       />
 
-      {/* ---- trình phát ---- */}
+      {/* ---- bản thu thật của sách, nếu bố mẹ đã nạp mp3 ---- */}
+      {clipUrl && (
+        <div className="mb-3 rounded-3xl bg-gradient-to-br from-teal-200 to-emerald-300 border-b-[6px] border-black/15 p-4">
+          <p className="mb-2 text-sm font-extrabold text-teal-900/80">🔊 Bản thu thật của sách</p>
+          <AudioPlayer url={clipUrl} tone="teal" />
+        </div>
+      )}
+
+      {/* ---- trình phát bằng giọng máy ---- */}
       <div className="rounded-3xl bg-gradient-to-br from-indigo-200 to-violet-300 border-b-[6px] border-black/15 p-4">
+        {clipUrl && (
+          <p className="mb-2 text-sm font-extrabold text-indigo-900/70">
+            Hoặc nghe bằng giọng máy — đọc chậm, tách từng câu
+          </p>
+        )}
         <div className="flex items-center justify-center gap-3">
           <motion.button
             type="button"

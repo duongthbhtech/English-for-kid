@@ -19,6 +19,7 @@ import { BigButton } from '../../components/ui/BigButton';
 import { TopicEditor } from './TopicEditor';
 import { ExamHistory } from '../../components/ui/ExamHistory';
 import { LessonProgressReport } from '../../components/ui/LessonProgressReport';
+import { AudioSection } from './AudioSection';
 import { SyncSection } from './SyncSection';
 import { GAME_META, LEVELS, LEVEL_META, gamesForLevel, levelRank } from '../../data/levels';
 import { emptyTopic, type useContent } from '../../hooks/useContent';
@@ -34,7 +35,7 @@ import type { useAuth } from '../../hooks/useAuth';
 import type { useSync } from '../../hooks/useSync';
 import type { Topic } from '../../types';
 
-type Tab = 'kids' | 'content' | 'sync' | 'settings';
+type Tab = 'kids' | 'content' | 'audio' | 'sync' | 'settings';
 
 interface Props {
   auth: ReturnType<typeof useAuth>;
@@ -74,6 +75,7 @@ export function AdminPanel({ auth, content, sync }: Props) {
           {([
             ['kids', 'Học viên', '🧒'],
             ['content', 'Nội dung', '📚'],
+            ['audio', 'Âm thanh', '🔊'],
             ['sync', 'Đồng bộ', sync.session ? '☁️' : '⚪'],
             ['settings', 'Cài đặt', '⚙️'],
           ] as const).map(([key, label, emoji]) => (
@@ -96,6 +98,7 @@ export function AdminPanel({ auth, content, sync }: Props) {
         {tab === 'content' && (
           <ContentTab content={content} onEdit={setEditing} onToast={say} />
         )}
+        {tab === 'audio' && <AudioSection privateExams={content.privateExams} onToast={say} />}
         {tab === 'sync' && <SyncSection sync={sync} onToast={say} />}
         {tab === 'settings' && <SettingsTab auth={auth} content={content} onToast={say} />}
       </main>
