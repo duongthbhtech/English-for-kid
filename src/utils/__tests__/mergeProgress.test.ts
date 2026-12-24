@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { mergeProgress } from '../mergeProgress';
-import { defaultProgress } from '../../hooks/useProgress';
+import { freshProgress } from '../../hooks/useProgress';
 import type { UserProgress } from '../../types';
 
-const base = (patch: Partial<UserProgress>): UserProgress => ({ ...defaultProgress, ...patch });
+const base = (patch: Partial<UserProgress>): UserProgress => ({ ...freshProgress(), ...patch });
 
 describe('gộp tiến độ hai máy', () => {
   it('không mất game đã chơi xong ở máy kia', () => {
@@ -63,5 +63,44 @@ describe('gộp tiến độ hai máy', () => {
     const ba = mergeProgress(b, a);
     expect(ab.stars).toBe(ba.stars);
     expect(ab.completedGames.level1?.animals.sort()).toEqual(ba.completedGames.level1?.animals.sort());
+  });
+});
+
+describe('gộp thú cưng', () => {
+  const pet = (patch: Partial<NonNullable<UserProgress['pet']>>) => ({
+    ...base({}).pet!,
+    ...patch,
+  });
+
+  it('không mất công chăm sóc của máy kia', () => {
+    const m = mergeProgress(
+      base({ pet: pet({ carePoints: 30 }) }),
+      base({ pet: pet({ carePoints: 95 }) }),
+    );
+    expect(m.pet!.carePoints).toBe(95);
+  });
+
+  it('đồ ăn trong tủ lấy số nhiều hơn, hợp cả hai bên', () => {
+    const m = mergeProgress(
+      base({ pet: pet({ food: { apple: 3, cake: 1 } }) }),
+      base({ pet: pet({ food: { apple: 1, milk: 2 } }) }),
+    );
+    expect(m.pet!.food).toEqual({ apple: 3, cake: 1, milk: 2 });
+  });
+
+  it('giữ ngày sinh sớm nhất để thú không bị trẻ lại', () => {
+    const m = mergeProgress(
+      base({ pet: pet({ bornAt: '2026-06-01T00:00:00.000Z' }) }),
+      base({ pet: pet({ bornAt: '2026-01-01T00:00:00.000Z' }) }),
+    );
+    expect(m.pet!.bornAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+
+  it('hợp phụ kiện đã mua', () => {
+    const m = mergeProgress(
+      base({ pet: pet({ accessories: ['cap'] }) }),
+      base({ pet: pet({ accessories: ['bone', 'cap'] }) }),
+    );
+    expect(m.pet!.accessories.sort()).toEqual(['bone', 'cap']);
   });
 });

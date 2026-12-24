@@ -1,5 +1,5 @@
 import { LEVELS } from '../data/levels';
-import type { GameId, SkillLevel, UserProgress } from '../types';
+import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
 
 /**
  * Gộp tiến độ của cùng một bé từ hai máy.
@@ -11,6 +11,8 @@ import type { GameId, SkillLevel, UserProgress } from '../types';
  *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
  *   - level đang chọn, tên thú cưng, avatar: lấy của bản ghi mới hơn
+ *   - thú cưng: điểm chăm sóc lấy mức cao hơn, đồ ăn trong tủ lấy số nhiều hơn,
+ *     còn chỉ số hiện tại thì theo bản ghi mới hơn (chúng hao theo thời gian)
  */
 export function mergeProgress(
   a: UserProgress,
@@ -53,8 +55,11 @@ export function mergeProgress(
 
   const highestRank = Math.max(LEVELS.indexOf(a.highestUnlocked), LEVELS.indexOf(b.highestUnlocked));
 
+  const pet = mergePet(newer.pet, older.pet);
+
   return {
     ...newer,
+    pet,
     // Sao là tổng công sức, không phải trạng thái — lấy mức cao hơn để không ai mất sao.
     stars: Math.max(a.stars, b.stars),
     streakDays: Math.max(a.streakDays, b.streakDays),
@@ -66,5 +71,22 @@ export function mergeProgress(
     petName: newer.petName || older.petName,
     avatar: newer.avatar || older.avatar,
     examHistory,
+  };
+}
+
+function mergePet(newer?: PetState, older?: PetState): PetState | undefined {
+  if (!newer) return older;
+  if (!older) return newer;
+  const food: Record<string, number> = { ...older.food };
+  for (const [id, qty] of Object.entries(newer.food)) {
+    food[id] = Math.max(qty, older.food[id] ?? 0);
+  }
+  return {
+    ...newer,
+    // Công chăm sóc không được mất khi chơi ở hai máy.
+    carePoints: Math.max(newer.carePoints, older.carePoints),
+    bornAt: newer.bornAt < older.bornAt ? newer.bornAt : older.bornAt,
+    food,
+    accessories: [...new Set([...newer.accessories, ...older.accessories])],
   };
 }

@@ -116,3 +116,22 @@ test('thi thử vào 6: đồng hồ chạy, ô tự gõ dùng được, nút kh
   await expectTappable(page, /^Đề khác$/);
   await expectTappable(page, /Làm lại/);
 });
+
+test('nhà thú cưng: 5 phòng + 5 chỉ số không tràn trên máy hẹp', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await expect(page.getByText(/Nhà của/)).toBeVisible();
+
+  // Hai hàng 5 ô (phòng và chỉ số) là chỗ dễ tràn nhất ở khổ 360px.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'nhà thú cưng bị tràn ngang').toBeLessThanOrEqual(1);
+
+  for (const room of ['Nhà tắm', 'Sân chơi', 'Bếp']) {
+    await expectTappable(page, new RegExp(room));
+  }
+
+  await page.getByRole('button', { name: /Sân chơi/ }).click();
+  await expectTappable(page, /Chơi cùng/);
+});

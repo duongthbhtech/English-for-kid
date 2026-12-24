@@ -94,10 +94,11 @@ function KidApp({
     justUnlocked,
     clearJustUnlocked,
     setLevel,
-    setPetName,
     completeGame,
     recordExam,
     buy,
+    setPet,
+    buyFood,
   } = useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
@@ -247,7 +248,16 @@ function KidApp({
       )}
 
       {view.name === 'pet' && (
-        <PetRoom progress={progress} onBack={goMap} onBuy={buy} onRename={setPetName} />
+        <PetRoom
+          progress={progress}
+          topics={topics}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onBuy={buy}
+          onBuyFood={buyFood}
+          onSetPet={setPet}
+        />
       )}
 
       {justUnlocked && (

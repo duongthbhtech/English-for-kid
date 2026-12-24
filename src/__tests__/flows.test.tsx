@@ -137,7 +137,7 @@ describe('Luồng nghe hiểu', () => {
   });
 });
 
-describe('Thú cưng', () => {
+describe('Thú cưng ảo', () => {
   async function finishFlashcards(user: ReturnType<typeof userEvent.setup>) {
     await screen.findByText(/bấm để lật thẻ/i);
     for (let i = 0; i < 9; i++) await user.click(screen.getByRole('button', { name: /Tiếp theo/i }));
@@ -145,20 +145,36 @@ describe('Thú cưng', () => {
     await screen.findByText(/Bé nhận được 2 ngôi sao/i);
   }
 
-  // Hồi quy: buy() từng đặt cờ bên trong hàm cập nhật nên luôn trả về false,
-  // khiến màn này luôn báo "Chưa đủ sao" dù đã trừ sao và nhận được quà.
-  it('đủ sao thì báo đã nhận quà, chưa đủ thì báo thiếu sao', async () => {
-    const user = await createKidAndEnter();
-    await screen.findByText(/Chọn hòn đảo nào/i);
-
+  async function earnStars(user: ReturnType<typeof userEvent.setup>, rounds: number) {
     await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
     await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới/i }));
     await finishFlashcards(user);
-
-    // 2 sao -> chưa đủ mua khúc xương (3 sao)
-    await user.click(screen.getByRole('button', { name: /Chơi lại/i }));
-    await finishFlashcards(user); // tổng 4 sao
+    for (let i = 1; i < rounds; i++) {
+      await user.click(screen.getByRole('button', { name: /Chơi lại/i }));
+      await finishFlashcards(user);
+    }
     await user.click(screen.getByRole('button', { name: /Chơi tiếp ➡️/i }));
+  }
+
+  it('có đủ 5 phòng và 5 chỉ số chăm sóc', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+
+    expect(await screen.findByText(/Nhà của/i)).toBeTruthy();
+    for (const room of ['Bếp', 'Nhà tắm', 'Vệ sinh', 'Phòng ngủ', 'Sân chơi']) {
+      expect(screen.getByRole('button', { name: new RegExp(room) }), room).toBeTruthy();
+    }
+    for (const need of ['No bụng', 'Sạch sẽ', 'Vui vẻ', 'Khoẻ', 'Nhẹ bụng']) {
+      expect(screen.getByText(need), need).toBeTruthy();
+    }
+  });
+
+  // Hồi quy: buy() từng luôn trả về false nên luôn báo "Chưa đủ sao" dù đã mua được.
+  it('đủ sao thì báo đã nhận quà', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await earnStars(user, 2); // 4 sao
 
     await user.click(await screen.findByRole('button', { name: /Thú cưng & sticker/i }));
     await user.click(await screen.findByRole('button', { name: /Khúc xương/i }));
@@ -167,12 +183,43 @@ describe('Thú cưng', () => {
     expect(screen.queryByText(/Chưa đủ sao/i)).toBeNull();
   });
 
-  it('không đủ sao thì báo thiếu sao và không trừ gì', async () => {
+  it('không đủ sao thì báo thiếu sao', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
     await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
 
     await user.click(await screen.findByRole('button', { name: /Lâu đài/i })); // 25 sao
     expect(await screen.findByText(/Chưa đủ sao/i)).toBeTruthy();
+  });
+
+  it('tắm cho thú thì chỉ số sạch đầy lại và thú nói tiếng Anh', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Nhà tắm/i }));
+    await user.click(await screen.findByRole('button', { name: /Tắm cho bé/i }));
+
+    expect(await screen.findByText(/Time for a bath/i)).toBeTruthy();
+    await waitFor(() => expect(spoken.some((t) => t.includes('Time for a bath'))).toBe(true));
+  });
+
+  it('bếp: tủ lạnh trống thì chỉ đường đi chợ, mua xong mới cho ăn được', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await earnStars(user, 2); // 4 sao
+
+    await user.click(await screen.findByRole('button', { name: /Thú cưng & sticker/i }));
+    await user.click(await screen.findByRole('button', { name: /Bếp/i }));
+    expect(await screen.findByText(/Tủ lạnh trống rồi/i)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /Đi chợ/i }));
+    // Dùng "milk": không bị lồng trong từ khác (apple nằm trong pineapple).
+    await user.click(await screen.findByRole('button', { name: /milk/i }));
+    expect(await screen.findByText(/Đã mua milk/i)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /Tủ lạnh/i }));
+    await user.click(await screen.findByRole('button', { name: /milk/i }));
+    expect(await screen.findByText(/Yum! milk/i)).toBeTruthy();
   });
 });

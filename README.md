@@ -143,11 +143,11 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 74 test
+### Test — 3 tầng, 110 test
 
 ```bash
-npm test        # 62 test logic + tương tác (vitest, ~3s)
-npm run test:e2e   # 12 test layout trên Chromium thật (~20s)
+npm test        # 96 test logic + tương tác (vitest)
+npm run test:e2e   # 14 test layout trên Chromium thật (~20s)
 npm run test:all   # cả hai
 ```
 
@@ -183,11 +183,11 @@ src/
 │   └── admin/     AdminPanel, TopicEditor
 ├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
 │                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
-│                  rewards.ts, levels.ts
+│                  pet.ts (loài, phòng, hành động), rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSync, useSpeech, useSoundFx, useProgress
 ├── lib/           supabase.ts (client, cấu hình lúc chạy)
-├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, mergeProgress.ts,
-│                  hash.ts, backup.ts, celebrate.ts
+├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, petLogic.ts,
+│                  mergeProgress.ts, hash.ts, backup.ts, celebrate.ts
 └── test/          setup.ts (giả lập Web Speech / Web Audio / confetti)
 e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 └── types/
@@ -200,6 +200,35 @@ e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
+| 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
+
+## 🏡 Nhà thú cưng
+
+Không chỉ là chỗ đổi sticker nữa — giờ là một game nuôi thú ảo nhỏ, **5 phòng**:
+
+| Phòng | Làm gì |
+|---|---|
+| 🍽️ Bếp | Đi chợ mua đồ ăn bằng sao, rồi cho ăn từ tủ lạnh |
+| 🛁 Nhà tắm | Tắm cho thú |
+| 🚽 Vệ sinh | Cho thú đi vệ sinh |
+| 🛏️ Phòng ngủ | Cho thú ngủ hồi sức |
+| 🎪 Sân chơi | Chơi cùng thú |
+
+**5 chỉ số** hao dần theo thời gian thực: No bụng · Sạch sẽ · Vui vẻ · Khoẻ · Nhẹ bụng.
+Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
+
+**Thú lớn lên** qua 4 giai đoạn (Trứng 🥚 → Sơ sinh → Nhỡ → Trưởng thành) theo *điểm chăm sóc*
+tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
+tiến hoá riêng.
+
+**Gắn với việc học:** cửa hàng đồ ăn lấy thẳng **từ vựng chủ đề Food** trong app — mua `milk`,
+cho ăn thì thú nói *"Yum! milk. I drink milk."* kèm nghĩa tiếng Việt. Từ càng nâng cao thì càng
+đắt và càng no. Mọi hành động đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*)
+và có nút 🔊 nghe lại.
+
+> Thiết kế có chủ ý: **thú không bao giờ chết**, chỉ số không xuống dưới 0, và hao hụt bị chặn ở
+> 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,
+> không phạt nặng.
 
 ## 📝 Làm đề
 
@@ -352,6 +381,35 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 | 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
+| 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
+
+## 🏡 Nhà thú cưng
+
+Không chỉ là chỗ đổi sticker nữa — giờ là một game nuôi thú ảo nhỏ, **5 phòng**:
+
+| Phòng | Làm gì |
+|---|---|
+| 🍽️ Bếp | Đi chợ mua đồ ăn bằng sao, rồi cho ăn từ tủ lạnh |
+| 🛁 Nhà tắm | Tắm cho thú |
+| 🚽 Vệ sinh | Cho thú đi vệ sinh |
+| 🛏️ Phòng ngủ | Cho thú ngủ hồi sức |
+| 🎪 Sân chơi | Chơi cùng thú |
+
+**5 chỉ số** hao dần theo thời gian thực: No bụng · Sạch sẽ · Vui vẻ · Khoẻ · Nhẹ bụng.
+Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
+
+**Thú lớn lên** qua 4 giai đoạn (Trứng 🥚 → Sơ sinh → Nhỡ → Trưởng thành) theo *điểm chăm sóc*
+tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
+tiến hoá riêng.
+
+**Gắn với việc học:** cửa hàng đồ ăn lấy thẳng **từ vựng chủ đề Food** trong app — mua `milk`,
+cho ăn thì thú nói *"Yum! milk. I drink milk."* kèm nghĩa tiếng Việt. Từ càng nâng cao thì càng
+đắt và càng no. Mọi hành động đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*)
+và có nút 🔊 nghe lại.
+
+> Thiết kế có chủ ý: **thú không bao giờ chết**, chỉ số không xuống dưới 0, và hao hụt bị chặn ở
+> 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,
+> không phạt nặng.
 
 ## 📝 Làm đề
 

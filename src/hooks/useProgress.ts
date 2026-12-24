@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
-import type { GameId, SkillLevel, UserProgress } from '../types';
+import { newPet } from '../data/pet';
+import { applyDecay } from '../utils/petLogic';
+import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -48,17 +50,33 @@ function migrate(raw: Partial<UserProgress> & { completedGames?: unknown }): Use
   if (!merged.highestUnlocked || levelRank(merged.highestUnlocked) < levelRank(merged.level)) {
     merged.highestUnlocked = merged.level;
   }
+  // Bản cũ chỉ có petName + petAccessories; dựng thú cưng đầy đủ từ đó,
+  // giữ nguyên tên và phụ kiện bé đã mua.
+  if (!merged.pet) {
+    merged.pet = {
+      ...newPet('dog', merged.petName || 'Bông'),
+      accessories: merged.petAccessories ?? [],
+    };
+  }
+  // Tính hao hụt cho khoảng thời gian app đóng.
+  merged.pet = applyDecay(merged.pet);
   return merged;
 }
 
 export function loadProgressFor(accountId: string): UserProgress {
+  // Luôn đi qua migrate, kể cả khi chưa có dữ liệu: nhờ vậy mọi hồ sơ chắc chắn
+  // có thú cưng, không màn hình nào phải tự đoán trường này.
   try {
     const raw = localStorage.getItem(storageKey(accountId));
-    if (!raw) return defaultProgress;
-    return migrate(JSON.parse(raw) as Partial<UserProgress>);
+    return migrate(raw ? (JSON.parse(raw) as Partial<UserProgress>) : {});
   } catch {
-    return defaultProgress;
+    return migrate({});
   }
+}
+
+/** Hồ sơ trống nhưng đã đủ trường — dùng cho reset và cho test. */
+export function freshProgress(): UserProgress {
+  return migrate({});
 }
 
 export function gamesDoneAt(progress: UserProgress, level: SkillLevel, topicId: string): GameId[] {
@@ -180,7 +198,27 @@ export function useProgress(accountId: string) {
     [progress],
   );
 
-  const resetAll = useCallback(() => setProgress(defaultProgress), []);
+  /** Ghi đè trạng thái thú cưng (sau khi chăm sóc / cho ăn / mua đồ). */
+  const setPet = useCallback((pet: PetState) => {
+    setProgress((p) => ({ ...p, pet, petName: pet.name, petAccessories: pet.accessories }));
+  }, []);
+
+  /** Mua một phần ăn: trừ sao rồi bỏ vào tủ lạnh. */
+  const buyFood = useCallback(
+    (vocabId: string, cost: number): boolean => {
+      if (!progress.pet || progress.stars < cost) return false;
+      const pet = progress.pet;
+      setProgress((p) => ({
+        ...p,
+        stars: p.stars - cost,
+        pet: { ...pet, food: { ...pet.food, [vocabId]: (pet.food[vocabId] ?? 0) + 1 } },
+      }));
+      return true;
+    },
+    [progress],
+  );
+
+  const resetAll = useCallback(() => setProgress(freshProgress()), []);
 
   return {
     progress,
@@ -195,6 +233,8 @@ export function useProgress(accountId: string) {
     completeGame,
     recordExam,
     buy,
+    setPet,
+    buyFood,
     resetAll,
   };
 }

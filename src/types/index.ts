@@ -66,6 +66,8 @@ export interface UserProgress {
   unlockedStickers: string[];
   petName: string;
   petAccessories: string[];
+  /** Thú cưng ảo. Thiếu trường này thì được dựng từ petName/petAccessories cũ. */
+  pet?: PetState;
   /** Kết quả các lần làm đề và nghe hiểu, mới nhất ở đầu. */
   examHistory?: ExamResult[];
 }
@@ -227,4 +229,36 @@ export interface ListeningTrack {
   topicId?: string;
   lines: ListeningLine[];
   questions: ListeningQuestion[];
+}
+
+// ---------------- Thú cưng ảo ----------------
+
+export type PetNeed = 'hunger' | 'clean' | 'happy' | 'energy' | 'bladder';
+
+export interface PetState {
+  /** id loài trong PET_SPECIES. */
+  species: string;
+  name: string;
+  bornAt: string;
+  /** Điểm chăm sóc tích luỹ — quyết định thú lớn tới giai đoạn nào. */
+  carePoints: number;
+  hunger: number;
+  clean: number;
+  happy: number;
+  energy: number;
+  bladder: number;
+  /** Mốc thời gian lần cuối tính hao hụt. */
+  lastTick: string;
+  /** vocabId -> số phần đang có trong tủ lạnh. */
+  food: Record<string, number>;
+  accessories: string[];
+}
+
+export interface PetSpecies {
+  id: string;
+  nameVi: string;
+  /** Emoji theo 4 giai đoạn: trứng -> sơ sinh -> nhỡ -> trưởng thành. */
+  stages: [string, string, string, string];
+  /** Câu thú cưng "nói" bằng tiếng Anh khi vui. */
+  sound: string;
 }
