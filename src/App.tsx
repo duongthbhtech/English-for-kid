@@ -244,6 +244,7 @@ function KidApp({
               sfx('click');
               setView({ name: 'listen' });
             }}
+            englishVoiceMissing={speech.englishVoiceMissing === true}
           />
         ))}
 

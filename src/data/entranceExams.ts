@@ -148,7 +148,7 @@ export const entranceExams: Exam[] = [
         questions: [
           {
             id: 'ntt1-14', kind: 'sameMeaning', prompt: 'Câu 14 — Bảng ở hồ bơi',
-            stem: '🪧  NO DIVING — SHALLOW WATER',
+            stem: '🪧 NO DIVING — SHALLOW WATER',
             choices: [
               { id: 'a', label: 'You may not jump head first into the water here.' },
               { id: 'b', label: 'Swimming is not allowed at any time.' },
@@ -159,7 +159,7 @@ export const entranceExams: Exam[] = [
           },
           {
             id: 'ntt1-15', kind: 'sameMeaning', prompt: 'Câu 15 — Bảng ở thư viện',
-            stem: '🪧  BOOKS MUST BE RETURNED WITHIN 14 DAYS',
+            stem: '🪧 BOOKS MUST BE RETURNED WITHIN 14 DAYS',
             choices: [
               { id: 'a', label: 'You can keep a book for as long as you like.' },
               { id: 'b', label: 'You have to bring the books back after two weeks at the latest.' },
@@ -826,7 +826,7 @@ export const entranceExams: Exam[] = [
           },
           {
             id: 'ltv-13', kind: 'grammarPick', prompt: 'Câu 13',
-            stem: 'The plane will ______ at six o clock in the morning.',
+            stem: 'The plane will ______ at six o’clock in the morning.',
             choices: [{ id: 'a', label: 'take off' }, { id: 'b', label: 'take out' }, { id: 'c', label: 'take after' }, { id: 'd', label: 'take up' }],
             answerId: 'a',
             explanation: '“take off” nghĩa là cất cánh. “take after” là giống ai đó trong nhà.',

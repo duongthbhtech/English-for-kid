@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { useSpeech } from '../useSpeech';
-import { interrupted, spoken } from '../../test/setup';
+import { interrupted, spoken, uttered } from '../../test/setup';
 
 describe('speakThen', () => {
   // Hồi quy: trước đây game nói câu khen rồi chờ cứng 1700ms mới sang vòng mới.
@@ -41,5 +41,55 @@ describe('speakThen', () => {
     });
     await waitFor(() => expect(done).toBe(true), { timeout: 10000 });
     expect(spoken).toEqual([]); // tắt tiếng thì không đọc gì
+  });
+});
+
+describe('phát âm trên thiết bị thật', () => {
+  /**
+   * iOS/Safari chỉ mở đường âm thanh nếu lượt speak() ĐẦU TIÊN của tab nằm
+   * trong một thao tác chạm thật. App có nhiều chỗ nói từ trong setTimeout
+   * (nhân vật chào ở game giao tiếp), nên nếu không mở khoá sẵn thì trên iPad
+   * những câu đó im hoàn toàn — mà máy không báo lỗi gì.
+   */
+  it('mở khoá âm thanh bằng một câu câm ngay lần chạm đầu tiên', async () => {
+    renderHook(() => useSpeech(false));
+    expect(uttered).toHaveLength(0);
+
+    act(() => {
+      window.dispatchEvent(new Event('pointerdown'));
+    });
+
+    expect(uttered).toHaveLength(1);
+    expect(uttered[0].volume, 'câu mở khoá phải câm, bé không được nghe thấy').toBe(0);
+    expect(spoken, 'câu mở khoá không được tính là có đọc').toEqual([]);
+  });
+
+  /**
+   * Safari tự ngắt giọng ở khoảng giây thứ 15. Bài nghe dài hơn thế nhiều, nên
+   * không có nhịp resume() thì bé nghe được nửa bài rồi im bặt.
+   */
+  it('gọi resume() đều đặn trong lúc đang đọc câu dài', async () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useSpeech(false));
+      const resume = window.speechSynthesis.resume as unknown as ReturnType<typeof vi.fn>;
+      resume.mockClear();
+
+      act(() => {
+        // Giọng giả chạy 60ms/ký tự, nên câu này "đọc" mất hơn 12 giây —
+        // đúng khoảng mà Safari hay tự ngắt, và dài hơn một bài nghe thật.
+        result.current.speak(
+          'Good morning everyone and welcome back to our little podcast about animals, where today we are going to talk about the blue whale, the largest animal that has ever lived on this planet of ours.',
+        );
+      });
+      expect(resume).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(7100);
+      });
+      expect(resume, 'thiếu nhịp giữ giọng, Safari sẽ cắt ngang').toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

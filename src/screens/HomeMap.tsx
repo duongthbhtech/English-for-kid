@@ -11,9 +11,18 @@ interface Props {
   onOpenTopic: (topicId: string) => void;
   onOpenExam: () => void;
   onOpenListening: () => void;
+  /** Máy không có giọng tiếng Anh nào — xem ghi chú trong useSpeech. */
+  englishVoiceMissing?: boolean;
 }
 
-export function HomeMap({ progress, topics, onOpenTopic, onOpenExam, onOpenListening }: Props) {
+export function HomeMap({
+  progress,
+  topics,
+  onOpenTopic,
+  onOpenExam,
+  onOpenListening,
+  englishVoiceMissing,
+}: Props) {
   const levelGames = gamesForLevel(progress.level);
   const totalGames = levelGames.length;
 
@@ -26,6 +35,18 @@ export function HomeMap({ progress, topics, onOpenTopic, onOpenExam, onOpenListe
         </p>
         <p className="text-sm font-bold text-slate-400">{LEVEL_META[progress.level].blurb}</p>
       </div>
+
+      {englishVoiceMissing && (
+        <div className="mb-4 rounded-3xl bg-amber-50 border-4 border-amber-300 p-4 text-left">
+          <p className="text-base font-extrabold text-amber-800">⚠️ Máy chưa có giọng đọc tiếng Anh</p>
+          <p className="mt-1 text-sm font-bold text-amber-700 leading-snug">
+            Nút 🔊 vẫn bấm được, nhưng máy sẽ đọc tiếng Anh bằng giọng tiếng Việt — bé dễ học sai phát
+            âm. Người lớn cài thêm giọng tiếng Anh giúp bé nhé:{' '}
+            <span className="whitespace-nowrap">iPhone/iPad: Cài đặt → Trợ năng → Nội dung đã nói → Giọng nói → English.</span>{' '}
+            Android: Cài đặt → Ngôn ngữ → Đầu ra chuyển văn bản thành lời nói.
+          </p>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 mb-5">
         <motion.button

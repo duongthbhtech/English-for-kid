@@ -7,7 +7,16 @@ import { cleanup } from '@testing-library/react';
  * cho phép kiểm tra "app đã đọc đúng câu đó chưa".
  */
 
+/** Những câu bé THỰC SỰ nghe thấy. */
 export const spoken: string[] = [];
+/**
+ * Mọi utterance gửi xuống trình duyệt, kể cả câu câm.
+ *
+ * App phát một câu rỗng volume 0 ở lần chạm đầu tiên để mở khoá âm thanh trên
+ * iOS. Câu đó không ra tiếng nên không nằm trong `spoken`, nếu không mọi test
+ * kiểu "không được tự đọc" sẽ hỏng oan.
+ */
+export const uttered: Array<{ text: string; volume: number }> = [];
 /** Những câu bị cancel() cắt ngang khi chưa đọc xong. */
 export const interrupted: string[] = [];
 
@@ -16,6 +25,7 @@ class FakeUtterance {
   lang = '';
   rate = 1;
   pitch = 1;
+  volume = 1;
   voice: unknown = null;
   onstart: (() => void) | null = null;
   onend: (() => void) | null = null;
@@ -30,7 +40,9 @@ let finished = true;
 
 const synth = {
   speak(u: FakeUtterance) {
-    spoken.push(u.text);
+    uttered.push({ text: u.text, volume: u.volume });
+    const audible = u.volume > 0 && u.text.trim() !== '';
+    if (audible) spoken.push(u.text);
     current = u;
     finished = false;
     u.onstart?.();
@@ -52,6 +64,13 @@ const synth = {
     finished = true;
   },
   getVoices: () => [],
+  get speaking() {
+    return current !== null && !finished;
+  },
+  paused: false,
+  pause: vi.fn(),
+  // App gọi resume() theo nhịp để chống lỗi Safari tự ngắt giọng ở giây thứ 15.
+  resume: vi.fn(),
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 };
@@ -90,6 +109,7 @@ window.HTMLElement.prototype.scrollIntoView = vi.fn();
 afterEach(() => {
   cleanup();
   spoken.length = 0;
+  uttered.length = 0;
   interrupted.length = 0;
   localStorage.clear();
 });

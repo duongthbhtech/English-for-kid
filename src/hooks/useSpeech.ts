@@ -34,6 +34,18 @@ export function useSpeech(muted = false) {
   const [speechSupported] = useState(() => typeof window !== 'undefined' && 'speechSynthesis' in window);
   const [recognitionSupported] = useState(() => getRecognitionCtor() !== null);
 
+  /**
+   * Máy KHÔNG có giọng tiếng Anh nào.
+   *
+   * Lúc đó trình duyệt vẫn đọc, nhưng đọc bằng giọng mặc định của máy — máy cài
+   * tiếng Việt sẽ đọc "butterfly" theo âm tiếng Việt. Dạy phát âm sai còn tệ hơn
+   * là không đọc, nên phải báo cho người lớn biết mà cài thêm giọng.
+   *
+   * `null` = chưa biết (iOS trả danh sách rỗng ở lần gọi đầu, phải chờ sự kiện
+   * `voiceschanged`), nên đừng cảnh báo vội.
+   */
+  const [englishVoiceMissing, setEnglishVoiceMissing] = useState<boolean | null>(null);
+
   useEffect(() => {
     if (!speechSupported) return;
     const pickVoice = () => {
@@ -43,10 +55,38 @@ export function useSpeech(muted = false) {
         voices.find((v) => /en-US/i.test(v.lang)) ??
         voices.find((v) => /^en/i.test(v.lang)) ??
         null;
+      if (voices.length) setEnglishVoiceMissing(voiceRef.current === null);
     };
     pickVoice();
     window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', pickVoice);
+  }, [speechSupported]);
+
+  /**
+   * Mở khoá âm thanh ở lần chạm đầu tiên.
+   *
+   * iOS/Safari chỉ cho phát giọng nói nếu lượt `speak()` ĐẦU TIÊN của tab xuất
+   * phát từ một thao tác chạm thật. Nhiều chỗ trong app lại nói từ trong
+   * `setTimeout` (ví dụ nhân vật chào ở game giao tiếp) — trên iPad những câu đó
+   * im thin thít. Phát một câu rỗng, âm lượng 0 ngay trong lần chạm đầu để mở
+   * khoá, rồi gỡ listener đi.
+   */
+  useEffect(() => {
+    if (!speechSupported) return;
+    const unlock = () => {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    window.addEventListener('touchstart', unlock, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+    };
   }, [speechSupported]);
 
   /** Read English text out loud, slowed down for young learners. */
@@ -62,15 +102,30 @@ export function useSpeech(muted = false) {
       u.rate = opts.rate ?? 0.85;
       u.pitch = opts.pitch ?? 1.15;
       if (voiceRef.current) u.voice = voiceRef.current;
+      /**
+       * Giữ nhịp cho câu dài.
+       *
+       * Safari (và Chrome đời cũ) tự ngắt giọng sau khoảng 15 giây, nên các bài
+       * nghe dài hay bị đứt giữa chừng. Gọi `resume()` đều đặn sẽ kéo nó chạy
+       * tiếp; khi hàng đợi không ở trạng thái tạm dừng thì `resume()` không làm
+       * gì cả, nên chỗ nào đang chạy ngon vẫn không bị ảnh hưởng.
+       */
+      const keepAlive = window.setInterval(() => {
+        if (!window.speechSynthesis.speaking) {
+          window.clearInterval(keepAlive);
+          return;
+        }
+        window.speechSynthesis.resume();
+      }, 7000);
+      const done = () => {
+        window.clearInterval(keepAlive);
+        setSpeaking(false);
+        opts.onEnd?.();
+      };
+
       u.onstart = () => setSpeaking(true);
-      u.onend = () => {
-        setSpeaking(false);
-        opts.onEnd?.();
-      };
-      u.onerror = () => {
-        setSpeaking(false);
-        opts.onEnd?.();
-      };
+      u.onend = done;
+      u.onerror = done;
       window.speechSynthesis.speak(u);
     },
     [speechSupported],
@@ -180,7 +235,19 @@ export function useSpeech(muted = false) {
       speaking,
       speechSupported,
       recognitionSupported,
+      englishVoiceMissing,
     }),
-    [speak, speakThen, stopSpeaking, listen, stopListening, listening, speaking, speechSupported, recognitionSupported],
+    [
+      speak,
+      speakThen,
+      stopSpeaking,
+      listen,
+      stopListening,
+      listening,
+      speaking,
+      speechSupported,
+      recognitionSupported,
+      englishVoiceMissing,
+    ],
   );
 }

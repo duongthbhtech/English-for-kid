@@ -250,7 +250,7 @@ export const listeningTracks: ListeningTrack[] = [
     lines: [
       { emoji: '🎙️', voice: 'host', text: 'Welcome back to Kids Corner. I am your host, Anna.', textVi: 'Chào mừng trở lại Góc Trẻ Em. Tớ là Anna, người dẫn chương trình.' },
       { emoji: '🎙️', voice: 'host', text: 'Today I will tell you about my school day.', textVi: 'Hôm nay tớ sẽ kể về một ngày ở trường của tớ.' },
-      { emoji: '🎙️', voice: 'host', text: 'I arrive at school at seven o clock.', textVi: 'Tớ đến trường lúc bảy giờ.' },
+      { emoji: '🎙️', voice: 'host', text: 'I arrive at school at seven o’clock.', textVi: 'Tớ đến trường lúc bảy giờ.' },
       { emoji: '🎙️', voice: 'host', text: 'My first lesson is about animals. I love it.', textVi: 'Tiết đầu tiên là về động vật. Tớ rất thích.' },
       { emoji: '🎙️', voice: 'host', text: 'After lunch we play football on the playground.', textVi: 'Sau bữa trưa chúng tớ chơi bóng đá ở sân.' },
       { emoji: '🎙️', voice: 'host', text: 'Before I go home, I visit the library.', textVi: 'Trước khi về nhà, tớ ghé thư viện.' },
@@ -261,12 +261,12 @@ export const listeningTracks: ListeningTrack[] = [
         id: 'l2-pod-q1',
         prompt: 'Anna đến trường lúc mấy giờ?',
         choices: [
-          { id: 'a', label: 'Six o clock', emoji: '6️⃣' },
-          { id: 'b', label: 'Seven o clock', emoji: '7️⃣' },
-          { id: 'c', label: 'Eight o clock', emoji: '8️⃣' },
+          { id: 'a', label: 'Six o’clock', emoji: '6️⃣' },
+          { id: 'b', label: 'Seven o’clock', emoji: '7️⃣' },
+          { id: 'c', label: 'Eight o’clock', emoji: '8️⃣' },
         ],
         answerId: 'b',
-        explanation: '“I arrive at school at seven o clock.” — Tớ đến trường lúc bảy giờ.',
+        explanation: '“I arrive at school at seven o’clock.” — Tớ đến trường lúc bảy giờ.',
       },
       {
         id: 'l2-pod-q2',

@@ -17,6 +17,31 @@ describe('chấm câu tự gõ', () => {
     expect(gradeQuestion(q, 'are')).toBe('wrong');
   });
 
+  /**
+   * Bé viết tắt là chuyện bình thường, và bài mẫu thì viết đầy đủ. Trước đây
+   * `normalize` đổi dấu lược thành dấu cách nên "shouldn't" thành "shouldn t",
+   * không đời nào khớp "should not" — bé viết đúng y hệt nghĩa vẫn bị chấm sai.
+   */
+  it('coi viết tắt và viết đầy đủ là một', () => {
+    const q = fill(['Children should not stay up late before a test']);
+    expect(gradeQuestion(q, "Children shouldn't stay up late before a test")).toBe('correct');
+    expect(gradeQuestion(q, 'Children shouldn’t stay up late before a test')).toBe('correct');
+
+    const neg = fill(['He did not go to school for long']);
+    expect(gradeQuestion(neg, "He didn't go to school for long")).toBe('correct');
+
+    const cannot = fill(['that I cannot eat it']);
+    expect(gradeQuestion(cannot, "that I can't eat it")).toBe('correct');
+    expect(gradeQuestion(cannot, 'that I can not eat it')).toBe('correct');
+
+    // Chiều ngược lại: bài mẫu viết tắt, bé viết đầy đủ.
+    const short = fill(["I won't be late"]);
+    expect(gradeQuestion(short, 'I will not be late')).toBe('correct');
+
+    // Vẫn phải bắt được câu sai thật, đừng nới tay quá.
+    expect(gradeQuestion(neg, 'He goes to school for long')).toBe('wrong');
+  });
+
   it('chấp nhận nhiều đáp án đúng', () => {
     const q = fill(['went', 'drove', 'travelled']);
     expect(gradeQuestion(q, 'drove')).toBe('correct');

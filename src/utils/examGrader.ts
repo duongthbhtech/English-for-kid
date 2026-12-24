@@ -3,9 +3,33 @@ import type { ExamQuestion } from '../types';
 
 export type Verdict = 'correct' | 'wrong' | 'ungraded' | 'blank';
 
+/**
+ * Gỡ viết tắt về dạng đầy đủ trước khi so khớp.
+ *
+ * `normalize` biến dấu lược thành dấu cách, nên "shouldn't" ra "shouldn t" và
+ * không bao giờ khớp với đáp án mẫu "should not" — bé viết đúng vẫn bị chấm sai.
+ * Chỉ gỡ những dạng KHÔNG mơ hồ: đuôi n't và các rút gọn của "am/will/would/have".
+ * Cố tình không đụng tới đuôi 's và 'd vì chúng mơ hồ: 's vừa là "is", vừa là
+ * "has", vừa là sở hữu ("Edison's patents"); 'd vừa là "had" vừa là "would".
+ * Đoán sai ở đó còn tai hại hơn là không đoán.
+ */
+function expandContractions(text: string): string {
+  return text
+    .replace(/\u2019/g, "'")
+    .replace(/\bcan't\b/gi, 'can not')
+    .replace(/\bcannot\b/gi, 'can not')
+    .replace(/\bwon't\b/gi, 'will not')
+    .replace(/\bshan't\b/gi, 'shall not')
+    .replace(/\b([a-z]+)n't\b/gi, '$1 not')
+    .replace(/\b(i)'m\b/gi, '$1 am')
+    .replace(/\b([a-z]+)'ll\b/gi, '$1 will')
+    .replace(/\b([a-z]+)'ve\b/gi, '$1 have')
+    .replace(/\b([a-z]+)'re\b/gi, '$1 are');
+}
+
 /** Bỏ mạo từ và dấu câu thừa để chấm nới lỏng cho trẻ em. */
 function canon(text: string): string {
-  return normalize(text).replace(/\s+/g, ' ').trim();
+  return normalize(expandContractions(text)).replace(/\s+/g, ' ').trim();
 }
 
 export function countWords(text: string): number {
