@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { topics } from '../topics';
 import { examBank } from '../examBank';
 import { entranceExams } from '../entranceExams';
+import { toeflExams } from '../toeflExams';
 import { listeningTracks } from '../listening';
 
 /**
@@ -39,11 +40,12 @@ function collect(): Array<{ label: string; text: string; skipArticles?: boolean 
       });
     }
   }
-  for (const e of [...examBank, ...entranceExams]) {
+  for (const e of [...examBank, ...entranceExams, ...toeflExams]) {
     for (const s of e.sections) {
       if (s.passage) out.push({ label: `${e.id}/${s.id}/bài đọc`, text: s.passage });
       for (const q of s.questions) {
         const skipArticles = DELIBERATE_ERRORS.has(q.id);
+        if (q.speak) out.push({ label: `${q.id}/lời đọc`, text: q.speak });
         if (q.stem) out.push({ label: `${q.id}/đề`, text: q.stem, skipArticles });
         for (const c of q.choices) out.push({ label: `${q.id}/${c.id}`, text: c.label, skipArticles });
         for (const a of q.acceptedAnswers ?? []) out.push({ label: `${q.id}/đáp án`, text: a });

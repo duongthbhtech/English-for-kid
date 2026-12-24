@@ -196,7 +196,7 @@ export interface Exam {
   note?: string;
 }
 
-export type ExamKind = 'practice' | 'bank' | 'entrance' | 'private' | 'listening';
+export type ExamKind = 'practice' | 'bank' | 'entrance' | 'toefl' | 'private' | 'listening';
 
 export interface ExamResult {
   examId: string;

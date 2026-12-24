@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countWords, gradeQuestion, scoreExam } from '../examGrader';
 import { entranceExams } from '../../data/entranceExams';
+import { toeflExams } from '../../data/toeflExams';
 import type { ExamQuestion } from '../../types';
 
 const fill = (accepted: string[]): ExamQuestion => ({
@@ -158,6 +159,57 @@ describe('bộ đề thi thử vào lớp 6', () => {
           }
         }
       }
+    }
+  });
+});
+
+describe('đề luyện TOEFL Primary', () => {
+  const allQuestions = toeflExams.flatMap((e) => e.sections.flatMap((s) => s.questions));
+
+  it('đúng độ dài đề thật: 36 câu, nửa Đọc nửa Nghe', () => {
+    expect(allQuestions).toHaveLength(36);
+    const reading = toeflExams[0].sections.filter((s) => s.id.startsWith('tp1-r'));
+    const listening = toeflExams[0].sections.filter((s) => s.id.startsWith('tp1-l'));
+    expect(reading.flatMap((s) => s.questions)).toHaveLength(18);
+    expect(listening.flatMap((s) => s.questions)).toHaveLength(18);
+  });
+
+  it('mỗi câu đúng 3 lựa chọn A/B/C như đề thật', () => {
+    for (const q of allQuestions) {
+      expect(q.choices, `${q.id}`).toHaveLength(3);
+      expect(q.choices.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+      expect(q.choices.some((c) => c.id === q.answerId), `${q.id} answerId sai`).toBe(true);
+      expect(new Set(q.choices.map((c) => c.label)).size, `${q.id} trùng lựa chọn`).toBe(3);
+      expect(q.explanation.length, `${q.id} thiếu giải thích`).toBeGreaterThan(10);
+    }
+  });
+
+  /**
+   * Bất biến quan trọng nhất của phần Nghe: lời thoại CHỈ nằm ở `speak`.
+   * Nếu lỡ đặt vào `stem` thì màn hình hiện nguyên văn ra, bé đọc là xong, phần
+   * nghe thành phần đọc — mà không test nào khác phát hiện được.
+   */
+  it('phần Nghe có tiếng nhưng không hiện chữ', () => {
+    const listening = toeflExams[0].sections
+      .filter((s) => s.id.startsWith('tp1-l'))
+      .flatMap((s) => s.questions);
+    for (const q of listening) {
+      expect(q.speak, `${q.id} thiếu lời đọc`).toBeTruthy();
+      expect(q.stem, `${q.id} để lộ lời thoại ra màn hình`).toBeUndefined();
+    }
+    // Và ngược lại: phần Đọc không được đọc hộ đáp án.
+    const reading = toeflExams[0].sections
+      .filter((s) => s.id.startsWith('tp1-r'))
+      .flatMap((s) => s.questions);
+    for (const q of reading) expect(q.speak, `${q.id} không nên có lời đọc`).toBeUndefined();
+  });
+
+  /** Đáp án rải đều, đừng để bé đoán được bằng cách bấm hết một cột. */
+  it('đáp án không dồn vào một vị trí', () => {
+    const count = { a: 0, b: 0, c: 0 } as Record<string, number>;
+    for (const q of allQuestions) count[q.answerId]++;
+    for (const id of ['a', 'b', 'c']) {
+      expect(count[id], `đáp án ${id} chỉ xuất hiện ${count[id]} lần`).toBeGreaterThanOrEqual(8);
     }
   });
 });

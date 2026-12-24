@@ -211,3 +211,33 @@ test('đồng hồ thi đếm theo giờ thật, tải lại trang vẫn đúng 
   const afterReload = toSec((await page.locator('span.tabular-nums').textContent())!);
   expect(afterReload, 'tải lại trang làm đồng hồ về đủ giờ').toBeLessThanOrEqual(second);
 });
+
+test('TOEFL Primary: phần nghe có nút loa, không lộ lời thoại, nộp bài chấm đúng', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Làm đề/ }).click();
+  await page.getByRole('button', { name: /Luyện TOEFL Primary – Đề 1/ }).click();
+
+  // Có đồng hồ 40 phút
+  await expect(page.locator('span.tabular-nums')).toBeVisible();
+
+  // Phần Nghe: mỗi câu có nút loa, và lời thoại KHÔNG được hiện ra chữ.
+  await expect(page.getByRole('button', { name: /Nghe câu hỏi/ }).first()).toBeVisible();
+  await expect(page.getByText('The boy is brushing his teeth.')).toHaveCount(0);
+
+  // Phần Đọc thì ngược lại: bài đọc hiện ra để bé đọc.
+  await expect(page.getByText(/Thank you for the birthday present/)).toBeVisible();
+
+  // Trả lời đúng một câu đọc rồi nộp, xem có chấm và hiện giải thích không.
+  await page.getByRole('button', { name: /^A red bicycle$/ }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /NỘP BÀI/ }).click();
+  await expect(page.getByText(/I love the red bicycle very much/).first()).toBeVisible();
+
+  // Sau khi nộp, lời thoại phần nghe mới hiện trong giải thích cho người lớn soát.
+  await expect(page.getByText(/The boy is brushing his teeth/).first()).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, 'đề TOEFL làm tràn ngang').toBeLessThanOrEqual(1);
+});

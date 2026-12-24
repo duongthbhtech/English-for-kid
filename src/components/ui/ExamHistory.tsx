@@ -5,6 +5,7 @@ const KIND_LABEL: Record<ExamResult['kind'], string> = {
   practice: 'Đề luyện',
   bank: 'Nâng cao',
   entrance: 'Thi thử vào 6',
+  toefl: 'TOEFL Primary',
   private: 'Đề của bố mẹ',
   listening: 'Nghe hiểu',
 };

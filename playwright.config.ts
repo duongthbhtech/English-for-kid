@@ -7,6 +7,10 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Một tiến trình `vite preview` phục vụ cả suite. Chạy song song nhiều worker
+  // thì nó nghẽn và `page.goto` timeout ở 30s — test đỏ vì server, không phải vì
+  // app. Chậm hơn ~1 phút nhưng kết quả đáng tin; đỏ là đỏ thật.
+  workers: 1,
   reporter: [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
