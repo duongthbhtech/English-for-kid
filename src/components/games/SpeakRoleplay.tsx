@@ -13,7 +13,7 @@ import type { DialogueOption } from '../../types';
 type Phase = 'npc' | 'choose' | 'speak' | 'reply';
 
 export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak, listen, stopListening, listening, recognitionSupported } = speech;
+  const { speak, speakThen, listen, stopListening, listening, recognitionSupported } = speech;
   const steps = useMemo(() => topic.roleplay[level] ?? [], [topic, level]);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('npc');
@@ -58,9 +58,9 @@ export function SpeakRoleplay({ topic, level, speech, sfx, onExit, onComplete }:
       popConfetti();
       setFeedback(note);
       setPhase('reply');
-      speak(option.npcReply, { rate: 0.8, onEnd: () => setTimeout(goNext, 900) });
+      speakThen(option.npcReply, goNext, { rate: 0.8, pauseMs: 900 });
     },
-    [sfx, speak, goNext],
+    [sfx, speakThen, goNext],
   );
 
   const handleChoose = useCallback(

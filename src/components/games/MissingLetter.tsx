@@ -9,7 +9,7 @@ import { shuffle, vocabForLevel, type GameProps } from './types';
 
 /** Phonics drill: one letter is punched out of the word, pick it from a few choices. */
 export function MissingLetter({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const pool = useMemo(
     () => vocabForLevel(topic, level).filter((v) => v.word.replace(/\s/g, '').length >= 3),
     [topic, level],
@@ -78,13 +78,16 @@ export function MissingLetter({ topic, level, speech, sfx, onExit, onComplete }:
       setSolved(true);
       sfx('correct');
       popConfetti();
-      speak(`${item.word}! ${item.sentence}`, { rate: 0.82 });
-      setTimeout(() => {
-        if (round + 1 >= ROUNDS) onComplete(3);
-        else setRound((r) => r + 1);
-      }, 1800);
+      speakThen(
+        `${item.word}! ${item.sentence}`,
+        () => {
+          if (round + 1 >= ROUNDS) onComplete(3);
+          else setRound((r) => r + 1);
+        },
+        { rate: 0.82 },
+      );
     },
-    [solved, letters, hiddenIndexes, filledHoles, sfx, speak, item, round, onComplete, ROUNDS],
+    [solved, letters, hiddenIndexes, filledHoles, sfx, speak, speakThen, item, round, onComplete, ROUNDS],
   );
 
   if (!pool.length) {

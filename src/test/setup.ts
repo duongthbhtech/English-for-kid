@@ -8,6 +8,8 @@ import { cleanup } from '@testing-library/react';
  */
 
 export const spoken: string[] = [];
+/** Những câu bị cancel() cắt ngang khi chưa đọc xong. */
+export const interrupted: string[] = [];
 
 class FakeUtterance {
   text: string;
@@ -23,14 +25,32 @@ class FakeUtterance {
   }
 }
 
+let current: FakeUtterance | null = null;
+let finished = true;
+
 const synth = {
   speak(u: FakeUtterance) {
     spoken.push(u.text);
+    current = u;
+    finished = false;
     u.onstart?.();
-    // Đọc xong ngay để chuỗi hội thoại/câu hỏi chạy tiếp trong test.
-    queueMicrotask(() => u.onend?.());
+    // Mô phỏng thời gian đọc. Hệ số 25ms/ký tự là bản thu nhỏ của tốc độ thật
+    // ở rate 0.8 (~70-90ms/ký tự). Giữ đúng tính chất quan trọng nhất:
+    // câu khen dài (~80 ký tự -> 2s) LÂU HƠN mốc chờ cứng 1700ms mà code cũ dùng,
+    // nhờ vậy test tái hiện được đúng lỗi "bị cắt ngang".
+    setTimeout(() => {
+      if (current === u) {
+        finished = true;
+        u.onend?.();
+      }
+    }, Math.max(60, u.text.length * 60));
   },
-  cancel: vi.fn(),
+  cancel() {
+    // Đây chính là chỗ bug cũ xảy ra: câu đang đọc bị cắt giữa chừng.
+    if (current && !finished) interrupted.push(current.text);
+    current = null;
+    finished = true;
+  },
   getVoices: () => [],
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
@@ -70,5 +90,6 @@ window.HTMLElement.prototype.scrollIntoView = vi.fn();
 afterEach(() => {
   cleanup();
   spoken.length = 0;
+  interrupted.length = 0;
   localStorage.clear();
 });

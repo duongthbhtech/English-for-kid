@@ -14,7 +14,7 @@ interface Card {
 }
 
 export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const pairCount = DIFFICULTY[level].memoryPairs;
 
   const cards = useMemo<Card[]>(() => {
@@ -54,10 +54,10 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
           setTimeout(() => {
             sfx('correct');
             popConfetti();
-            speak(`${a.item.word}. ${a.item.sentence}`);
             setMatched((m) => [...m, a.key, b.key]);
             setFlipped([]);
-            setLocked(false);
+            // Giữ khoá tới khi đọc xong câu ví dụ, tránh bé lật tiếp làm cắt lời.
+            speakThen(`${a.item.word}. ${a.item.sentence}`, () => setLocked(false), { pauseMs: 250 });
           }, 450);
         } else {
           setTimeout(() => {
@@ -68,7 +68,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
         }
       }
     },
-    [locked, flipped, matched, cards, sfx, speak],
+    [locked, flipped, matched, cards, sfx, speak, speakThen],
   );
 
   return (

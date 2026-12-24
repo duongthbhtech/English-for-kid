@@ -4,12 +4,12 @@ import { GameFrame } from '../ui/GameFrame';
 import { SpeakerButton } from '../ui/SpeakerButton';
 import { popConfetti } from '../../utils/celebrate';
 import { DIFFICULTY } from '../../data/levels';
-import { shuffle, vocabForLevel, type GameProps } from './types';
+import { article, shuffle, vocabForLevel, type GameProps } from './types';
 
 
 /** Listen to a word (or a sentence with a blank at level 3) and tap the matching picture. */
 export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const diff = DIFFICULTY[level];
   const ROUNDS = diff.rounds;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
@@ -49,19 +49,22 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
         setPicked(id);
         sfx('correct');
         popConfetti();
-        speak(`Yes! ${answer.word}. ${answer.sentence}`, { rate: 0.82 });
-        setTimeout(() => {
-          if (round + 1 >= ROUNDS) onComplete(3);
-          else setRound((r) => r + 1);
-        }, 1700);
+        speakThen(
+          `Yes! ${answer.word}. ${answer.sentence}`,
+          () => {
+            if (round + 1 >= ROUNDS) onComplete(3);
+            else setRound((r) => r + 1);
+          },
+          { rate: 0.82 },
+        );
       } else {
         sfx('wrong');
         setWrongId(id);
-        speak(`That is a ${word}. Try again!`, { rate: 0.85 });
+        speak(`That is ${article(word)} ${word}. Try again!`, { rate: 0.85 });
         setTimeout(() => setWrongId(null), 700);
       }
     },
-    [picked, answer, sfx, speak, round, onComplete, ROUNDS],
+    [picked, answer, sfx, speak, speakThen, round, onComplete, ROUNDS],
   );
 
   return (

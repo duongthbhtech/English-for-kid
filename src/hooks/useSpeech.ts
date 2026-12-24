@@ -76,6 +76,43 @@ export function useSpeech(muted = false) {
     [speechSupported],
   );
 
+  /**
+   * Nói xong HẲN rồi mới chạy `done`, kèm một nhịp nghỉ cho đỡ hụt hơi.
+   *
+   * Trước đây các game nói câu khen rồi chờ cứng 1700ms mới sang vòng mới, nhưng
+   * câu khen ở cấp 3 dài hơn thế nhiều nên vòng mới gọi speak() -> cancel() ->
+   * cắt ngang câu đang nói, nghe rất gấp gáp.
+   *
+   * Có mốc chờ tối đa để game không bao giờ đứng im nếu trình duyệt không bắn
+   * sự kiện onend (Safari thỉnh thoảng bị), và `done` được bảo đảm chạy đúng
+   * một lần.
+   */
+  const speakThen = useCallback(
+    (text: string, done: () => void, opts: { rate?: number; pitch?: number; pauseMs?: number } = {}) => {
+      let fired = false;
+      const finish = () => {
+        if (fired) return;
+        fired = true;
+        done();
+      };
+
+      const pause = opts.pauseMs ?? 700;
+      // Ước lượng rộng tay: ~95ms mỗi ký tự ở tốc độ chậm, tối thiểu 2.5s.
+      const guard = window.setTimeout(finish, Math.max(2500, text.length * 95) + pause + 500);
+
+      speak(text, {
+        ...opts,
+        onEnd: () => {
+          window.setTimeout(() => {
+            window.clearTimeout(guard);
+            finish();
+          }, pause);
+        },
+      });
+    },
+    [speak],
+  );
+
   const stopSpeaking = useCallback(() => {
     if (speechSupported) window.speechSynthesis.cancel();
     setSpeaking(false);
@@ -135,6 +172,7 @@ export function useSpeech(muted = false) {
   return useMemo(
     () => ({
       speak,
+      speakThen,
       stopSpeaking,
       listen,
       stopListening,
@@ -143,6 +181,6 @@ export function useSpeech(muted = false) {
       speechSupported,
       recognitionSupported,
     }),
-    [speak, stopSpeaking, listen, stopListening, listening, speaking, speechSupported, recognitionSupported],
+    [speak, speakThen, stopSpeaking, listen, stopListening, listening, speaking, speechSupported, recognitionSupported],
   );
 }

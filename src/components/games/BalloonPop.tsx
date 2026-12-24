@@ -19,7 +19,7 @@ interface Balloon {
 }
 
 export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const diff = DIFFICULTY[level];
   const ROUNDS = diff.rounds;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
@@ -62,11 +62,10 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
         sfx('pop');
         popConfetti({ x: b.left / 100, y: 0.5 });
         setPopped((p) => [...p, b.id]);
-        speak(`${b.item.word}! ${b.item.sentence}`);
-        setTimeout(() => {
+        speakThen(`${b.item.word}! ${b.item.sentence}`, () => {
           if (round + 1 >= ROUNDS) onComplete(3);
           else setRound((r) => r + 1);
-        }, 1100);
+        });
       } else {
         sfx('wrong');
         setWrongId(b.id);
@@ -74,7 +73,7 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
         setTimeout(() => setWrongId(null), 600);
       }
     },
-    [popped, target, sfx, speak, round, onComplete, ROUNDS],
+    [popped, target, sfx, speak, speakThen, round, onComplete, ROUNDS],
   );
 
   return (

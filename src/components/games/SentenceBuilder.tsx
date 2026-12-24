@@ -14,7 +14,7 @@ interface WordChip {
 }
 
 export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const diff = DIFFICULTY[level];
   const ROUNDS = Math.max(4, Math.round(diff.rounds * 0.7));
   const items = useMemo(() => {
@@ -63,11 +63,12 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
           setSolved(true);
           sfx('win');
           popConfetti();
-          setTimeout(() => speak(current.sentence, { rate: 0.85 }), 400);
           setTimeout(() => {
-            if (round + 1 >= items.length) onComplete(3);
-            else setRound((r) => r + 1);
-          }, 2400);
+            speakThen(current.sentence, () => {
+              if (round + 1 >= items.length) onComplete(3);
+              else setRound((r) => r + 1);
+            }, { rate: 0.85 });
+          }, 400);
         }
       } else {
         sfx('wrong');
@@ -75,7 +76,7 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
         setTimeout(() => setShake(false), 400);
       }
     },
-    [solved, picked, target, sfx, speak, current.sentence, round, items.length, onComplete],
+    [solved, picked, target, sfx, speak, speakThen, current.sentence, round, items.length, onComplete],
   );
 
   const undo = useCallback(() => {

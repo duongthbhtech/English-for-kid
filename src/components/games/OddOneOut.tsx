@@ -9,7 +9,7 @@ import { shuffle, vocabForLevel, type GameProps } from './types';
 
 /** Three words belong to this topic, one sneaked in from another island. Spot the stranger. */
 export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, otherVocab }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
   const intruders = useMemo(
     () => otherVocab.filter((v) => v.levels.includes(level) && !pool.some((p) => p.id === v.id)),
@@ -41,22 +41,22 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
   const choose = useCallback(
     (id: string, word: string) => {
       if (solvedId) return;
-      speak(word, { rate: 0.85 });
       if (id === oddId) {
         setSolvedId(id);
         sfx('correct');
         popConfetti();
-        setTimeout(() => {
+        speakThen(`${word}. That one is different!`, () => {
           if (round + 1 >= ROUNDS) onComplete(3);
           else setRound((r) => r + 1);
-        }, 1500);
+        }, { rate: 0.85 });
       } else {
         sfx('wrong');
+        speak(word, { rate: 0.85 });
         setWrongId(id);
         setTimeout(() => setWrongId(null), 650);
       }
     },
-    [solvedId, oddId, speak, sfx, round, onComplete, ROUNDS],
+    [solvedId, oddId, speak, speakThen, sfx, round, onComplete, ROUNDS],
   );
 
   if (!oddId) {

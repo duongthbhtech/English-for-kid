@@ -15,7 +15,7 @@ interface Tile {
 }
 
 export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const diff = DIFFICULTY[level];
   const ROUNDS = Math.max(4, Math.round(diff.rounds * 0.7));
   const words = useMemo(
@@ -64,11 +64,10 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
           setSolved(true);
           sfx('correct');
           popConfetti();
-          speak(`${current.word}. ${current.sentence}`);
-          setTimeout(() => {
+          speakThen(`${current.word}. ${current.sentence}`, () => {
             if (round + 1 >= words.length) onComplete(3);
             else setRound((r) => r + 1);
-          }, 1800);
+          });
         }
       } else {
         sfx('wrong');
@@ -76,7 +75,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
         setTimeout(() => setShake(false), 400);
       }
     },
-    [solved, used, nextChar, filled, letters.length, sfx, speak, current, round, words.length, onComplete],
+    [solved, used, nextChar, filled, letters.length, sfx, speak, speakThen, current, round, words.length, onComplete],
   );
 
   const undo = useCallback(() => {

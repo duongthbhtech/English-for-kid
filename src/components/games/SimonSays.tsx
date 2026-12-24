@@ -13,7 +13,7 @@ import { shuffle, vocabForLevel, type GameProps } from './types';
  * Level 1 always says it, so the youngest kids just practise following instructions.
  */
 export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
-  const { speak } = speech;
+  const { speak, speakThen } = speech;
   const pool = useMemo(() => vocabForLevel(topic, level), [topic, level]);
   const diff = DIFFICULTY[level];
   const ROUNDS = diff.rounds;
@@ -49,10 +49,8 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
   }, [round, sayCommand]);
 
   const advance = useCallback(() => {
-    setTimeout(() => {
-      if (round + 1 >= ROUNDS) onComplete(4);
-      else setRound((r) => r + 1);
-    }, 1500);
+    if (round + 1 >= ROUNDS) onComplete(4);
+    else setRound((r) => r + 1);
   }, [round, onComplete, ROUNDS]);
 
   const succeed = useCallback(
@@ -60,10 +58,10 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
       setStatus('right');
       sfx('correct');
       popConfetti();
-      speak(praise, { rate: 0.85 });
-      advance();
+      // Khen xong hẳn mới sang lệnh tiếp theo, nếu không câu khen bị cắt ngang.
+      speakThen(praise, advance, { rate: 0.85 });
     },
-    [sfx, speak, advance],
+    [sfx, speakThen, advance],
   );
 
   const fail = useCallback(
