@@ -143,10 +143,10 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 153 test
+### Test — 3 tầng, 191 test
 
 ```bash
-npm test        # 135 test logic + tương tác (vitest)
+npm test        # 173 test logic + tương tác (vitest)
 npm run test:e2e   # 18 test layout trên Chromium thật (~21s)
 npm run test:all   # cả hai
 ```
@@ -199,7 +199,7 @@ e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 
 | Chế độ | Nội dung |
 |---|---|
-| 🏝️ **Đảo chủ đề** | 10 mini-game · Động vật có thêm **lộ trình 10 bài học** khó dần |
+| 🏝️ **Đảo chủ đề** | 10 mini-game · mỗi chủ đề có **lộ trình 10 bài học** khó dần (60 bài) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
@@ -367,7 +367,13 @@ kèm giải thích.
 ## 📘 Lộ trình bài học
 
 Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
-Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần**:
+Nên **cả 6 chủ đề** đều có **lộ trình 10 bài, khó dần** — tổng **60 bài học**.
+
+Mỗi chủ đề: 3 bài cấp Mầm Xanh (5 từ/bài) → 3 bài Khám Phá (5 từ/bài) → 4 bài Siêu Sao (4 từ/bài),
+phủ đúng 46 từ của chủ đề.
+
+<details>
+<summary><b>Lộ trình Đảo Động Vật 🦁</b> (bấm để xem đủ 10 bài)</summary>
 
 | Bài | Chủ điểm | Cấp | Từ mới |
 |---|---|---|---|
@@ -382,6 +388,18 @@ Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần*
 | 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
 | 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
 
+</details>
+
+**Lộ trình các chủ đề khác** — chủ điểm từng bài:
+
+| Chủ đề | Cấp 1 🌱 | Cấp 2 🚀 | Cấp 3 🏆 |
+|---|---|---|---|
+| 🍦 Quán Kem | Bữa sáng · Cơm nhà · Món ngọt | Trái cây & rau · Đi ăn tiệm · Trong tủ lạnh | Trái cây mùa hè · Rau củ · Bữa ăn trong ngày · Đi nhà hàng |
+| 🧸 Đồ Chơi | Năm màu cơ bản · Đồ chơi đầu tiên · Xe & nhạc cụ | Thêm màu · Đồ chơi trong phòng · Chơi ngoài sân | Màu lấp lánh · Bay trên trời · Xe & máy móc · Trò vận động |
+| 🎒 Trường Học | Trong cặp · Bàn ghế · Đồ vẽ | Bút & giấy · Người ở trường · Các phòng | Vở & dụng cụ · Tra cứu · Phòng thí nghiệm · Ngày hội |
+| 👨‍👩‍👧 Gia Đình | Bố mẹ & em bé · Khuôn mặt · Tay chân | Anh chị em · Ông bà cô chú · Các khớp | Nói về cơ thể · Nghề chữa bệnh · Nghề giúp người · Nghề khám phá |
+| 🌦️ Thời Tiết | Đếm 1–6 · Nắng mưa · Bầu trời | Đếm tới 10 · Trời hôm nay · Bốn mùa | Mưa gió sấm sét · Chuẩn bị ra ngoài · Thiên nhiên · Hiện tượng dữ dội |
+
 **Cách hoạt động:**
 
 - Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
@@ -393,8 +411,9 @@ Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần*
 - Từ mới của mỗi bài **hiện sẵn ngay cả khi bài còn khoá**, để bé biết sắp học gì.
 - **Chơi tự do vẫn còn** ở ngay dưới lộ trình, chơi lúc nào cũng được.
 
-Các chủ đề khác hiện chỉ có chơi tự do. Thêm lộ trình cho chủ đề mới = thêm một mảng vào
-`src/data/lessons.ts`, không phải sửa màn hình hay trò chơi nào.
+Thêm lộ trình cho chủ đề mới = thêm một mảng vào `src/data/lessons.ts`, không phải sửa màn hình
+hay trò chơi nào. Test chạy `describe.each` trên **mọi** chủ đề nên chủ đề mới tự được kiểm:
+đủ 10 bài, phủ đúng từ vựng không sót không trùng, mọi từ đúng cấp độ của bài.
 
 ## 10 trò chơi
 
@@ -452,7 +471,7 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 
 | Chế độ | Nội dung |
 |---|---|
-| 🏝️ **Đảo chủ đề** | 10 mini-game · Động vật có thêm **lộ trình 10 bài học** khó dần |
+| 🏝️ **Đảo chủ đề** | 10 mini-game · mỗi chủ đề có **lộ trình 10 bài học** khó dần (60 bài) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
@@ -620,7 +639,13 @@ kèm giải thích.
 ## 📘 Lộ trình bài học
 
 Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
-Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần**:
+Nên **cả 6 chủ đề** đều có **lộ trình 10 bài, khó dần** — tổng **60 bài học**.
+
+Mỗi chủ đề: 3 bài cấp Mầm Xanh (5 từ/bài) → 3 bài Khám Phá (5 từ/bài) → 4 bài Siêu Sao (4 từ/bài),
+phủ đúng 46 từ của chủ đề.
+
+<details>
+<summary><b>Lộ trình Đảo Động Vật 🦁</b> (bấm để xem đủ 10 bài)</summary>
 
 | Bài | Chủ điểm | Cấp | Từ mới |
 |---|---|---|---|
@@ -635,6 +660,18 @@ Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần*
 | 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
 | 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
 
+</details>
+
+**Lộ trình các chủ đề khác** — chủ điểm từng bài:
+
+| Chủ đề | Cấp 1 🌱 | Cấp 2 🚀 | Cấp 3 🏆 |
+|---|---|---|---|
+| 🍦 Quán Kem | Bữa sáng · Cơm nhà · Món ngọt | Trái cây & rau · Đi ăn tiệm · Trong tủ lạnh | Trái cây mùa hè · Rau củ · Bữa ăn trong ngày · Đi nhà hàng |
+| 🧸 Đồ Chơi | Năm màu cơ bản · Đồ chơi đầu tiên · Xe & nhạc cụ | Thêm màu · Đồ chơi trong phòng · Chơi ngoài sân | Màu lấp lánh · Bay trên trời · Xe & máy móc · Trò vận động |
+| 🎒 Trường Học | Trong cặp · Bàn ghế · Đồ vẽ | Bút & giấy · Người ở trường · Các phòng | Vở & dụng cụ · Tra cứu · Phòng thí nghiệm · Ngày hội |
+| 👨‍👩‍👧 Gia Đình | Bố mẹ & em bé · Khuôn mặt · Tay chân | Anh chị em · Ông bà cô chú · Các khớp | Nói về cơ thể · Nghề chữa bệnh · Nghề giúp người · Nghề khám phá |
+| 🌦️ Thời Tiết | Đếm 1–6 · Nắng mưa · Bầu trời | Đếm tới 10 · Trời hôm nay · Bốn mùa | Mưa gió sấm sét · Chuẩn bị ra ngoài · Thiên nhiên · Hiện tượng dữ dội |
+
 **Cách hoạt động:**
 
 - Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
@@ -646,8 +683,9 @@ Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần*
 - Từ mới của mỗi bài **hiện sẵn ngay cả khi bài còn khoá**, để bé biết sắp học gì.
 - **Chơi tự do vẫn còn** ở ngay dưới lộ trình, chơi lúc nào cũng được.
 
-Các chủ đề khác hiện chỉ có chơi tự do. Thêm lộ trình cho chủ đề mới = thêm một mảng vào
-`src/data/lessons.ts`, không phải sửa màn hình hay trò chơi nào.
+Thêm lộ trình cho chủ đề mới = thêm một mảng vào `src/data/lessons.ts`, không phải sửa màn hình
+hay trò chơi nào. Test chạy `describe.each` trên **mọi** chủ đề nên chủ đề mới tự được kiểm:
+đủ 10 bài, phủ đúng từ vựng không sót không trùng, mọi từ đúng cấp độ của bài.
 
 ## 10 trò chơi
 

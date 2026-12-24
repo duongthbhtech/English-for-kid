@@ -8,46 +8,66 @@ import type { UserProgress } from '../../types';
 const animals = topics.find((t) => t.id === 'animals')!;
 const lessons = lessonsFor('animals');
 
-describe('lộ trình bài học Động vật', () => {
-  it('có đúng 10 bài, đánh số liên tục', () => {
-    expect(lessons).toHaveLength(10);
-    expect(lessons.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(hasLessons('animals')).toBe(true);
-    expect(hasLessons('food')).toBe(false);
-  });
+/* Mọi chủ đề đều phải thoả các điều kiện dưới đây — kiểm từng chủ đề một. */
+describe.each(topics.map((t) => [t.id, t.titleVi] as const))(
+  'lộ trình bài học: %s',
+  (topicId, titleVi) => {
+    const topic = topics.find((t) => t.id === topicId)!;
+    const ls = lessonsFor(topicId);
 
-  it('khó dần: cấp 1 → cấp 2 → cấp 3', () => {
-    expect(lessons.slice(0, 3).every((l) => l.level === 'level1')).toBe(true);
-    expect(lessons.slice(3, 6).every((l) => l.level === 'level2')).toBe(true);
-    expect(lessons.slice(6).every((l) => l.level === 'level3')).toBe(true);
-  });
+    it(`"${titleVi}" có đúng 10 bài, đánh số liên tục`, () => {
+      expect(hasLessons(topicId)).toBe(true);
+      expect(ls).toHaveLength(10);
+      expect(ls.map((l) => l.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    });
 
-  it('phủ hết từ vựng của chủ đề, không sót không trùng', () => {
-    const used = lessons.flatMap((l) => l.newWords);
-    expect(new Set(used).size, 'có từ bị lặp giữa các bài').toBe(used.length);
-    expect(used.sort()).toEqual(animals.vocab.map((v) => v.id).sort());
-  });
+    it('khó dần: 3 bài cấp 1 → 3 bài cấp 2 → 4 bài cấp 3', () => {
+      expect(ls.slice(0, 3).every((l) => l.level === 'level1')).toBe(true);
+      expect(ls.slice(3, 6).every((l) => l.level === 'level2')).toBe(true);
+      expect(ls.slice(6).every((l) => l.level === 'level3')).toBe(true);
+    });
 
-  it('mọi id từ trong bài đều có thật trong chủ đề', () => {
-    for (const l of lessons) {
-      for (const id of l.newWords) {
-        expect(animals.vocab.some((v) => v.id === id), `${l.id}: không có từ ${id}`).toBe(true);
+    it('phủ hết từ vựng của chủ đề, không sót không trùng', () => {
+      const used = ls.flatMap((l) => l.newWords);
+      expect(new Set(used).size, 'có từ bị lặp giữa các bài').toBe(used.length);
+      expect(used.sort()).toEqual(topic.vocab.map((v) => v.id).sort());
+    });
+
+    // Gán sai cấp thì trò chơi sẽ LỌC MẤT từ đó mà không báo lỗi — rất khó thấy bằng mắt.
+    it('mọi từ trong bài đều có thật và đúng cấp độ của bài', () => {
+      for (const l of ls) {
+        expect(newWordsOf(topic, l), `${l.id}: có id không tồn tại`).toHaveLength(l.newWords.length);
+        for (const w of newWordsOf(topic, l)) {
+          expect(w.levels.includes(l.level), `${l.id}: ${w.id} sai cấp`).toBe(true);
+        }
       }
-      // Từ của bài phải đúng cấp độ của bài, nếu không trò chơi sẽ lọc mất.
-      for (const w of newWordsOf(animals, l)) {
-        expect(w.levels.includes(l.level), `${l.id}: ${w.id} sai cấp`).toBe(true);
-      }
-    }
-  });
+    });
 
-  it('mỗi bài có đúng 3 bước, bước đầu luôn là học từ', () => {
-    for (const l of lessons) {
-      expect(l.steps).toHaveLength(3);
-      expect(l.steps[0]).toBe('flashcard');
-      expect(new Set(l.steps).size).toBe(3);
-    }
-  });
-});
+    it('mỗi bài có đúng 3 bước khác nhau, bước đầu luôn là học từ', () => {
+      for (const l of ls) {
+        expect(l.steps).toHaveLength(3);
+        expect(l.steps[0]).toBe('flashcard');
+        expect(new Set(l.steps).size).toBe(3);
+      }
+    });
+
+    it('tiêu đề và emoji không trùng nhau giữa các bài', () => {
+      expect(new Set(ls.map((l) => l.title)).size).toBe(ls.length);
+      for (const l of ls) {
+        expect(l.title.trim().length, l.id).toBeGreaterThan(3);
+        expect(l.emoji.trim(), l.id).toBeTruthy();
+      }
+    });
+
+    it('bài nào cũng đủ từ cho trò chơi chạy', () => {
+      for (const l of ls) {
+        const pool = lessonPool(l).length;
+        expect(pool, `${l.id} chỉ có ${pool} từ`).toBeGreaterThanOrEqual(3);
+        expect(lessonTopic(topic, l).vocab).toHaveLength(pool);
+      }
+    });
+  },
+);
 
 describe('phạm vi từ của mỗi bài', () => {
   it('bài sau có nhiều từ hơn bài trước trong cùng cấp', () => {
@@ -116,7 +136,13 @@ describe('mở khoá bài học', () => {
     expect(findLesson('khong-co')).toBeUndefined();
   });
 
-  it('chỉ khai báo bài cho chủ đề đã soạn', () => {
-    expect(Object.keys(LESSONS)).toEqual(['animals']);
+  it('mọi chủ đề trong app đều đã có lộ trình', () => {
+    expect(Object.keys(LESSONS).sort()).toEqual(topics.map((t) => t.id).sort());
+  });
+
+  it('id bài không trùng nhau trên toàn app', () => {
+    const ids = Object.values(LESSONS).flat().map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(60);
   });
 });

@@ -67,8 +67,143 @@ function build(topicId: string, seeds: LessonSeed[]): Lesson[] {
   }));
 }
 
+const FOOD_LESSONS: LessonSeed[] = [
+  // --- Cấp 1: từ ngắn, quen thuộc ---
+  { title: 'Bữa sáng của bé', emoji: '🍞', level: 'level1', steps: 'easy',
+    words: ['fo-bread', 'fo-milk', 'fo-egg', 'fo-jam', 'fo-tea'] },
+  { title: 'Cơm nhà mình', emoji: '🍚', level: 'level1', steps: 'easy',
+    words: ['fo-rice', 'fo-soup', 'fo-corn', 'fo-nuts', 'fo-water'] },
+  { title: 'Món ngọt yêu thích', emoji: '🍰', level: 'level1', steps: 'easy',
+    words: ['fo-cake', 'fo-pie', 'fo-candy', 'fo-apple', 'fo-pear'] },
+  // --- Cấp 2: từ dài hơn ---
+  { title: 'Trái cây và rau', emoji: '🍌', level: 'level2', steps: 'mid',
+    words: ['fo-banana', 'fo-grapes', 'fo-carrot', 'fo-tomato', 'fo-potato'] },
+  { title: 'Đi ăn tiệm', emoji: '🍕', level: 'level2', steps: 'mid',
+    words: ['fo-pizza', 'fo-burger', 'fo-noodles', 'fo-chicken', 'fo-salad'] },
+  { title: 'Trong tủ lạnh', emoji: '🧀', level: 'level2', steps: 'mid',
+    words: ['fo-cheese', 'fo-butter', 'fo-yogurt', 'fo-honey', 'fo-cookie'] },
+  // --- Cấp 3: từ nhiều âm tiết ---
+  { title: 'Trái cây mùa hè', emoji: '🍉', level: 'level3', steps: 'hard',
+    words: ['fo-strawberry', 'fo-pineapple', 'fo-watermelon', 'fo-blueberry'] },
+  { title: 'Rau củ tốt cho sức khoẻ', emoji: '🥦', level: 'level3', steps: 'hard',
+    words: ['fo-vegetables', 'fo-broccoli', 'fo-cucumber', 'fo-mushroom'] },
+  { title: 'Bữa ăn trong ngày', emoji: '🥞', level: 'level3', steps: 'hard',
+    words: ['fo-breakfast', 'fo-sandwich', 'fo-pancakes', 'fo-spaghetti'] },
+  { title: 'Đi nhà hàng', emoji: '🍽️', level: 'level3', steps: 'hard',
+    words: ['fo-restaurant', 'fo-dessert', 'fo-chocolate', 'fo-pumpkin'] },
+];
+
+const TOY_LESSONS: LessonSeed[] = [
+  // --- Cấp 1: từ ngắn, quen thuộc ---
+  { title: 'Năm màu cơ bản', emoji: '🔴', level: 'level1', steps: 'easy',
+    words: ['co-red', 'co-blue', 'co-green', 'co-pink', 'co-black'] },
+  { title: 'Đồ chơi đầu tiên', emoji: '⚽', level: 'level1', steps: 'easy',
+    words: ['co-white', 'co-ball', 'co-doll', 'co-top', 'co-blocks'] },
+  { title: 'Xe cộ và nhạc cụ', emoji: '🚗', level: 'level1', steps: 'easy',
+    words: ['co-car', 'co-bike', 'co-boat', 'co-kite', 'co-drum'] },
+  // --- Cấp 2: từ dài hơn ---
+  { title: 'Thêm nhiều màu nữa', emoji: '🟡', level: 'level2', steps: 'mid',
+    words: ['co-yellow', 'co-purple', 'co-orange', 'co-brown', 'co-grey'] },
+  { title: 'Đồ chơi trong phòng', emoji: '🧸', level: 'level2', steps: 'mid',
+    words: ['co-teddy-bear', 'co-puzzle', 'co-robot', 'co-train', 'co-marbles'] },
+  { title: 'Chơi ngoài sân', emoji: '🎈', level: 'level2', steps: 'mid',
+    words: ['co-balloon', 'co-scooter', 'co-rocket', 'co-guitar', 'co-whistle'] },
+  // --- Cấp 3: từ nhiều âm tiết ---
+  { title: 'Màu lấp lánh', emoji: '🥇', level: 'level3', steps: 'hard',
+    words: ['co-silver', 'co-golden', 'co-colourful', 'co-magnet'] },
+  { title: 'Bay trên trời', emoji: '🚁', level: 'level3', steps: 'hard',
+    words: ['co-helicopter', 'co-aeroplane', 'co-spaceship', 'co-telescope'] },
+  { title: 'Xe và máy móc', emoji: '🚜', level: 'level3', steps: 'hard',
+    words: ['co-motorbike', 'co-ambulance', 'co-tractor', 'co-submarine'] },
+  { title: 'Trò chơi vận động', emoji: '🛹', level: 'level3', steps: 'hard',
+    words: ['co-skateboard', 'co-trampoline', 'co-violin', 'co-chess'] },
+];
+
+const SCHOOL_LESSONS: LessonSeed[] = [
+  // --- Cấp 1: từ ngắn, quen thuộc ---
+  { title: 'Trong cặp sách', emoji: '🎒', level: 'level1', steps: 'easy',
+    words: ['sc-book', 'sc-pen', 'sc-bag', 'sc-ruler', 'sc-glue'] },
+  { title: 'Bàn ghế lớp học', emoji: '🪑', level: 'level1', steps: 'easy',
+    words: ['sc-desk', 'sc-chair', 'sc-door', 'sc-clock', 'sc-bell'] },
+  { title: 'Đồ dùng vẽ và học', emoji: '🎨', level: 'level1', steps: 'easy',
+    words: ['sc-chalk', 'sc-paint', 'sc-map', 'sc-cup', 'sc-box'] },
+  // --- Cấp 2: từ dài hơn ---
+  { title: 'Bút và giấy', emoji: '✏️', level: 'level2', steps: 'mid',
+    words: ['sc-pencil', 'sc-crayon', 'sc-eraser', 'sc-backpack', 'sc-alphabet'] },
+  { title: 'Người ở trường', emoji: '👩‍🏫', level: 'level2', steps: 'mid',
+    words: ['sc-teacher', 'sc-student', 'sc-school', 'sc-lesson', 'sc-question'] },
+  { title: 'Các phòng trong trường', emoji: '📚', level: 'level2', steps: 'mid',
+    words: ['sc-library', 'sc-playground', 'sc-computer', 'sc-globe', 'sc-homework'] },
+  // --- Cấp 3: từ nhiều âm tiết ---
+  { title: 'Vở và dụng cụ', emoji: '📓', level: 'level3', steps: 'hard',
+    words: ['sc-notebook', 'sc-scissors', 'sc-blackboard', 'sc-envelope'] },
+  { title: 'Tra cứu và tính toán', emoji: '📖', level: 'level3', steps: 'hard',
+    words: ['sc-dictionary', 'sc-calculator', 'sc-timetable', 'sc-projector'] },
+  { title: 'Phòng thí nghiệm', emoji: '🔬', level: 'level3', steps: 'hard',
+    words: ['sc-laboratory', 'sc-microscope', 'sc-experiment', 'sc-instrument'] },
+  { title: 'Ngày hội của trường', emoji: '🏆', level: 'level3', steps: 'hard',
+    words: ['sc-trophy', 'sc-certificate', 'sc-uniform', 'sc-gymnasium'] },
+];
+
+const FAMILY_LESSONS: LessonSeed[] = [
+  // --- Cấp 1: từ ngắn, quen thuộc ---
+  { title: 'Bố mẹ và em bé', emoji: '👨‍👩‍👧', level: 'level1', steps: 'easy',
+    words: ['fa-mother', 'fa-father', 'fa-baby', 'fa-face', 'fa-hair'] },
+  { title: 'Khuôn mặt của bé', emoji: '👃', level: 'level1', steps: 'easy',
+    words: ['fa-eye', 'fa-nose', 'fa-ear', 'fa-mouth', 'fa-head'] },
+  { title: 'Tay và chân', emoji: '✋', level: 'level1', steps: 'easy',
+    words: ['fa-hand', 'fa-arm', 'fa-leg', 'fa-foot', 'fa-toe'] },
+  // --- Cấp 2: từ dài hơn ---
+  { title: 'Anh chị em', emoji: '👧', level: 'level2', steps: 'mid',
+    words: ['fa-sister', 'fa-brother', 'fa-cousin', 'fa-family', 'fa-thumb'] },
+  { title: 'Ông bà cô chú', emoji: '👵', level: 'level2', steps: 'mid',
+    words: ['fa-grandfather', 'fa-grandmother', 'fa-uncle', 'fa-aunt', 'fa-neck'] },
+  { title: 'Các khớp trên người', emoji: '🦵', level: 'level2', steps: 'mid',
+    words: ['fa-finger', 'fa-tooth', 'fa-knee', 'fa-elbow', 'fa-tummy'] },
+  // --- Cấp 3: từ nhiều âm tiết ---
+  { title: 'Nói về cơ thể', emoji: '🫄', level: 'level3', steps: 'hard',
+    words: ['fa-shoulder', 'fa-stomach', 'fa-relative', 'fa-grandparents'] },
+  { title: 'Nghề chữa bệnh', emoji: '👩‍⚕️', level: 'level3', steps: 'hard',
+    words: ['fa-doctor', 'fa-nurse', 'fa-dentist', 'fa-neighbour'] },
+  { title: 'Nghề giúp mọi người', emoji: '👨‍🚒', level: 'level3', steps: 'hard',
+    words: ['fa-firefighter', 'fa-police-officer', 'fa-farmer', 'fa-chef'] },
+  { title: 'Nghề khám phá', emoji: '👩‍🚀', level: 'level3', steps: 'hard',
+    words: ['fa-pilot', 'fa-astronaut', 'fa-scientist', 'fa-mechanic'] },
+];
+
+const WEATHER_LESSONS: LessonSeed[] = [
+  // --- Cấp 1: từ ngắn, quen thuộc ---
+  { title: 'Đếm từ 1 đến 6', emoji: '3️⃣', level: 'level1', steps: 'easy',
+    words: ['we-one', 'we-two', 'we-three', 'we-four', 'we-five'] },
+  { title: 'Nắng mưa nóng lạnh', emoji: '☀️', level: 'level1', steps: 'easy',
+    words: ['we-six', 'we-sunny', 'we-rainy', 'we-hot', 'we-cold'] },
+  { title: 'Nhìn lên bầu trời', emoji: '🌙', level: 'level1', steps: 'easy',
+    words: ['we-sky', 'we-cloud', 'we-star', 'we-moon', 'we-ice'] },
+  // --- Cấp 2: từ dài hơn ---
+  { title: 'Đếm tới 10', emoji: '🔟', level: 'level2', steps: 'mid',
+    words: ['we-seven', 'we-eight', 'we-nine', 'we-ten', 'we-wet'] },
+  { title: 'Trời hôm nay thế nào', emoji: '🌥️', level: 'level2', steps: 'mid',
+    words: ['we-cloudy', 'we-windy', 'we-snowy', 'we-foggy', 'we-storm'] },
+  { title: 'Bốn mùa', emoji: '🌸', level: 'level2', steps: 'mid',
+    words: ['we-winter', 'we-summer', 'we-spring', 'we-warm', 'we-cool'] },
+  // --- Cấp 3: từ nhiều âm tiết ---
+  { title: 'Mưa gió sấm sét', emoji: '⚡', level: 'level3', steps: 'hard',
+    words: ['we-rainbow', 'we-thunder', 'we-lightning', 'we-hundred'] },
+  { title: 'Chuẩn bị ra ngoài', emoji: '☂️', level: 'level3', steps: 'hard',
+    words: ['we-umbrella', 'we-raincoat', 'we-sunglasses', 'we-thermometer'] },
+  { title: 'Thiên nhiên hùng vĩ', emoji: '⛰️', level: 'level3', steps: 'hard',
+    words: ['we-mountain', 'we-ocean', 'we-forest', 'we-island'] },
+  { title: 'Hiện tượng dữ dội', emoji: '🌪️', level: 'level3', steps: 'hard',
+    words: ['we-tornado', 'we-volcano', 'we-desert', 'we-autumn'] },
+];
+
 export const LESSONS: Record<string, Lesson[]> = {
   animals: build('animals', ANIMAL_LESSONS),
+  food: build('food', FOOD_LESSONS),
+  colors: build('colors', TOY_LESSONS),
+  school: build('school', SCHOOL_LESSONS),
+  family: build('family', FAMILY_LESSONS),
+  weather: build('weather', WEATHER_LESSONS),
 };
 
 export function lessonsFor(topicId: string): Lesson[] {

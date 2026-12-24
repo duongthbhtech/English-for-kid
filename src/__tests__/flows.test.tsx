@@ -47,11 +47,11 @@ describe('Luồng chơi game', () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
 
-    // Dùng chủ đề chưa soạn lộ trình để chỉ có một nút "Thẻ học từ mới".
     await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
     expect(await screen.findByText(/Chặng 1: Làm quen/i)).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: /Thẻ học từ mới/i }));
+    // Nhãn "— chơi tự do" phân biệt với bước 1 của bài học cùng tên.
+    await user.click(screen.getByRole('button', { name: /Thẻ học từ mới — chơi tự do/i }));
     expect(await screen.findByText(/bấm để lật thẻ/i)).toBeTruthy();
 
     // Cấp 1 có 10 thẻ -> bấm "Tiếp theo" 9 lần rồi "Xong rồi"
@@ -68,7 +68,7 @@ describe('Luồng chơi game', () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
     await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
-    await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới/i }));
+    await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới — chơi tự do/i }));
     await screen.findByText(/bấm để lật thẻ/i);
 
     // Hồi quy: trước đây effect tự đọc lặp vô tận vì useSpeech trả object mới mỗi render.
@@ -159,9 +159,8 @@ describe('Thú cưng ảo', () => {
   }
 
   async function earnStars(user: ReturnType<typeof userEvent.setup>, rounds: number) {
-    // Chủ đề chưa soạn lộ trình -> chỉ có một nút "Thẻ học từ mới".
     await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
-    await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới/i }));
+    await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới — chơi tự do/i }));
     await finishFlashcards(user);
     for (let i = 1; i < rounds; i++) {
       await user.click(screen.getByRole('button', { name: /Chơi lại/i }));
@@ -377,12 +376,17 @@ describe('Lộ trình bài học', () => {
     expect((step2 as HTMLButtonElement).disabled).toBe(false);
   }, 30000);
 
-  it('chủ đề chưa soạn bài thì chỉ có chơi tự do', async () => {
+  it('mọi chủ đề đều có lộ trình, và vẫn giữ phần chơi tự do', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
-    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
 
-    expect(await screen.findByText(/Chặng 1: Làm quen/i)).toBeTruthy();
-    expect(screen.queryByText(/Lộ trình bài học/i)).toBeNull();
-  });
+    for (const topic of [/Quán Kem/i, /Trường Học/i, /Thời Tiết/i]) {
+      await user.click(screen.getByRole('button', { name: topic }));
+      expect(await screen.findByText(/Lộ trình bài học/i), String(topic)).toBeTruthy();
+      expect(screen.getByText(/Chơi tự do/i)).toBeTruthy();
+      expect(screen.getByText(/Chặng 1: Làm quen/i)).toBeTruthy();
+      await user.click(screen.getAllByRole('button', { name: /Về bản đồ/i })[0]);
+      await screen.findByText(/Chọn hòn đảo nào/i);
+    }
+  }, 20000);
 });

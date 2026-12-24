@@ -96,6 +96,8 @@ export function TopicHub({ topic, progress, onPlay, onPlayLesson, onBack }: Prop
                         transition={{ delay: i * 0.04 }}
                         whileTap={noContent ? undefined : { scale: 0.97 }}
                         disabled={noContent}
+                        // Nhãn phân biệt với nút cùng tên trong lộ trình bài học.
+                        aria-label={`${meta.title} — chơi tự do`}
                         onClick={() => onPlay(gameId)}
                         className={`flex items-center gap-3 text-left rounded-3xl border-b-4 p-3.5 min-h-[86px] ${
                           noContent

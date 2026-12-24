@@ -42,7 +42,7 @@ describe('không cắt ngang lời nói khi chuyển vòng (Cấp 3)', () => {
     await user.click(await screen.findByRole('button', { name: /Bi/ }));
     await screen.findByText(/Chọn hòn đảo nào/i);
     await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
-    await user.click(await screen.findByRole('button', { name: /Nghe và chọn/i }));
+    await user.click(await screen.findByRole('button', { name: /Nghe và chọn — chơi tự do/i }));
 
     const counter = () => screen.getByText(/^\d+\/\d+$/).textContent;
 

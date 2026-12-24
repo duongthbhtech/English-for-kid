@@ -80,9 +80,9 @@ test('nghe hiểu: nút điều khiển không tràn', async ({ page }) => {
 
 test('game: thanh nút dưới cùng không tràn', async ({ page }) => {
   await enterAsKid(page);
-  // Chủ đề chưa soạn lộ trình bài học -> chỉ có một nút "Thẻ học từ mới".
   await page.getByRole('button', { name: /Quán Kem/ }).click();
-  await page.getByRole('button', { name: /Thẻ học từ mới/ }).click();
+  // Nhãn "— chơi tự do" phân biệt với bước 1 của bài học cùng tên.
+  await page.getByRole('button', { name: /Thẻ học từ mới — chơi tự do/ }).click();
   // "Trước" cố ý bị khoá ở thẻ đầu tiên — chỉ kiểm kích thước, không bấm thử.
   await expectTappable(page, /Trước/, { enabled: false });
   await expectTappable(page, /Tiếp theo/);
