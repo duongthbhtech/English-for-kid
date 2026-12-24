@@ -67,10 +67,15 @@ export function LessonPath({ topic, progress, onPlay }: Props) {
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-extrabold text-slate-800 leading-tight">
                     Bài {lesson.index}. {lesson.emoji} {lesson.title}
+                    {lesson.isBoss && (
+                      <span className="ml-1.5 rounded-full bg-rose-100 border-2 border-rose-300 px-2 py-0.5 text-[10px] font-extrabold text-rose-700 align-middle">
+                        🎤 CÓ LUYỆN NÓI
+                      </span>
+                    )}
                   </p>
                   <p className="text-xs font-bold text-slate-500">
                     {LEVEL_META[lesson.level].emoji} Cấp {LEVEL_META[lesson.level].label} ·{' '}
-                    {words.length} từ mới · {steps.length}/3 bước
+                    {words.length} từ mới · {steps.length}/{lesson.steps.length} bước
                   </p>
                 </div>
               </div>
@@ -93,7 +98,7 @@ export function LessonPath({ topic, progress, onPlay }: Props) {
                 </p>
               ) : (
                 (open || done) && (
-                  <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
                     {lesson.steps.map((step, i) => {
                       const meta = GAME_META[step];
                       const stepDone = steps.includes(step);
@@ -109,7 +114,9 @@ export function LessonPath({ topic, progress, onPlay }: Props) {
                               ? 'bg-slate-100 border-slate-200 opacity-70'
                               : stepDone
                                 ? 'bg-lime-100 border-lime-400 active:border-b-0 active:translate-y-1'
-                                : 'bg-sky-50 border-sky-300 active:border-b-0 active:translate-y-1'
+                                : step === 'speak'
+                                  ? 'bg-rose-50 border-rose-300 active:border-b-0 active:translate-y-1'
+                                  : 'bg-sky-50 border-sky-300 active:border-b-0 active:translate-y-1'
                           }`}
                         >
                           <span className="flex items-center gap-1.5">

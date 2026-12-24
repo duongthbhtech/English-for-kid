@@ -43,11 +43,26 @@ describe.each(topics.map((t) => [t.id, t.titleVi] as const))(
       }
     });
 
-    it('mỗi bài có đúng 3 bước khác nhau, bước đầu luôn là học từ', () => {
+    it('bước đầu luôn là học từ, các bước không trùng nhau', () => {
       for (const l of ls) {
-        expect(l.steps).toHaveLength(3);
         expect(l.steps[0]).toBe('flashcard');
-        expect(new Set(l.steps).size).toBe(3);
+        expect(new Set(l.steps).size, `${l.id}: có bước lặp`).toBe(l.steps.length);
+      }
+    });
+
+    // Lỗ hổng cũ: cả 60 bài không có bước nào luyện nói, dù app hứa dạy giao tiếp.
+    it('bài cuối mỗi cấp (3, 6, 10) có bước luyện nói, bài khác thì không', () => {
+      for (const l of ls) {
+        const boss = [3, 6, 10].includes(l.index);
+        expect(l.isBoss, `${l.id}`).toBe(boss);
+        expect(l.steps.includes('speak'), `${l.id}`).toBe(boss);
+        expect(l.steps).toHaveLength(boss ? 5 : 3);
+      }
+    });
+
+    it('bước nói chạy được: chủ đề có hội thoại cho đúng cấp của bài', () => {
+      for (const l of ls.filter((x) => x.isBoss)) {
+        expect(topic.roleplay[l.level]?.length, `${l.id}: thiếu hội thoại`).toBeGreaterThan(0);
       }
     });
 

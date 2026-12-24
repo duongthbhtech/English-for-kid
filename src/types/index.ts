@@ -289,6 +289,11 @@ export interface Lesson {
   level: SkillLevel;
   /** id các từ MỚI học ở bài này. */
   newWords: string[];
-  /** Ba bước của bài: học từ -> luyện tập -> kiểm tra. */
-  steps: [GameId, GameId, GameId];
+  /**
+   * Các bước của bài: học từ -> luyện tập -> kiểm tra, và bài cuối mỗi cấp có
+   * thêm bước 4 là Thử thách giao tiếp.
+   */
+  steps: GameId[];
+  /** Bài cuối của một cấp — có bước luyện nói. */
+  isBoss: boolean;
 }

@@ -13,10 +13,23 @@ import type { GameId, Lesson, SkillLevel, Topic, VocabItem } from '../types';
 
 /** Ba bước cố định của mọi bài: học từ → luyện tập → kiểm tra. */
 const STEPS: Record<'easy' | 'mid' | 'hard', [GameId, GameId, GameId]> = {
-  easy: ['flashcard', 'memory', 'quiz'],
+  easy: ['flashcard', 'memory', 'oddone'],
   mid: ['flashcard', 'balloon', 'spell'],
   hard: ['flashcard', 'missing', 'sentence'],
 };
+
+/**
+ * Bài CUỐI của mỗi cấp (bài 3, 6, 10) có thêm hai bước nghe-nói:
+ * Simon Says rồi Thử thách giao tiếp.
+ *
+ * Trước đây cả 60 bài không có bước nào luyện nói — app hứa dạy "giao tiếp",
+ * có sẵn hệ chấm phát âm qua mic và 72 bước hội thoại, nhưng lộ trình chính
+ * lại không dẫn bé tới đó. Đây là chỗ bịt lỗ hổng ấy.
+ */
+const BOSS_STEPS: GameId[] = ['simon', 'speak'];
+
+/** Bài cuối của mỗi khối cấp độ. */
+const BOSS_INDEXES = new Set([3, 6, 10]);
 
 interface LessonSeed {
   title: string;
@@ -55,16 +68,21 @@ const ANIMAL_LESSONS: LessonSeed[] = [
 ];
 
 function build(topicId: string, seeds: LessonSeed[]): Lesson[] {
-  return seeds.map((seed, i) => ({
-    id: `${topicId}-l${i + 1}`,
-    topicId,
-    index: i + 1,
-    title: seed.title,
-    emoji: seed.emoji,
-    level: seed.level,
-    newWords: seed.words,
-    steps: STEPS[seed.steps],
-  }));
+  return seeds.map((seed, i) => {
+    const index = i + 1;
+    const isBoss = BOSS_INDEXES.has(index);
+    return {
+      id: `${topicId}-l${index}`,
+      topicId,
+      index,
+      title: seed.title,
+      emoji: seed.emoji,
+      level: seed.level,
+      newWords: seed.words,
+      steps: isBoss ? [...STEPS[seed.steps], ...BOSS_STEPS] : [...STEPS[seed.steps]],
+      isBoss,
+    };
+  });
 }
 
 const FOOD_LESSONS: LessonSeed[] = [
