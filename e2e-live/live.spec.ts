@@ -14,8 +14,15 @@ test('bản deploy chạy thật: tạo hồ sơ, vào bản đồ, mở đề t
   await expect(page.getByText(/Chọn hòn đảo nào/)).toBeVisible();
 
   await page.getByRole('button', { name: /Làm đề/ }).click();
-  await page.getByRole('button', { name: /Thi thử vào lớp 6/ }).click();
+  // Giờ có ba đề thi thử (NTT, Cầu Giấy, Lương Thế Vinh) — chọn đúng một đề.
+  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Nguyễn Tất Thành/ }).click();
   await expect(page.locator('span.tabular-nums')).toBeVisible();
+
+  // Cả ba đề phải có mặt trên bản deploy.
+  await page.getByRole('button', { name: /Quay lại/ }).click();
+  for (const name of [/Nguyễn Tất Thành/, /Cầu Giấy/, /Lương Thế Vinh/]) {
+    await expect(page.getByRole('button', { name })).toBeVisible();
+  }
 
   // tiến độ phải lưu được qua lần tải lại (localStorage hoạt động trên HTTPS)
   await page.reload();
