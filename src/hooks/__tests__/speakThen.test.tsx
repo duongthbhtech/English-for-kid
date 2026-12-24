@@ -20,7 +20,9 @@ describe('speakThen', () => {
     await waitFor(() => expect(doneAt).toBe('rồi'), { timeout: 10000 });
     expect(spoken).toContain(long);
     expect(interrupted, 'câu khen bị cắt ngang').toEqual([]);
-  });
+    // Giọng giả mất ~4,8s cho câu này, sát mức hết giờ mặc định 5s của vitest nên
+    // chạy cả bộ test cùng lúc là thỉnh thoảng đỏ oan. Nới riêng cho test này.
+  }, 15000);
 
   it('gọi done đúng một lần', async () => {
     const { result } = renderHook(() => useSpeech(false));

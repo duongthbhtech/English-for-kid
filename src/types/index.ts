@@ -278,13 +278,49 @@ export interface PetState {
   accessories: string[];
 }
 
+type EarShape = 'round' | 'pointed' | 'long' | 'tiny' | 'none';
+type TailShape = 'curl' | 'puff' | 'long' | 'none';
+
+export interface PetArt {
+  /** Màu thân chính. */
+  body: string;
+  /** Màu đậm hơn: tai trong, vằn, bóng. */
+  shade: string;
+  /** Màu bụng/mõm sáng. */
+  belly: string;
+  ears: EarShape;
+  tail: TailShape;
+  /** Sừng kỳ lân / gạc. */
+  horn?: boolean;
+  /** Màu bờm phủ trên đầu — để kỳ lân không chỉ là con mèo cắm sừng. */
+  mane?: string;
+  /** Mỏ thay vì mõm. */
+  beak?: boolean;
+  /** Ria mèo. */
+  whiskers?: boolean;
+  /** Mảng quanh mắt (gấu trúc). */
+  eyePatch?: boolean;
+  /** Vỏ trứng khi còn là trứng. */
+  eggTint?: string;
+}
+
+/** Điều kiện mở khoá một loài thú — luôn quy về một con số bé tự nhìn thấy được. */
+export type PetUnlock =
+  | { kind: 'free' }
+  | { kind: 'stars'; n: number }
+  | { kind: 'lessons'; n: number }
+  | { kind: 'exams'; n: number };
+
 export interface PetSpecies {
   id: string;
   nameVi: string;
-  /** Emoji theo 4 giai đoạn: trứng -> sơ sinh -> nhỡ -> trưởng thành. */
-  stages: [string, string, string, string];
+  /** Tên tiếng Anh, để bé nghe và đọc luôn. */
+  nameEn: string;
   /** Câu thú cưng "nói" bằng tiếng Anh khi vui. */
   sound: string;
+  unlock: PetUnlock;
+  /** Màu và đặc điểm để PetAvatar vẽ ra. */
+  art: PetArt;
 }
 
 // ---------------- Lộ trình bài học ----------------

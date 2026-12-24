@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
+import { PetAvatar } from '../components/pet/PetAvatar';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import {
@@ -186,7 +187,13 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         </AnimatePresence>
 
         <div className="relative grid place-items-center min-h-[140px]">
-          {hat && <span className="absolute -top-1 text-4xl">{hat.emoji}</span>}
+          {/* Vòng sáng sau lưng thú: nền phòng đổi màu theo tâm trạng, thiếu vòng này
+              thì thú màu trắng/hồng chìm hẳn vào nền. */}
+          <span
+            aria-hidden
+            className="absolute h-[150px] w-[150px] rounded-full bg-white/55 blur-[2px]"
+          />
+          {hat && <span className="absolute -top-1 z-10 text-4xl">{hat.emoji}</span>}
           <motion.button
             type="button"
             aria-label={`Vuốt ve ${pet.name}`}
@@ -194,12 +201,17 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               sfx('click');
               say(species.sound, 'Thú cưng kêu lên vui vẻ!');
             }}
-            animate={petMood === 'sad' ? { y: [0, -3, 0] } : { y: [0, -14, 0] }}
-            transition={{ repeat: Infinity, duration: petMood === 'sad' ? 2.4 : 1.5 }}
+            animate={petMood === 'sad' ? { y: [0, -3, 0] } : { y: [0, -10, 0] }}
+            transition={{ repeat: Infinity, duration: petMood === 'sad' ? 2.4 : 1.8 }}
             className="grid place-items-center"
-            style={{ fontSize: `${3.5 + stage * 1.4}rem`, lineHeight: 1 }}
           >
-            {egg && hatchProgress(pet) >= 0.75 ? '🐣' : species.stages[stage]}
+            <PetAvatar
+              art={species.art}
+              stage={stage as 0 | 1 | 2 | 3}
+              mood={petMood}
+              size={120 + stage * 26}
+              hatching={egg && hatchProgress(pet) >= 0.75}
+            />
           </motion.button>
           {face && <span className="absolute bottom-6 text-3xl">{face.emoji}</span>}
           {neck && <span className="absolute bottom-1 text-2xl">{neck.emoji}</span>}
@@ -426,7 +438,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
                 pet.species === sp.id ? 'bg-amber-300 border-amber-500' : 'bg-white border-slate-300'
               } active:border-b-0 active:translate-y-1`}
             >
-              <div className="text-2xl">{sp.stages[Math.max(1, stage)]}</div>
+              <PetAvatar art={sp.art} stage={1} size={34} className="mx-auto" />
               <div className="text-[10px] font-extrabold text-slate-600">{sp.nameVi}</div>
             </button>
           ))}

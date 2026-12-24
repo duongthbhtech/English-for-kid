@@ -1,12 +1,63 @@
 import type { PetSpecies, PetState } from '../types';
 
+/**
+ * 10 loài để bé sưu tầm. Mỗi loài chỉ khai báo MÀU + vài đặc điểm (tai, đuôi, sừng…);
+ * phần vẽ nằm ở PetAvatar, nên thêm loài mới là thêm một object ở đây.
+ *
+ * `unlock` cố ý gắn vào việc học: muốn bế kỳ lân thì phải có sao, phải xong bài học.
+ * 4 loài đầu mở sẵn để bé có bạn chơi ngay từ phút đầu.
+ */
 export const PET_SPECIES: PetSpecies[] = [
-  { id: 'dog', nameVi: 'Cún', stages: ['🥚', '🐶', '🐕', '🐕‍🦺'], sound: 'Woof woof!' },
-  { id: 'cat', nameVi: 'Mèo', stages: ['🥚', '🐱', '🐈', '🐈‍⬛'], sound: 'Meow!' },
-  { id: 'panda', nameVi: 'Gấu trúc', stages: ['🥚', '🐼', '🐻', '🐻‍❄️'], sound: 'I love bamboo!' },
-  { id: 'frog', nameVi: 'Ếch', stages: ['🥚', '🐸', '🐊', '🦖'], sound: 'Ribbit!' },
-  { id: 'chick', nameVi: 'Gà con', stages: ['🥚', '🐥', '🐔', '🦅'], sound: 'Cheep cheep!' },
-  { id: 'unicorn', nameVi: 'Kỳ lân', stages: ['🥚', '🦄', '🐴', '🐲'], sound: 'Magic time!' },
+  {
+    id: 'cat', nameVi: 'Mèo', nameEn: 'Kitten', sound: 'Meow! Play with me!',
+    unlock: { kind: 'free' },
+    art: { body: '#ffd9a0', shade: '#f0b36b', belly: '#fff6e9', ears: 'pointed', tail: 'long', whiskers: true, eggTint: '#fff3e0' },
+  },
+  {
+    id: 'dog', nameVi: 'Cún', nameEn: 'Puppy', sound: 'Woof woof! I missed you!',
+    unlock: { kind: 'free' },
+    art: { body: '#e0ae73', shade: '#bb8549', belly: '#fbeeda', ears: 'round', tail: 'curl', eggTint: '#fbe9cf' },
+  },
+  {
+    id: 'bunny', nameVi: 'Thỏ', nameEn: 'Bunny', sound: 'I love carrots!',
+    unlock: { kind: 'free' },
+    art: { body: '#f0ecff', shade: '#d4ccf5', belly: '#ffffff', ears: 'long', tail: 'puff', eggTint: '#f3f0ff' },
+  },
+  {
+    id: 'chick', nameVi: 'Gà con', nameEn: 'Chick', sound: 'Cheep cheep!',
+    unlock: { kind: 'free' },
+    art: { body: '#ffe08a', shade: '#f3c04a', belly: '#fff8dc', ears: 'none', tail: 'puff', beak: true, eggTint: '#fff4cc' },
+  },
+  {
+    id: 'panda', nameVi: 'Gấu trúc', nameEn: 'Panda', sound: 'I love bamboo!',
+    unlock: { kind: 'stars', n: 20 },
+    art: { body: '#f8f8fb', shade: '#3c3c48', belly: '#ffffff', ears: 'round', tail: 'puff', eyePatch: true, eggTint: '#f2f2f6' },
+  },
+  {
+    id: 'fox', nameVi: 'Cáo', nameEn: 'Fox', sound: 'I am quick and clever!',
+    unlock: { kind: 'lessons', n: 3 },
+    art: { body: '#ff9f5a', shade: '#e2703a', belly: '#fff1e3', ears: 'pointed', tail: 'long', whiskers: true, eggTint: '#ffe6d2' },
+  },
+  {
+    id: 'frog', nameVi: 'Ếch', nameEn: 'Frog', sound: 'Ribbit! Jump with me!',
+    unlock: { kind: 'exams', n: 2 },
+    art: { body: '#8fd98a', shade: '#5fae5c', belly: '#ebfbe6', ears: 'tiny', tail: 'none', eggTint: '#e4f7e0' },
+  },
+  {
+    id: 'penguin', nameVi: 'Cánh cụt', nameEn: 'Penguin', sound: 'It is cold out here!',
+    unlock: { kind: 'stars', n: 45 },
+    art: { body: '#5a6a8a', shade: '#38425c', belly: '#ffffff', ears: 'none', tail: 'none', beak: true, eggTint: '#e7ebf5' },
+  },
+  {
+    id: 'dino', nameVi: 'Khủng long', nameEn: 'Dino', sound: 'Roar! I am a baby dino!',
+    unlock: { kind: 'lessons', n: 6 },
+    art: { body: '#86d7c6', shade: '#4fae9b', belly: '#effff9', ears: 'tiny', tail: 'long', eggTint: '#dff7f0' },
+  },
+  {
+    id: 'unicorn', nameVi: 'Kỳ lân', nameEn: 'Unicorn', sound: 'Magic time! Sparkle sparkle!',
+    unlock: { kind: 'stars', n: 80 },
+    art: { body: '#ffd9f0', shade: '#f3a8d8', belly: '#ffffff', ears: 'pointed', tail: 'long', horn: true, mane: '#b79cff', eggTint: '#ffeaf7' },
+  },
 ];
 
 /** Tên từng giai đoạn, hiện cho bé thấy thú đang lớn tới đâu. */
