@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { listeningTracks } from '../listening';
+import { grade5Tracks } from '../listeningGrade5';
 import { topics } from '../topics';
+
+/** Mọi bài nghe, kể cả tầng thử thách lớp 5. */
+const allTracks = [...listeningTracks, ...grade5Tracks];
 
 const LEVELS = ['level1', 'level2', 'level3'] as const;
 
@@ -16,16 +20,16 @@ describe('bài nghe', () => {
   });
 
   it('id bài không trùng, và mọi topicId đều có thật', () => {
-    const ids = listeningTracks.map((t) => t.id);
+    const ids = allTracks.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const t of listeningTracks) {
+    for (const t of allTracks) {
       if (!t.topicId) continue;
       expect(topics.some((x) => x.id === t.topicId), `${t.id}: topicId lạ`).toBe(true);
     }
   });
 
   it('đáp án hợp lệ, không trùng nhãn, có giải thích', () => {
-    for (const t of listeningTracks) {
+    for (const t of allTracks) {
       expect(t.questions.length, `${t.id}: không có câu hỏi`).toBeGreaterThan(0);
       const qIds = t.questions.map((q) => q.id);
       expect(new Set(qIds).size, `${t.id}: trùng id câu hỏi`).toBe(qIds.length);
@@ -39,7 +43,7 @@ describe('bài nghe', () => {
   });
 
   it('mọi lời thoại có đủ bản tiếng Anh và bản dịch', () => {
-    for (const t of listeningTracks) {
+    for (const t of allTracks) {
       expect(t.lines.length, `${t.id}`).toBeGreaterThanOrEqual(5);
       for (const l of t.lines) {
         expect(l.text.trim(), `${t.id}`).toBeTruthy();
@@ -60,5 +64,14 @@ describe('bài nghe', () => {
     };
     expect(avg('level2')).toBeGreaterThan(avg('level1'));
     expect(avg('level3')).toBeGreaterThan(avg('level2'));
+  });
+
+  it('bài thử thách lớp 5 dài hơn hẳn bài cấp 3 thường, và không gắn hòn đảo nào', () => {
+    const longest3 = Math.max(...listeningTracks.filter((t) => t.level === 'level3').map((t) => t.lines.length));
+    for (const t of grade5Tracks) {
+      expect(t.lines.length, `${t.id}: quá ngắn so với cấp 3 thường`).toBeGreaterThanOrEqual(longest3);
+      expect(t.questions.length, `${t.id}: cần ít nhất 4 câu hỏi`).toBeGreaterThanOrEqual(4);
+      expect(t.topicId, `${t.id}: không nên gắn topicId`).toBeUndefined();
+    }
   });
 });

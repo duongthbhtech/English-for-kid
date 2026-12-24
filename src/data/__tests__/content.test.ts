@@ -4,6 +4,7 @@ import { examBank } from '../examBank';
 import { entranceExams } from '../entranceExams';
 import { toeflExams } from '../toeflExams';
 import { listeningTracks } from '../listening';
+import { grade5Tracks } from '../listeningGrade5';
 
 /**
  * Soát lỗi chính tả máy bắt được trên TOÀN BỘ tiếng Anh của app.
@@ -53,7 +54,7 @@ function collect(): Array<{ label: string; text: string; skipArticles?: boolean 
       }
     }
   }
-  for (const t of listeningTracks) {
+  for (const t of [...listeningTracks, ...grade5Tracks]) {
     t.lines.forEach((l, i) => out.push({ label: `${t.id}/lời ${i}`, text: l.text }));
     for (const q of t.questions) {
       for (const c of q.choices) out.push({ label: `${t.id}/${q.id}/${c.id}`, text: c.label });

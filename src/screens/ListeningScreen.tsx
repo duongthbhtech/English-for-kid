@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { LEVEL_META } from '../data/levels';
 import { listeningTracks } from '../data/listening';
+import { grade5Tracks } from '../data/listeningGrade5';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
@@ -41,6 +42,12 @@ export function ListeningScreen({ level, speech, sfx, onBack, onFinish }: Props)
           câu, và chỉ xem lời thoại khi cần.
         </p>
         <TrackList tracks={mine} onPick={(t) => { sfx('click'); setTrack(t); }} />
+        <h2 className="mt-6 mb-1 text-base font-extrabold text-rose-600">Thử thách lớp 5 🔥</h2>
+        <p className="mb-2 text-sm font-bold text-slate-500">
+          Đoạn dài hơn, nói nhanh hơn, câu hỏi phải suy luận. Chủ đề: bóng đá, game, vũ trụ, robot,
+          làm video, cá mập, bóng rổ.
+        </p>
+        <TrackList tracks={grade5Tracks} onPick={(t) => { sfx('click'); setTrack(t); }} />
         {others.length > 0 && (
           <>
             <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-500">Bài của cấp khác</h2>

@@ -241,3 +241,29 @@ test('TOEFL Primary: phần nghe có nút loa, không lộ lời thoại, nộp 
   );
   expect(overflow, 'đề TOEFL làm tràn ngang').toBeLessThanOrEqual(1);
 });
+
+test('thử thách lớp 5: có mục riêng, bài dài mở được và chấm đúng', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Nghe & Hiểu/ }).click();
+  await expect(page.getByText('Thử thách lớp 5 🔥')).toBeVisible();
+
+  await page.getByRole('button', { name: /Mười phút cuối trận/ }).click();
+  await expectTappable(page, /Nghe cả bài/);
+
+  // Lời thoại phải ẩn cho tới khi bé tự bấm xem.
+  await expect(page.getByText('their defenders are much taller than us', { exact: false })).toHaveCount(0);
+  await page.getByRole('button', { name: /Xem lời thoại/ }).click();
+  await expect(page.getByText('their defenders are much taller than us', { exact: false }).first()).toBeVisible();
+
+  // Trả lời đúng cả 4 câu rồi kiểm điểm.
+  for (const label of [
+    /Vì hậu vệ đối phương cao hơn/,
+    /Chạy sau lưng hậu vệ/,
+    /Vì mất bóng thì đối phương sẽ ghi thêm bàn/,
+    /Hoà 2-2/,
+  ]) {
+    await page.getByRole('button', { name: label }).click();
+  }
+  await page.getByRole('button', { name: /Chấm bài|NỘP BÀI|Kiểm tra/ }).click();
+  await expect(page.getByText('4/4')).toBeVisible();
+});
