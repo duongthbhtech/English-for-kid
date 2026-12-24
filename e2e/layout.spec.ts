@@ -245,7 +245,11 @@ test('TOEFL Primary: phần nghe có nút loa, không lộ lời thoại, nộp 
 test('thử thách lớp 5: có mục riêng, bài dài mở được và chấm đúng', async ({ page }) => {
   await enterAsKid(page);
   await page.getByRole('button', { name: /Nghe & Hiểu/ }).click();
-  await expect(page.getByText('Thử thách lớp 5 🔥')).toBeVisible();
+  const heading = page.getByText('Thử thách lớp 5 🔥');
+  await expect(heading).toBeVisible();
+  // Phải nằm trong màn hình đầu tiên, không bắt bé cuộn mới thấy.
+  const box = await heading.boundingBox();
+  expect(box!.y, 'mục lớp 5 rơi xuống dưới màn hình đầu').toBeLessThan(page.viewportSize()!.height);
 
   await page.getByRole('button', { name: /Mười phút cuối trận/ }).click();
   await expectTappable(page, /Nghe cả bài/);

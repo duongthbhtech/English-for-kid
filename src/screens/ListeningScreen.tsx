@@ -51,13 +51,19 @@ export function ListeningScreen({ level, speech, sfx, onBack, onFinish }: Props)
           Nghe đoạn hội thoại hoặc podcast, rồi trả lời câu hỏi. Bé có thể nghe chậm lại, nghe lại từng
           câu, và chỉ xem lời thoại khi cần.
         </p>
-        <TrackList tracks={mine} onPick={(t) => { sfx('click'); setTrack(t); }} />
-        <h2 className="mt-6 mb-1 text-base font-extrabold text-rose-600">Thử thách lớp 5 🔥</h2>
+        {/* Để trên cùng: trên máy 360px, đặt dưới danh sách cấp của bé thì tiêu đề rơi
+            xuống y≈960 — phải cuộn qua 3 bài mới thấy, nên bé tưởng là chưa có. */}
+        <h2 className="mb-1 text-base font-extrabold text-rose-600">Thử thách lớp 5 🔥</h2>
         <p className="mb-2 text-sm font-bold text-slate-500">
           Đoạn dài hơn, nói nhanh hơn, câu hỏi phải suy luận. Chủ đề: bóng đá, game, vũ trụ, robot,
           làm video, cá mập, bóng rổ.
         </p>
         <TrackList tracks={grade5Tracks} onPick={(t) => { sfx('click'); setTrack(t); }} />
+
+        <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-500">
+          Bài cấp {LEVEL_META[level].label} của bé
+        </h2>
+        <TrackList tracks={mine} onPick={(t) => { sfx('click'); setTrack(t); }} />
         {others.length > 0 && (
           <>
             <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-500">Bài của cấp khác</h2>
