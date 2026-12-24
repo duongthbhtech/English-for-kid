@@ -13,7 +13,12 @@ export function countWords(text: string): number {
 }
 
 export function isFreeText(q: ExamQuestion): boolean {
-  return q.kind === 'fillBlank' || q.kind === 'rewrite' || q.kind === 'paragraph';
+  return (
+    q.kind === 'fillBlank' ||
+    q.kind === 'rewrite' ||
+    q.kind === 'cueWrite' ||
+    q.kind === 'paragraph'
+  );
 }
 
 /**

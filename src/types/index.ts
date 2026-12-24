@@ -125,7 +125,12 @@ export type QuestionKind =
   | 'trueFalse'       // đúng / sai / không đề cập
   | 'fillBlank'       // tự gõ từ vào chỗ trống (chấm tự động)
   | 'rewrite'         // viết lại câu cùng nghĩa (chấm tự động, nới lỏng)
-  | 'paragraph';      // viết đoạn 50-70 từ (không chấm máy, có bài mẫu)
+  | 'paragraph'       // viết đoạn 50-70 từ (không chấm máy, có bài mẫu)
+  | 'phonetics'       // chọn từ có phần gạch chân phát âm khác
+  | 'stress'          // chọn từ có trọng âm rơi vào vị trí khác
+  | 'synonym'         // chọn từ ĐỒNG nghĩa với từ gạch chân
+  | 'antonym'         // chọn từ TRÁI nghĩa với từ gạch chân
+  | 'cueWrite';       // dùng từ gợi ý viết thành câu hoàn chỉnh
 
 export interface ExamChoice {
   id: string;

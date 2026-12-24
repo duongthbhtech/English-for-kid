@@ -70,16 +70,50 @@ describe('tổng điểm', () => {
   });
 });
 
-describe('đề thi thử vào lớp 6', () => {
-  it('đúng 8 phần, có đồng hồ, có đủ các dạng tự gõ', () => {
-    const e = entranceExams[0];
-    expect(e.sections).toHaveLength(8);
-    expect(e.durationMinutes).toBe(30);
-    expect(e.format).toBe('entrance');
-    const kinds = new Set(e.sections.flatMap((s) => s.questions.map((q) => q.kind)));
-    expect(kinds.has('fillBlank')).toBe(true);
-    expect(kinds.has('rewrite')).toBe(true);
-    expect(kinds.has('paragraph')).toBe(true);
+const countQ = (e: (typeof entranceExams)[number]) =>
+  e.sections.reduce((n, s) => n + s.questions.length, 0);
+
+describe('bộ đề thi thử vào lớp 6', () => {
+  it('có đủ ba trường, mỗi đề đúng số câu theo cấu trúc công khai', () => {
+    const byId = Object.fromEntries(entranceExams.map((e) => [e.id, e]));
+    expect(Object.keys(byId).sort()).toEqual(['cg-mock-1', 'ltv-mock-1', 'ntt-mock-1']);
+    // Nguyễn Tất Thành: bảng cấu trúc nguồn cộng ra 25 câu, 8 phần, 30 phút.
+    expect(countQ(byId['ntt-mock-1'])).toBe(25);
+    expect(byId['ntt-mock-1'].sections).toHaveLength(8);
+    expect(byId['ntt-mock-1'].durationMinutes).toBe(30);
+    // Cầu Giấy: 40 câu, 45 phút.
+    expect(countQ(byId['cg-mock-1'])).toBe(40);
+    expect(byId['cg-mock-1'].durationMinutes).toBe(45);
+    // Lương Thế Vinh: 40 câu. Nguồn KHÔNG ghi thời gian nên đề này không bật đồng hồ.
+    expect(countQ(byId['ltv-mock-1'])).toBe(40);
+    expect(byId['ltv-mock-1'].durationMinutes).toBeUndefined();
+  });
+
+  it('mọi đề đều ghi rõ nguồn tham chiếu và là định dạng thi', () => {
+    for (const e of entranceExams) {
+      expect(e.format).toBe('entrance');
+      expect(e.source?.length, e.id).toBeGreaterThan(20);
+      expect(e.note?.length, e.id).toBeGreaterThan(10);
+    }
+  });
+
+  it('phủ đủ các dạng câu mà ba trường dùng', () => {
+    const kinds = new Set(entranceExams.flatMap((e) => e.sections.flatMap((s) => s.questions.map((q) => q.kind))));
+    for (const k of ['fillBlank', 'rewrite', 'paragraph', 'phonetics', 'stress', 'synonym', 'antonym', 'cueWrite'] as const) {
+      expect(kinds.has(k), `thiếu dạng ${k}`).toBe(true);
+    }
+  });
+
+  it('câu ngữ âm và trọng âm phải có đúng 4 phương án', () => {
+    for (const e of entranceExams) {
+      for (const sec of e.sections) {
+        for (const q of sec.questions) {
+          if (q.kind === 'phonetics' || q.kind === 'stress') {
+            expect(q.choices, `${q.id}`).toHaveLength(4);
+          }
+        }
+      }
+    }
   });
 
   it('mọi câu đều chấm được hoặc có bài mẫu', () => {
@@ -90,7 +124,7 @@ describe('đề thi thử vào lớp 6', () => {
           if (q.kind === 'paragraph') {
             expect(q.modelAnswer, `${q.id} thiếu bài mẫu`).toBeTruthy();
             expect(q.wordRange, `${q.id} thiếu khoảng số từ`).toBeTruthy();
-          } else if (q.kind === 'fillBlank' || q.kind === 'rewrite') {
+          } else if (q.kind === 'fillBlank' || q.kind === 'rewrite' || q.kind === 'cueWrite') {
             expect(q.acceptedAnswers?.length, `${q.id} thiếu đáp án`).toBeGreaterThan(0);
             expect(gradeQuestion(q, q.acceptedAnswers![0])).toBe('correct');
           } else {

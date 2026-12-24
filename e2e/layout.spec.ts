@@ -92,7 +92,7 @@ test('game: thanh nút dưới cùng không tràn', async ({ page }) => {
 test('thi thử vào 6: đồng hồ chạy, ô tự gõ dùng được, nút không tràn', async ({ page }) => {
   await enterAsKid(page);
   await page.getByRole('button', { name: /Làm đề/ }).click();
-  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Đề số 1/ }).click();
+  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Nguyễn Tất Thành/ }).click();
 
   // đồng hồ đếm ngược thật
   const clock = page.locator('span.tabular-nums');

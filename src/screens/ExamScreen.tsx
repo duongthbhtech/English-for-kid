@@ -557,7 +557,13 @@ function FreeTextAnswer({
         disabled={submitted}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={q.kind === 'fillBlank' ? 'Gõ một từ…' : 'Viết tiếp phần còn lại…'}
+        placeholder={
+          q.kind === 'fillBlank'
+            ? 'Gõ một từ…'
+            : q.kind === 'cueWrite'
+              ? 'Viết cả câu hoàn chỉnh…'
+              : 'Viết tiếp phần còn lại…'
+        }
         className="w-full min-h-[52px] rounded-2xl border-2 border-slate-300 px-3 py-2.5 text-lg font-bold disabled:bg-slate-50"
       />
       {submitted && q.acceptedAnswers?.length ? (

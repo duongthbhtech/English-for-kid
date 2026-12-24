@@ -184,7 +184,7 @@ src/
 │   └── admin/     AdminPanel, TopicEditor
 ├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
 │                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
-│                  pet.ts (loài, phòng, hành động), lessons.ts (lộ trình bài học),
+│                  pet.ts (loài, phòng, hành động), lessons.ts (60 bài học),
 │                  rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSync, useSpeech, useSoundFx, useProgress
 ├── lib/           supabase.ts (client, cấu hình lúc chạy)
@@ -285,18 +285,33 @@ Xem ở hai chỗ:
 
 - **Bé**: ngay trong mục *Làm đề* — tổng số lần, điểm trung bình, điểm cao nhất, và từng lần kèm
   mũi tên cho biết tiến bộ hay đi xuống so với lần trước.
-- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* của từng bé.
+- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* hoặc *Tiến độ bài học* của từng bé.
+  Phần tiến độ đếm riêng **số bước luyện nói đã làm**, và nhắc nếu bé chưa làm bước nào — bước
+  này cần micro nên dễ bị bỏ qua nhất.
 
 Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
 
-### Thi thử vào lớp 6 🏫
+### Thi thử vào lớp 6 🏫 — 3 trường, 105 câu
 
-Một đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** (dạng THCS & THPT Nguyễn Tất Thành),
-theo tài liệu cấu trúc công khai: **30 phút · 8 phần · trình độ A2** (từ vựng chạm B1) ·
-**không có phần nghe**.
+Ba đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** của ba trường, theo tài liệu cấu trúc
+công khai. Cả ba đều **không có phần nghe**.
+
+| Đề | Số câu | Thời gian | Đặc điểm |
+|---|---|---|---|
+| **Nguyễn Tất Thành** | 25 · 8 phần | 30 phút | Có **viết đoạn 50–70 từ** |
+| **Cầu Giấy** | 40 · 4 phần | 45 phút | Có **ngữ âm & trọng âm**, từ đồng/trái nghĩa; không viết đoạn |
+| **Lương Thế Vinh** | 40 · 9 phần | *không rõ* | Nặng phần viết (10/40 câu tự viết), có tìm lỗi sai |
+
+> Nguồn công khai **không ghi thời gian làm bài** của Lương Thế Vinh, nên đề đó **không bật đồng
+> hồ** — thà thiếu còn hơn bịa ra một con số.
+
+Các dạng câu bổ sung cho hai trường mới: **ngữ âm** (phần gạch chân phát âm khác), **trọng âm**,
+**từ đồng nghĩa / trái nghĩa**, và **dùng từ gợi ý viết thành câu** (tự gõ, chấm nới lỏng).
+
+#### Cấu trúc đề Nguyễn Tất Thành
 
 | Phần | Số câu | Dạng |
 |---|---|---|
@@ -364,6 +379,9 @@ kèm giải thích.
 
 Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
 
+**18 bài, mỗi chủ đề đúng 3 bài phủ đủ cả 3 cấp.** Trước đây chỉ có 9 bài và lệch hẳn — Trường Học
+có 3 bài còn 4 chủ đề khác mỗi chủ đề 1 bài.
+
 ## 📘 Lộ trình bài học
 
 Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
@@ -403,7 +421,11 @@ phủ đúng 46 từ của chủ đề.
 **Cách hoạt động:**
 
 - Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
-  xong cả 3 bước mới mở bài kế tiếp.
+  xong hết các bước mới mở bài kế tiếp.
+- **Bài 3, 6 và 10 có thêm 2 bước nghe-nói**: 🙌 Simon Says rồi 🎤 Thử thách giao tiếp.
+  Trước đây cả 60 bài không có bước nào luyện nói — app hứa dạy *giao tiếp*, có sẵn hệ chấm phát
+  âm qua mic và 72 bước hội thoại, nhưng lộ trình chính lại không dẫn bé tới đó. **18 bài** giờ
+  có luyện nói.
 - Trò chơi trong bài **chỉ dùng từ đã học tới bài đó** — bài 1 chỉ 5 từ nên rất nhẹ, bài 3 đã
   có 15 từ để ôn. Sang cấp mới thì lại bắt đầu từ nhỏ.
 - Bài **tự nâng cấp độ theo nội dung**: bài 1–3 cấp Mầm Xanh, 4–6 Khám Phá, 7–10 Siêu Sao.
@@ -557,18 +579,33 @@ Xem ở hai chỗ:
 
 - **Bé**: ngay trong mục *Làm đề* — tổng số lần, điểm trung bình, điểm cao nhất, và từng lần kèm
   mũi tên cho biết tiến bộ hay đi xuống so với lần trước.
-- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* của từng bé.
+- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* hoặc *Tiến độ bài học* của từng bé.
+  Phần tiến độ đếm riêng **số bước luyện nói đã làm**, và nhắc nếu bé chưa làm bước nào — bước
+  này cần micro nên dễ bị bỏ qua nhất.
 
 Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
 
-### Thi thử vào lớp 6 🏫
+### Thi thử vào lớp 6 🏫 — 3 trường, 105 câu
 
-Một đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** (dạng THCS & THPT Nguyễn Tất Thành),
-theo tài liệu cấu trúc công khai: **30 phút · 8 phần · trình độ A2** (từ vựng chạm B1) ·
-**không có phần nghe**.
+Ba đề mô phỏng **cấu trúc kỳ thi tuyển sinh vào lớp 6** của ba trường, theo tài liệu cấu trúc
+công khai. Cả ba đều **không có phần nghe**.
+
+| Đề | Số câu | Thời gian | Đặc điểm |
+|---|---|---|---|
+| **Nguyễn Tất Thành** | 25 · 8 phần | 30 phút | Có **viết đoạn 50–70 từ** |
+| **Cầu Giấy** | 40 · 4 phần | 45 phút | Có **ngữ âm & trọng âm**, từ đồng/trái nghĩa; không viết đoạn |
+| **Lương Thế Vinh** | 40 · 9 phần | *không rõ* | Nặng phần viết (10/40 câu tự viết), có tìm lỗi sai |
+
+> Nguồn công khai **không ghi thời gian làm bài** của Lương Thế Vinh, nên đề đó **không bật đồng
+> hồ** — thà thiếu còn hơn bịa ra một con số.
+
+Các dạng câu bổ sung cho hai trường mới: **ngữ âm** (phần gạch chân phát âm khác), **trọng âm**,
+**từ đồng nghĩa / trái nghĩa**, và **dùng từ gợi ý viết thành câu** (tự gõ, chấm nới lỏng).
+
+#### Cấu trúc đề Nguyễn Tất Thành
 
 | Phần | Số câu | Dạng |
 |---|---|---|
@@ -636,6 +673,9 @@ kèm giải thích.
 
 Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
 
+**18 bài, mỗi chủ đề đúng 3 bài phủ đủ cả 3 cấp.** Trước đây chỉ có 9 bài và lệch hẳn — Trường Học
+có 3 bài còn 4 chủ đề khác mỗi chủ đề 1 bài.
+
 ## 📘 Lộ trình bài học
 
 Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
@@ -675,7 +715,11 @@ phủ đúng 46 từ của chủ đề.
 **Cách hoạt động:**
 
 - Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
-  xong cả 3 bước mới mở bài kế tiếp.
+  xong hết các bước mới mở bài kế tiếp.
+- **Bài 3, 6 và 10 có thêm 2 bước nghe-nói**: 🙌 Simon Says rồi 🎤 Thử thách giao tiếp.
+  Trước đây cả 60 bài không có bước nào luyện nói — app hứa dạy *giao tiếp*, có sẵn hệ chấm phát
+  âm qua mic và 72 bước hội thoại, nhưng lộ trình chính lại không dẫn bé tới đó. **18 bài** giờ
+  có luyện nói.
 - Trò chơi trong bài **chỉ dùng từ đã học tới bài đó** — bài 1 chỉ 5 từ nên rất nhẹ, bài 3 đã
   có 15 từ để ôn. Sang cấp mới thì lại bắt đầu từ nhỏ.
 - Bài **tự nâng cấp độ theo nội dung**: bài 1–3 cấp Mầm Xanh, 4–6 Khám Phá, 7–10 Siêu Sao.
