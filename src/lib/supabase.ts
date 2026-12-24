@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 const CONFIG_KEY = 'kea.supabase.v1';
 
@@ -98,11 +98,19 @@ export function validateConfig(url: string, anonKey: string): string | null {
 
 let client: SupabaseClient | null = null;
 
-/** Trả về null nếu gia đình chưa bật đồng bộ — app vẫn chạy offline bình thường. */
-export function getClient(): SupabaseClient | null {
+/**
+ * Trả về null nếu gia đình chưa bật đồng bộ — app vẫn chạy offline bình thường.
+ *
+ * SDK Supabase được NẠP ĐỘNG: trước đây nó bị import tĩnh nên nằm trong gói
+ * chính, tức mọi người đều tải ~230 KB cho một tính năng tuỳ chọn mà phần lớn
+ * không bật. Nay chỉ tải khi gia đình thật sự kết nối dự án.
+ */
+export async function getClient(): Promise<SupabaseClient | null> {
   if (client) return client;
   const cfg = loadConfig();
   if (!cfg) return null;
+  const { createClient } = await import('@supabase/supabase-js');
+  if (client) return client; // tránh tạo hai lần khi gọi song song
   client = createClient(normalizeProjectUrl(cfg.url) ?? cfg.url, cfg.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'kea.sb-auth' },
   });

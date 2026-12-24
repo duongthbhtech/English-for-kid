@@ -74,20 +74,32 @@ export function useSync() {
   const running = useRef(false);
 
   useEffect(() => {
-    const sb = getClient();
-    if (!sb) {
-      setState('off');
-      return;
-    }
-    void sb.auth.getSession().then(({ data }) => {
+    let unsub: (() => void) | undefined;
+    let cancelled = false;
+
+    void (async () => {
+      const sb = await getClient();
+      if (cancelled) return;
+      if (!sb) {
+        setState('off');
+        return;
+      }
+      const { data } = await sb.auth.getSession();
+      if (cancelled) return;
       setSession(data.session);
       setState(data.session ? 'idle' : 'signed-out');
-    });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
-      setSession(s);
-      setState(s ? 'idle' : 'signed-out');
-    });
-    return () => sub.subscription.unsubscribe();
+
+      const { data: sub } = sb.auth.onAuthStateChange((_e, s) => {
+        setSession(s);
+        setState(s ? 'idle' : 'signed-out');
+      });
+      unsub = () => sub.subscription.unsubscribe();
+    })();
+
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, [configured]);
 
   const connect = useCallback((url: string, anonKey: string): string | null => {
@@ -100,7 +112,7 @@ export function useSync() {
   }, []);
 
   const disconnect = useCallback(async () => {
-    const sb = getClient();
+    const sb = await getClient();
     await sb?.auth.signOut();
     saveConfig(null);
     setConfigured(false);
@@ -115,7 +127,7 @@ export function useSync() {
    */
   const signUp = useCallback(
     async (email: string, password: string): Promise<SignUpResult> => {
-      const sb = getClient();
+      const sb = await getClient();
       if (!sb) return { status: 'error', message: 'Chưa kết nối Supabase.' };
 
       const { data, error: e } = await sb.auth.signUp({ email: email.trim(), password });
@@ -133,7 +145,7 @@ export function useSync() {
   );
 
   const signIn = useCallback(async (email: string, password: string): Promise<string | null> => {
-    const sb = getClient();
+    const sb = await getClient();
     if (!sb) return 'Chưa kết nối Supabase.';
     const { error: e } = await sb.auth.signInWithPassword({ email: email.trim(), password });
     if (e) return translateAuthError(e.message);
@@ -141,12 +153,13 @@ export function useSync() {
   }, []);
 
   const signOut = useCallback(async () => {
-    await getClient()?.auth.signOut();
+    const sb = await getClient();
+    await sb?.auth.signOut();
   }, []);
 
   /** Một vòng đồng bộ đầy đủ. Trả về chuỗi lỗi, hoặc null nếu xong. */
   const syncNow = useCallback(async (): Promise<string | null> => {
-    const sb = getClient();
+    const sb = await getClient();
     const familyId = session?.user?.id;
     if (!sb || !familyId) return 'Chưa đăng nhập tài khoản gia đình.';
     if (running.current) return null;

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactElement } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState, type ReactElement } from 'react';
 import { Header } from './components/layout/Header';
 import { WinOverlay } from './components/ui/WinOverlay';
 import { LevelUpOverlay } from './components/ui/LevelUpOverlay';
@@ -16,10 +16,17 @@ import type { GameProps } from './components/games/types';
 import { LoginScreen } from './screens/LoginScreen';
 import { HomeMap } from './screens/HomeMap';
 import { TopicHub } from './screens/TopicHub';
-import { PetRoom } from './screens/PetRoom';
-import { ExamScreen } from './screens/ExamScreen';
-import { ListeningScreen } from './screens/ListeningScreen';
-import { AdminPanel } from './screens/admin/AdminPanel';
+const PetRoom = lazy(() => import('./screens/PetRoom').then((m) => ({ default: m.PetRoom })));
+/**
+ * Tách gói: ba màn này kéo theo phần lớn dữ liệu nặng (5 đề nâng cao, đề thi
+ * thử, 18 bài nghe, dữ liệu thú cưng). Bé vào bản đồ chơi game thì không cần
+ * tải chúng — chỉ tải khi thật sự mở.
+ */
+const ExamScreen = lazy(() => import('./screens/ExamScreen').then((m) => ({ default: m.ExamScreen })));
+const ListeningScreen = lazy(() =>
+  import('./screens/ListeningScreen').then((m) => ({ default: m.ListeningScreen })),
+);
+const AdminPanel = lazy(() => import('./screens/admin/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import { LEVEL_STAGES } from './data/levels';
 import { findLesson, lessonTopic } from './data/lessons';
 import { useAuth } from './hooks/useAuth';
@@ -53,6 +60,16 @@ const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
   speak: SpeakRoleplay,
 };
 
+/** Hiện trong lúc tải phần đã tách gói. */
+function Loading() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <p className="text-5xl animate-bounce">⏳</p>
+      <p className="mt-3 text-lg font-extrabold text-slate-600">Đang mở, chờ bé một chút nhé…</p>
+    </div>
+  );
+}
+
 export default function App() {
   const auth = useAuth();
   const content = useContent();
@@ -71,7 +88,11 @@ export default function App() {
   }
 
   if (auth.currentUser.role === 'admin') {
-    return <AdminPanel auth={auth} content={content} sync={sync} />;
+    return (
+      <Suspense fallback={<Loading />}>
+        <AdminPanel auth={auth} content={content} sync={sync} />
+      </Suspense>
+    );
   }
 
   return <KidApp account={auth.currentUser} onLogout={auth.logout} content={content} sync={sync} />;
@@ -273,6 +294,7 @@ function KidApp({
       )}
 
       {view.name === 'exam' && (
+        <Suspense fallback={<Loading />}>
         <ExamScreen
           topics={topics}
           privateExams={content.privateExams}
@@ -283,9 +305,11 @@ function KidApp({
           onBack={goMap}
           onFinish={recordExam}
         />
+        </Suspense>
       )}
 
       {view.name === 'listen' && (
+        <Suspense fallback={<Loading />}>
         <ListeningScreen
           level={progress.level}
           speech={speech}
@@ -293,9 +317,11 @@ function KidApp({
           onBack={goMap}
           onFinish={recordExam}
         />
+        </Suspense>
       )}
 
       {view.name === 'pet' && (
+        <Suspense fallback={<Loading />}>
         <PetRoom
           progress={progress}
           topics={topics}
@@ -306,6 +332,7 @@ function KidApp({
           onBuyFood={buyFood}
           onSetPet={setPet}
         />
+        </Suspense>
       )}
 
       {justUnlocked && (
