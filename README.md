@@ -382,6 +382,26 @@ kèm giải thích.
 **18 bài, mỗi chủ đề đúng 3 bài phủ đủ cả 3 cấp.** Trước đây chỉ có 9 bài và lệch hẳn — Trường Học
 có 3 bài còn 4 chủ đề khác mỗi chủ đề 1 bài.
 
+### Thử thách lớp 5 🔥
+
+Thêm 8 bài dài 11–12 lượt thoại, mỗi bài 4 câu hỏi phải suy luận mới trả lời được
+(`src/data/listeningGrade5.ts`). Chủ đề ngoài 6 hòn đảo: bóng đá, giờ chơi game, eSports,
+sao Hoả, robot, làm video, cá mập, bóng rổ. Mục này **luôn hiện**, bé ở cấp nào cũng vào được.
+
+### Phát bản thu mp3 thay giọng máy
+
+Trang quản trị → tab **Âm thanh 🔊**: nạp mp3 từ máy (từng file hoặc cả thư mục đã giải nén).
+File nằm trong IndexedDB của chính trình duyệt đó — **không** vào repo, **không** vào bản sao lưu,
+**không** lên Supabase, vì bản thu của sách có bản quyền còn repo này công khai.
+
+Khoá file = tên file bỏ đuôi, hạ chữ thường. Nội dung tra theo thứ tự: `audioKey` khai báo trong
+data → nếu không có thì **id** của bài nghe / phần thi / câu hỏi. Đặt tên
+`g5-football-match.mp3` là bài đó có bản thu ngay, khỏi sửa code.
+
+Chưa nạp file thì mọi màn hình giữ nguyên giọng máy như trước. Có file rồi thì màn nghe hiện
+trình phát thật (tua, lùi 5 giây, tốc độ chậm/thật) và **vẫn giữ** giọng máy bên dưới để nghe
+tách từng câu.
+
 ## 📘 Lộ trình bài học
 
 Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
