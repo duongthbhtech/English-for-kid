@@ -2,7 +2,7 @@ import type { PetSpecies, PetState } from '../types';
 
 /**
  * 10 loài để bé sưu tầm. Mỗi loài chỉ khai báo MÀU + vài đặc điểm (tai, đuôi, sừng…);
- * phần vẽ nằm ở PetAvatar, nên thêm loài mới là thêm một object ở đây.
+ * phần vẽ nằm ở petParts, nên thêm loài mới là thêm một object ở đây.
  *
  * `unlock` cố ý gắn vào việc học: muốn bế kỳ lân thì phải có sao, phải xong bài học.
  * 4 loài đầu mở sẵn để bé có bạn chơi ngay từ phút đầu.
@@ -11,52 +11,52 @@ export const PET_SPECIES: PetSpecies[] = [
   {
     id: 'cat', nameVi: 'Mèo', nameEn: 'Kitten', sound: 'Meow! Play with me!',
     unlock: { kind: 'free' },
-    art: { body: '#ffd9a0', shade: '#f0b36b', belly: '#fff6e9', ears: 'pointed', tail: 'long', whiskers: true, eggTint: '#fff3e0' },
+    art: { body: '#ffdfae', shade: '#eda95c', belly: '#fff8ec', ears: 'pointed', tail: 'long', whiskers: true, stripes: true, eggTint: '#fff3e0' },
   },
   {
     id: 'dog', nameVi: 'Cún', nameEn: 'Puppy', sound: 'Woof woof! I missed you!',
     unlock: { kind: 'free' },
-    art: { body: '#e0ae73', shade: '#bb8549', belly: '#fbeeda', ears: 'round', tail: 'curl', eggTint: '#fbe9cf' },
+    art: { body: '#fffdf0', shade: '#d8c6c4', belly: '#fffef8', ears: 'floppy', tail: 'curl', bow: '#ffffff', eggTint: '#fffbea' },
   },
   {
     id: 'bunny', nameVi: 'Thỏ', nameEn: 'Bunny', sound: 'I love carrots!',
     unlock: { kind: 'free' },
-    art: { body: '#f0ecff', shade: '#d4ccf5', belly: '#ffffff', ears: 'long', tail: 'puff', eggTint: '#f3f0ff' },
+    art: { body: '#f3efff', shade: '#c9bdee', belly: '#ffffff', ears: 'long', tail: 'puff', bow: '#ffb3c8', eggTint: '#f3f0ff' },
   },
   {
     id: 'chick', nameVi: 'Gà con', nameEn: 'Chick', sound: 'Cheep cheep!',
     unlock: { kind: 'free' },
-    art: { body: '#ffe08a', shade: '#f3c04a', belly: '#fff8dc', ears: 'none', tail: 'puff', beak: true, eggTint: '#fff4cc' },
+    art: { body: '#ffe58f', shade: '#f0b73c', belly: '#fff8dc', ears: 'none', tail: 'none', beak: true, tuft: true, eggTint: '#fff4cc' },
   },
   {
     id: 'panda', nameVi: 'Gấu trúc', nameEn: 'Panda', sound: 'I love bamboo!',
     unlock: { kind: 'stars', n: 20 },
-    art: { body: '#f8f8fb', shade: '#3c3c48', belly: '#ffffff', ears: 'round', tail: 'puff', eyePatch: true, eggTint: '#f2f2f6' },
+    art: { body: '#ffffff', shade: '#54505f', belly: '#ffffff', limb: '#54505f', ears: 'round', tail: 'none', eyePatch: true, eggTint: '#f2f2f6' },
   },
   {
     id: 'fox', nameVi: 'Cáo', nameEn: 'Fox', sound: 'I am quick and clever!',
     unlock: { kind: 'lessons', n: 3 },
-    art: { body: '#ff9f5a', shade: '#e2703a', belly: '#fff1e3', ears: 'pointed', tail: 'long', whiskers: true, eggTint: '#ffe6d2' },
+    art: { body: '#ffa764', shade: '#dd6a35', belly: '#fff6ec', ears: 'pointed', earInner: '#7a3b2e', tail: 'bushy', mask: 'cheeks', eggTint: '#ffe6d2' },
   },
   {
     id: 'frog', nameVi: 'Ếch', nameEn: 'Frog', sound: 'Ribbit! Jump with me!',
     unlock: { kind: 'exams', n: 2 },
-    art: { body: '#8fd98a', shade: '#5fae5c', belly: '#ebfbe6', ears: 'none', tail: 'none', eggTint: '#e4f7e0' },
+    art: { body: '#a5e39a', shade: '#5fae5c', belly: '#f0fce9', ears: 'none', tail: 'none', bumps: true, noNose: true, eggTint: '#e4f7e0' },
   },
   {
     id: 'penguin', nameVi: 'Cánh cụt', nameEn: 'Penguin', sound: 'It is cold out here!',
     unlock: { kind: 'stars', n: 45 },
-    art: { body: '#5a6a8a', shade: '#38425c', belly: '#ffffff', ears: 'none', tail: 'none', beak: true, eggTint: '#e7ebf5' },
+    art: { body: '#7386ad', shade: '#46536f', belly: '#ffffff', ears: 'none', tail: 'none', beak: true, mask: 'face', eggTint: '#e7ebf5' },
   },
   {
     id: 'dino', nameVi: 'Khủng long', nameEn: 'Dino', sound: 'Roar! I am a baby dino!',
     unlock: { kind: 'lessons', n: 6 },
-    art: { body: '#86d7c6', shade: '#4fae9b', belly: '#effff9', ears: 'none', tail: 'long', ridge: true, eggTint: '#dff7f0' },
+    art: { body: '#9be3d3', shade: '#4fae9b', belly: '#f1fff9', ears: 'none', tail: 'long', ridge: true, noNose: true, eggTint: '#dff7f0' },
   },
   {
     id: 'unicorn', nameVi: 'Kỳ lân', nameEn: 'Unicorn', sound: 'Magic time! Sparkle sparkle!',
     unlock: { kind: 'stars', n: 80 },
-    art: { body: '#ffd9f0', shade: '#f3a8d8', belly: '#ffffff', ears: 'pointed', tail: 'long', horn: true, mane: '#b79cff', eggTint: '#ffeaf7' },
+    art: { body: '#fff3fb', shade: '#eab3da', belly: '#ffffff', ears: 'pointed', tail: 'long', horn: true, mane: '#c4a8ff', eggTint: '#ffeaf7' },
   },
 ];
 

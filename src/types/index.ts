@@ -286,8 +286,8 @@ export interface PetState {
   accessories: string[];
 }
 
-type EarShape = 'round' | 'pointed' | 'long' | 'tiny' | 'none';
-type TailShape = 'curl' | 'puff' | 'long' | 'none';
+type EarShape = 'round' | 'pointed' | 'long' | 'floppy' | 'none';
+type TailShape = 'curl' | 'puff' | 'long' | 'bushy' | 'none';
 
 export interface PetArt {
   /** Màu thân chính. */
@@ -310,6 +310,24 @@ export interface PetArt {
   whiskers?: boolean;
   /** Mảng quanh mắt (gấu trúc). */
   eyePatch?: boolean;
+  /** Màu nét viền; bỏ trống thì nâu đậm. */
+  line?: string;
+  /** Màu riêng cho tai và chân (gấu trúc). */
+  limb?: string;
+  /** Màu lòng tai; bỏ trống thì hồng. */
+  earInner?: string;
+  /** Mảng sáng trên mặt: hai má (cáo) hoặc cả mặt (cánh cụt). */
+  mask?: 'cheeks' | 'face';
+  /** Vằn trên trán (mèo). */
+  stripes?: boolean;
+  /** Chỏm lông trên đỉnh đầu (gà con). */
+  tuft?: boolean;
+  /** Mắt lồi trên đỉnh đầu (ếch). */
+  bumps?: boolean;
+  /** Không vẽ mũi (ếch, khủng long). */
+  noNose?: boolean;
+  /** Màu nơ đeo cổ. */
+  bow?: string;
   /** Vỏ trứng khi còn là trứng. */
   eggTint?: string;
 }

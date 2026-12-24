@@ -6,7 +6,10 @@ import { PetAvatar } from './PetAvatar';
 import type { PetArt, UserProgress } from '../../types';
 
 /** Loài chưa mở khoá vẽ thành bóng xám — bé thấy dáng con thú mà chưa thấy màu. */
-const SHADOW: Partial<PetArt> = { body: '#c9ccd6', shade: '#aab0bd', belly: '#dfe2ea', mane: undefined };
+const SHADOW: Partial<PetArt> = {
+  body: '#d5d8e0', shade: '#aab0bd', belly: '#e6e8ee', line: '#8b92a3',
+  limb: undefined, earInner: '#aab0bd', mane: undefined, bow: undefined,
+};
 
 /**
  * Bảng thú: cả 10 loài trong một bảng.

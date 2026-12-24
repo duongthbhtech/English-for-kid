@@ -87,14 +87,14 @@ test('thú diễn lại hành động vừa bấm rồi về đứng yên', asyn
     ['Sân chơi', 'Chơi cùng', 'play'],
     ['Vệ sinh', 'Đi vệ sinh', 'toilet'],
   ] as const) {
-    await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 4000 });
+    await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 7000 });
     await page.getByRole('button', { name: new RegExp(room) }).first().click();
     await page.getByRole('button', { name: new RegExp(action) }).first().click();
     await expect(avatar, `bấm ${action} mà thú không diễn`).toHaveAttribute('data-doing', doing);
   }
 
   // Diễn xong thì tự về đứng yên, không kẹt mãi ở một hành động.
-  await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 4000 });
+  await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 7000 });
 });
 
 test('hồ sơ thử nghiệm: mở sẵn mọi thứ và không đụng tới hồ sơ của bé', async ({ page }) => {

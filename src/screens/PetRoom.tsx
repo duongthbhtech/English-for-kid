@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { PetAvatar, type PetDoing } from '../components/pet/PetAvatar';
 import { PetDex } from '../components/pet/PetDex';
@@ -39,6 +39,8 @@ const NEEDS = ['hunger', 'clean', 'happy', 'energy', 'bladder'] as const;
 const ROOM_DOING: Partial<Record<RoomId, PetDoing>> = {
   kitchen: 'eat', bathroom: 'bath', toilet: 'toilet', bedroom: 'sleep', playground: 'play',
 };
+/** Đủ lâu để bé xem trọn cảnh (đi vệ sinh có hai nhịp), vẫn ngắn hơn bong bóng thoại 6 giây. */
+const DOING_MS = 4800;
 const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 
 export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
@@ -50,6 +52,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const [toast, setToast] = useState('');
   // Thú diễn lại hành động vừa bấm trong vài giây rồi về đứng yên.
   const [doing, setDoing] = useState<PetDoing>(null);
+  const [eating, setEating] = useState<string>();
   const [tab, setTab] = useState<'care' | 'shop'>('care');
   const [slotTab, setSlotTab] = useState<(typeof ACCESSORY_SLOTS)[number]['id']>('hat');
 
@@ -63,10 +66,14 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
     return () => window.clearInterval(id);
   }, [egg, pet]);
 
+  // Giữ lại hẹn giờ: bấm liên tiếp thì lần bấm trước không được cắt ngang lần sau.
+  const doingTimer = useRef<number | undefined>(undefined);
   const playDoing = useCallback((d: PetDoing) => {
+    window.clearTimeout(doingTimer.current);
     setDoing(d);
-    window.setTimeout(() => setDoing(null), 2600);
+    if (d) doingTimer.current = window.setTimeout(() => setDoing(null), DOING_MS);
   }, []);
+  useEffect(() => () => window.clearTimeout(doingTimer.current), []);
 
   const species = speciesOf(pet.species);
   const stage = stageOf(pet.carePoints);
@@ -83,11 +90,15 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const back = worn.find((a) => a.slot === 'back');
   const aura = worn.find((a) => a.slot === 'aura');
 
+  // Cùng lý do với doingTimer: câu trước hết giờ không được tắt luôn câu đang nói.
+  const bubbleTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(bubbleTimer.current), []);
   const say = useCallback(
     (en: string, vi: string) => {
       setBubble({ en, vi });
       speak(en, { rate: 0.8, pitch: 1.3 });
-      setTimeout(() => setBubble(null), 6000);
+      window.clearTimeout(bubbleTimer.current);
+      bubbleTimer.current = window.setTimeout(() => setBubble(null), 6000);
     },
     [speak],
   );
@@ -122,6 +133,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       const item = shop.find((f) => f.vocabId === vocabId);
       if (!item || !canFeed(pet, vocabId)) return;
       sfx('correct');
+      setEating(item.emoji);
       playDoing('eat');
       const { pet: after, grewUp } = applyFeed(pet, item);
       onSetPet(after);
@@ -203,14 +215,22 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           )}
         </AnimatePresence>
 
-        <div className="relative grid place-items-center min-h-[140px]">
+        <div className="relative grid place-items-center min-h-[140px] pt-4 pb-1">
+          {/* Đi ngủ thì tắt đèn. */}
+          <span
+            aria-hidden
+            className={`absolute -inset-x-2 inset-y-0 rounded-3xl bg-indigo-950/70 transition-opacity duration-700 ${
+              doing === 'sleep' ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
           {/* Vòng sáng sau lưng thú: nền phòng đổi màu theo tâm trạng, thiếu vòng này
               thì thú màu trắng/hồng chìm hẳn vào nền. */}
           <span
             aria-hidden
-            className="absolute h-[150px] w-[150px] rounded-full bg-white/55 blur-[2px]"
+            className={`absolute h-[150px] w-[150px] rounded-full bg-white/55 blur-[2px] transition-opacity ${
+              doing === 'sleep' ? 'opacity-0' : 'opacity-100'
+            }`}
           />
-          {hat && <span className="absolute -top-1 z-10 text-4xl">{hat.emoji}</span>}
           <motion.button
             type="button"
             aria-label={`Vuốt ve ${pet.name}`}
@@ -218,9 +238,10 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               sfx('click');
               say(species.sound, 'Thú cưng kêu lên vui vẻ!');
             }}
-            animate={petMood === 'sad' ? { y: [0, -3, 0] } : { y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: petMood === 'sad' ? 2.4 : 1.8 }}
-            className="grid place-items-center"
+            // Đang diễn thì đứng yên, không thì bồn tắm với cái giường cũng nhún theo.
+            animate={doing ? { y: 0 } : { y: [0, petMood === 'sad' ? -2 : -5, 0] }}
+            transition={doing ? { duration: 0.2 } : { repeat: Infinity, duration: petMood === 'sad' ? 2.4 : 1.8 }}
+            className="relative grid place-items-center"
           >
             <PetAvatar
               art={species.art}
@@ -229,11 +250,10 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               size={120 + stage * 26}
               hatching={egg && hatchProgress(pet) >= 0.75}
               doing={doing}
+              food={eating}
+              wear={{ hat: hat?.emoji, face: face?.emoji, neck: neck?.emoji, back: back?.emoji }}
             />
           </motion.button>
-          {face && <span className="absolute bottom-6 text-3xl">{face.emoji}</span>}
-          {neck && <span className="absolute bottom-1 text-2xl">{neck.emoji}</span>}
-          {back && <span className="absolute left-1 top-4 text-3xl">{back.emoji}</span>}
           {aura && (
             <>
               <motion.span
@@ -254,7 +274,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               </motion.span>
             </>
           )}
-          <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>
+          {!doing && <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>}
         </div>
 
         <p className="mt-1 text-center text-sm font-extrabold text-black/60">
@@ -299,6 +319,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
             onClick={() => {
               sfx('click');
               setRoom(r.id);
+              playDoing(null);
               setTab('care');
             }}
             className={`min-h-[60px] rounded-2xl border-b-4 px-1 py-1.5 text-center ${

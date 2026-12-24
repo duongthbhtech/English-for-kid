@@ -242,9 +242,12 @@ nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xu�
 ### 🐾 Bảng thú — 10 loài, nuôi được nhiều con
 
 Thú **vẽ bằng SVG ngay trong code**, không dùng emoji: emoji do hệ điều hành vẽ nên mỗi máy ra
-một con khác nhau và không con nào baby. Công thức cute: đầu to hơn thân · mắt to có hai đốm sáng ·
-má hồng · chân ngắn mập. Thú biết chớp mắt, vui thì lấp lánh, buồn thì sụp mí và mếu.
-Tỉ lệ đầu/thân đổi theo giai đoạn — sơ sinh đầu to nhất, lớn lên thì cao dần.
+một con khác nhau. Phong cách **sticker**: viền nâu đậm · đầu bè to hơn thân · mắt to nằm thấp, hai
+đốm sáng · má hồng có đốm · bóng mềm ở mép dưới · vòng trắng bao ngoài. Thú biết chớp mắt, vui thì
+lấp lánh, buồn thì cau mày và mếu. Tỉ lệ đầu/thân đổi theo giai đoạn — sơ sinh đầu to nhất.
+
+- `petParts.tsx` vẽ con thú · `petScenes.tsx` vẽ đạo cụ từng hành động · `PetAvatar.tsx` ghép lại.
+- Thêm loài mới là thêm một object `art` trong `src/data/pet.ts`.
 
 **Mỗi loài một con riêng.** Trước đây bấm đổi loài là con đang nuôi biến thành loài khác, công
 chăm sóc của con cũ mất ý nghĩa. Giờ bé bế một con, các con khác nằm ở chuồng.
@@ -262,9 +265,17 @@ chăm sóc của con cũ mất ý nghĩa. Giờ bé bế một con, các con kh�
 Loài còn khoá hiện thành **bóng xám** kèm điều kiện và **số đang có trên số cần** (`25/45`), để bé
 biết còn thiếu bao nhiêu chứ không chỉ biết là chưa được.
 
-Thú **diễn lại hành động** bé vừa bấm trong ~2,6 giây rồi về đứng yên: tắm thì nhắm mắt, đội bọt
-xà phòng, bong bóng bay lên · ngủ thì nhắm mắt, thở chậm, chữ `z` bay lên · ăn thì há miệng nhai ·
-chơi thì nhún nhảy, tim bay · đi vệ sinh thì thở phào.
+Thú **diễn lại hành động** bé vừa bấm trong ~4,8 giây, có đạo cụ để nhìn là biết đang làm gì:
+
+| Hành động | Cảnh |
+|---|---|
+| Tắm | ngồi trong bồn, vòi sen chảy, bọt đội đầu, miếng bọt biển kỳ má, vịt cao su |
+| Vệ sinh | ngồi bồn cầu ôm bụng rặn đỏ mặt, 2 giây sau thở phào lấp lánh |
+| Ngủ | phòng tắt đèn, nằm giường đắp chăn, đội mũ ngủ, trăng sao và chữ Z |
+| Chơi | giơ tay tâng bóng trên bãi cỏ, tim bay |
+| Ăn | đúng món bé vừa cho bay từ bát lên miệng |
+
+Phụ kiện gắn vào người thú nên cử động theo; lúc tắm và ngủ thì cởi ra.
 
 Con ở chuồng **không bao giờ đói hay bẩn đi** — bỏ quên một con vì đang nuôi con khác không phải
 lỗi của bé — và được chia **1/4** công chăm sóc của con đang bế, nên vẫn lớn theo, chỉ chậm hơn.
