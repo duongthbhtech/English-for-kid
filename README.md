@@ -229,7 +229,32 @@ nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xu�
 - Cần khoảng **9 lần ủ ≈ 3 phút** là nở.
 - Thanh tiến độ hiện phần trăm, và trứng **nứt dần** (🥚 → 🐣) khi đạt 75%.
 - Trứng **nguội dần** nếu bỏ quên, nhưng không bao giờ hỏng.
-- Chọn loài trước khi nở cũng được.
+
+### 🐾 Bảng thú — 10 loài, nuôi được nhiều con
+
+Thú **vẽ bằng SVG ngay trong code**, không dùng emoji: emoji do hệ điều hành vẽ nên mỗi máy ra
+một con khác nhau và không con nào baby. Công thức cute: đầu to hơn thân · mắt to có hai đốm sáng ·
+má hồng · chân ngắn mập. Thú biết chớp mắt, vui thì lấp lánh, buồn thì sụp mí và mếu.
+Tỉ lệ đầu/thân đổi theo giai đoạn — sơ sinh đầu to nhất, lớn lên thì cao dần.
+
+**Mỗi loài một con riêng.** Trước đây bấm đổi loài là con đang nuôi biến thành loài khác, công
+chăm sóc của con cũ mất ý nghĩa. Giờ bé bế một con, các con khác nằm ở chuồng.
+
+| Loài | Mở khoá bằng |
+|---|---|
+| Mèo · Cún · Thỏ · Gà con | có sẵn |
+| Gấu trúc | 20 ngôi sao |
+| Cáo | học xong 3 bài |
+| Ếch | làm 2 lần đề hoặc bài nghe |
+| Cánh cụt | 45 ngôi sao |
+| Khủng long | học xong 6 bài |
+| Kỳ lân | 80 ngôi sao |
+
+Loài còn khoá hiện thành **bóng xám** kèm điều kiện và **số đang có trên số cần** (`25/45`), để bé
+biết còn thiếu bao nhiêu chứ không chỉ biết là chưa được.
+
+Con ở chuồng **không bao giờ đói hay bẩn đi** — bỏ quên một con vì đang nuôi con khác không phải
+lỗi của bé — và được chia **1/4** công chăm sóc của con đang bế, nên vẫn lớn theo, chỉ chậm hơn.
 
 **Thú lớn lên** qua 4 giai đoạn (Trứng 🥚 → Sơ sinh → Nhỡ → Trưởng thành) theo *điểm chăm sóc*
 tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
