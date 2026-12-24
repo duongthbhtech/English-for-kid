@@ -169,3 +169,38 @@ describe('useProgress: tiến độ tách theo cấp & mở khoá', () => {
     expect(b.result.current.progress.stars).toBe(0);
   });
 });
+
+describe('đổi phụ kiện-thức-ăn cũ sang hệ thức ăn', () => {
+  // Xương / cà rốt / bánh từng là "phụ kiện slot food". Khi tách hệ, số sao bé
+  // đã bỏ ra không được mất trắng — phải thành phần ăn trong tủ lạnh.
+  it('món cũ thành phần ăn, và biến khỏi danh sách phụ kiện', () => {
+    localStorage.setItem(
+      'kea.progress.v2.kid-old-food',
+      JSON.stringify({
+        level: 'level1',
+        petName: 'Mít',
+        petAccessories: ['cap', 'bone', 'carrot', 'cupcake'],
+        pet: {
+          species: 'dog', name: 'Mít', bornAt: '2026-01-01T00:00:00.000Z', carePoints: 50,
+          hunger: 80, clean: 80, happy: 80, energy: 80, bladder: 80, warmth: 60,
+          lastTick: new Date().toISOString(),
+          food: {}, accessories: ['cap', 'bone', 'carrot', 'cupcake'],
+        },
+      }),
+    );
+
+    const p = loadProgressFor('kid-old-food');
+    expect(p.pet!.accessories).toEqual(['cap']);
+    expect(p.pet!.food['treat-bone']).toBe(1);
+    expect(p.pet!.food['fo-carrot']).toBe(1);
+    expect(p.pet!.food['treat-biscuit']).toBe(1);
+    // petAccessories cũ cũng phải được dọn theo để hai nơi không lệch nhau.
+    expect(p.petAccessories).toEqual(['cap']);
+  });
+
+  it('hồ sơ không có món cũ thì giữ nguyên', () => {
+    const p = loadProgressFor('kid-brand-new');
+    expect(p.pet!.accessories).toEqual([]);
+    expect(p.pet!.food).toEqual({});
+  });
+});

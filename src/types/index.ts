@@ -84,7 +84,7 @@ export interface PetAccessory {
   emoji: string;
   label: string;
   cost: number;
-  slot: 'hat' | 'face' | 'food';
+  slot: 'hat' | 'face' | 'neck' | 'back' | 'aura';
 }
 
 export interface Account {

@@ -5,6 +5,8 @@ import {
 } from '../petLogic';
 import { PET_ACTIONS, newPet, stageOf } from '../../data/pet';
 import { topics } from '../../data/topics';
+import { ACCESSORY_SLOTS, accessories } from '../../data/rewards';
+import { foodByCategory } from '../petLogic';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 const act = (id: string) => PET_ACTIONS.find((a) => a.id === id)!;
@@ -210,5 +212,54 @@ describe('ấp trứng', () => {
     const r = incubate(grown);
     expect(r.pet.carePoints).toBe(100);
     expect(canIncubate(grown)).toBe(false);
+  });
+});
+
+describe('phân loại thức ăn & phụ kiện', () => {
+  const shop = foodShop(topics);
+
+  it('có đủ 5 nhóm thức ăn, nhóm đồ cho thú đứng đầu', () => {
+    const groups = foodByCategory(shop);
+    expect(groups.map((g) => g.id)).toEqual(['treat', 'fruit', 'main', 'sweet', 'drink']);
+    expect(groups[0].items.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('đồ chuyên cho thú làm thú vui hơn hẳn đồ thường', () => {
+    const bone = shop.find((f) => f.vocabId === 'treat-bone')!;
+    const rice = shop.find((f) => f.word === 'rice')!;
+    expect(bone.happyBonus).toBeGreaterThan(0);
+    expect(rice.happyBonus).toBe(0);
+
+    const pet = { ...newPet(), happy: 50, carePoints: 100 };
+    const withBone = applyFeed(addFood(pet, bone.vocabId), bone).pet;
+    const withRice = applyFeed(addFood(pet, rice.vocabId), rice).pet;
+    expect(withBone.happy).toBeGreaterThan(withRice.happy);
+  });
+
+  it('mọi món đều có từ tiếng Anh, nghĩa và câu ví dụ — mua cũng là học', () => {
+    for (const f of shop) {
+      expect(f.word.trim(), f.vocabId).toBeTruthy();
+      expect(f.meaningVi.trim(), f.vocabId).toBeTruthy();
+      expect(f.sentence.trim().length, f.vocabId).toBeGreaterThan(8);
+      expect(f.emoji.trim(), f.vocabId).toBeTruthy();
+    }
+  });
+
+  it('không có vocabId trùng nhau giữa đồ cho thú và từ vựng', () => {
+    const ids = shop.map((f) => f.vocabId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('phụ kiện chỉ còn đồ mặc, không còn nhóm thức ăn', () => {
+    const slots = new Set(accessories.map((a) => a.slot));
+    expect(slots.has('food' as never)).toBe(false);
+    for (const sl of ACCESSORY_SLOTS) {
+      expect(accessories.filter((a) => a.slot === sl.id).length, sl.id).toBeGreaterThan(2);
+    }
+  });
+
+  it('không có phụ kiện nào trùng id', () => {
+    const ids = accessories.map((a) => a.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

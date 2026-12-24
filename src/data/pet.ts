@@ -39,13 +39,13 @@ export const INCUBATE_POINTS = 3;
  * Phải chờ bấy nhiêu giây giữa hai lần ủ.
  *
  * Có thời gian chờ để việc ấp ra việc ấp: bấm liên tục không nở ngay được.
- * 60 giây × ~9 lần ≈ 9 phút — đủ để bé cảm nhận "đang ấp" mà vẫn nở trong
+ * 20 giây × ~9 lần ≈ 3 phút — đủ để bé cảm nhận "đang ấp" mà vẫn nở trong
  * một buổi chơi, không phải chờ sang hôm sau.
  */
-export const INCUBATE_COOLDOWN_SEC = 60;
+export const INCUBATE_COOLDOWN_SEC = 20;
 
 /** Trứng nguội dần nếu bỏ quên. */
-export const WARMTH_DECAY_PER_HOUR = 20;
+export const WARMTH_DECAY_PER_HOUR = 60;
 
 export interface PetAction {
   id: string;
@@ -98,7 +98,19 @@ export const ROOMS = [
 
 export type RoomId = (typeof ROOMS)[number]['id'];
 
-/** Giá và độ no của một phần ăn, suy từ chính từ vựng chủ đề đồ ăn. */
+/* ------------------------- Thức ăn ------------------------- */
+
+export const FOOD_CATEGORIES = [
+  { id: 'treat', label: 'Đồ cho thú', emoji: '🦴' },
+  { id: 'fruit', label: 'Trái cây', emoji: '🍎' },
+  { id: 'main', label: 'Món chính', emoji: '🍚' },
+  { id: 'sweet', label: 'Đồ ngọt', emoji: '🍰' },
+  { id: 'drink', label: 'Đồ uống', emoji: '🥛' },
+] as const;
+
+export type FoodCategory = (typeof FOOD_CATEGORIES)[number]['id'];
+
+/** Giá và độ no của một phần ăn. */
 export interface FoodItem {
   vocabId: string;
   word: string;
@@ -107,7 +119,51 @@ export interface FoodItem {
   sentence: string;
   cost: number;
   nutrition: number;
+  category: FoodCategory;
+  /** Đồ chuyên cho thú thì thú thích hơn, vui thêm nhiều. */
+  happyBonus: number;
 }
+
+/**
+ * Xếp từ vựng chủ đề Food vào nhóm. Từ nào không có trong bảng này thì vào
+ * "Món chính" — thêm từ mới ở trang quản trị vẫn mua được ngay.
+ */
+export const FOOD_CATEGORY_BY_ID: Record<string, FoodCategory> = {
+  'fo-apple': 'fruit', 'fo-pear': 'fruit', 'fo-banana': 'fruit', 'fo-grapes': 'fruit',
+  'fo-strawberry': 'fruit', 'fo-pineapple': 'fruit', 'fo-watermelon': 'fruit',
+  'fo-blueberry': 'fruit', 'fo-tomato': 'fruit',
+  'fo-milk': 'drink', 'fo-tea': 'drink', 'fo-water': 'drink', 'fo-yogurt': 'drink',
+  'fo-cake': 'sweet', 'fo-candy': 'sweet', 'fo-pie': 'sweet', 'fo-jam': 'sweet',
+  'fo-cookie': 'sweet', 'fo-honey': 'sweet', 'fo-chocolate': 'sweet',
+  'fo-pancakes': 'sweet', 'fo-dessert': 'sweet',
+};
+
+/**
+ * Đồ ăn dành riêng cho thú cưng — không nằm trong chủ đề từ vựng, nhưng vẫn là
+ * từ tiếng Anh thật kèm nghĩa và câu ví dụ, nên mua đồ cho thú cũng là học từ.
+ */
+export const PET_TREATS: FoodItem[] = [
+  { vocabId: 'treat-bone', word: 'bone', meaningVi: 'khúc xương', emoji: '🦴',
+    sentence: 'My dog loves a big bone.', cost: 3, nutrition: 22, category: 'treat', happyBonus: 10 },
+  { vocabId: 'treat-biscuit', word: 'biscuit', meaningVi: 'bánh quy giòn', emoji: '🍘',
+    sentence: 'Here is a biscuit for you.', cost: 3, nutrition: 18, category: 'treat', happyBonus: 8 },
+  { vocabId: 'treat-petfood', word: 'pet food', meaningVi: 'thức ăn cho thú', emoji: '🥫',
+    sentence: 'I open a tin of pet food.', cost: 4, nutrition: 30, category: 'treat', happyBonus: 6 },
+  { vocabId: 'treat-catnip', word: 'catnip', meaningVi: 'cỏ bạc hà mèo', emoji: '🌿',
+    sentence: 'Cats go crazy for catnip.', cost: 5, nutrition: 12, category: 'treat', happyBonus: 16 },
+  { vocabId: 'treat-bamboo', word: 'bamboo', meaningVi: 'măng tre', emoji: '🎋',
+    sentence: 'The panda eats bamboo all day.', cost: 5, nutrition: 26, category: 'treat', happyBonus: 10 },
+  { vocabId: 'treat-hay', word: 'hay', meaningVi: 'cỏ khô', emoji: '🌾',
+    sentence: 'The horse is eating hay.', cost: 3, nutrition: 20, category: 'treat', happyBonus: 7 },
+  { vocabId: 'treat-seeds', word: 'seeds', meaningVi: 'hạt', emoji: '🌰',
+    sentence: 'Birds like to eat seeds.', cost: 3, nutrition: 16, category: 'treat', happyBonus: 8 },
+  { vocabId: 'treat-worm', word: 'worm', meaningVi: 'con giun', emoji: '🪱',
+    sentence: 'The early bird catches the worm.', cost: 2, nutrition: 14, category: 'treat', happyBonus: 9 },
+  { vocabId: 'treat-icecream', word: 'ice cream', meaningVi: 'kem', emoji: '🍦',
+    sentence: 'Just one spoon of ice cream!', cost: 6, nutrition: 15, category: 'treat', happyBonus: 20 },
+  { vocabId: 'treat-birthday', word: 'birthday cake', meaningVi: 'bánh sinh nhật', emoji: '🎂',
+    sentence: 'Happy birthday! Blow out the candles.', cost: 10, nutrition: 35, category: 'treat', happyBonus: 30 },
+];
 
 export const NEED_META: Record<keyof typeof DECAY_PER_HOUR, { label: string; emoji: string; low: string }> = {
   hunger: { label: 'No bụng', emoji: '🍖', low: 'Tớ đói rồi, cho tớ ăn nhé!' },

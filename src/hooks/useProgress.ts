@@ -58,9 +58,37 @@ function migrate(raw: Partial<UserProgress> & { completedGames?: unknown }): Use
       accessories: merged.petAccessories ?? [],
     };
   }
+  merged.pet = migrateFoodAccessories(merged.pet);
   // Tính hao hụt cho khoảng thời gian app đóng.
   merged.pet = applyDecay(merged.pet);
+  merged.petAccessories = merged.pet.accessories;
   return merged;
+}
+
+/**
+ * Trước đây xương / cà rốt / bánh cupcake là "phụ kiện slot food" — sai chỗ, vì
+ * giờ đồ ăn đã thành hệ riêng. Đổi những món đã mua thành phần ăn tương ứng bỏ
+ * vào tủ lạnh, để số sao bé từng bỏ ra không mất trắng.
+ */
+const OLD_FOOD_ACCESSORIES: Record<string, string> = {
+  bone: 'treat-bone',
+  carrot: 'fo-carrot',
+  cupcake: 'treat-biscuit',
+};
+
+function migrateFoodAccessories(pet: PetState): PetState {
+  const stale = pet.accessories.filter((id) => id in OLD_FOOD_ACCESSORIES);
+  if (!stale.length) return pet;
+  const food = { ...pet.food };
+  for (const id of stale) {
+    const foodId = OLD_FOOD_ACCESSORIES[id];
+    food[foodId] = (food[foodId] ?? 0) + 1;
+  }
+  return {
+    ...pet,
+    accessories: pet.accessories.filter((id) => !(id in OLD_FOOD_ACCESSORIES)),
+    food,
+  };
 }
 
 export function loadProgressFor(accountId: string): UserProgress {

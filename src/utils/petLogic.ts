@@ -7,7 +7,14 @@ import {
   WARMTH_DECAY_PER_HOUR,
   stageOf,
 } from '../data/pet';
-import type { PetAction, FoodItem } from '../data/pet';
+import {
+  FOOD_CATEGORIES,
+  FOOD_CATEGORY_BY_ID,
+  PET_TREATS,
+  type FoodCategory,
+  type FoodItem,
+  type PetAction,
+} from '../data/pet';
 import type { PetState, Topic } from '../types';
 
 const NEEDS = ['hunger', 'clean', 'happy', 'energy', 'bladder'] as const;
@@ -81,7 +88,7 @@ export function applyFeed(pet: PetState, item: FoodItem): ActionResult {
     ...pet,
     carePoints: pet.carePoints + 3,
     hunger: clamp(pet.hunger + item.nutrition),
-    happy: clamp(pet.happy + 4),
+    happy: clamp(pet.happy + 4 + (item.happyBonus ?? 0)),
     bladder: clamp(pet.bladder - 12),
     food: { ...pet.food, [item.vocabId]: (pet.food[item.vocabId] ?? 0) - 1 },
   };
@@ -119,13 +126,13 @@ export function toNextStage(carePoints: number): { need: number; next: number } 
 }
 
 /**
- * Cửa hàng đồ ăn lấy thẳng từ vựng chủ đề đồ ăn — mua và cho ăn cũng là học từ.
- * Giá và độ no suy từ cấp độ của từ: từ càng nâng cao thì càng đắt và càng no.
+ * Cửa hàng đồ ăn = đồ chuyên cho thú + từ vựng chủ đề Food — mua và cho ăn cũng
+ * là học từ. Với từ vựng, giá và độ no suy từ cấp độ: từ càng nâng cao thì càng
+ * đắt và càng no.
  */
 export function foodShop(topics: Topic[]): FoodItem[] {
   const topic = topics.find((t) => t.id === 'food');
-  if (!topic) return [];
-  return topic.vocab.map((v) => {
+  const fromVocab: FoodItem[] = (topic?.vocab ?? []).map((v) => {
     const tier = v.levels.includes('level1') ? 1 : v.levels.includes('level2') ? 2 : 3;
     return {
       vocabId: v.id,
@@ -135,8 +142,21 @@ export function foodShop(topics: Topic[]): FoodItem[] {
       sentence: v.sentence,
       cost: tier,
       nutrition: 12 + tier * 6,
+      category: FOOD_CATEGORY_BY_ID[v.id] ?? 'main',
+      happyBonus: 0,
     };
   });
+  return [...PET_TREATS, ...fromVocab];
+}
+
+/** Gom cửa hàng theo nhóm, bỏ nhóm rỗng. */
+export function foodByCategory(items: FoodItem[]): { id: FoodCategory; label: string; emoji: string; items: FoodItem[] }[] {
+  return FOOD_CATEGORIES.map((c) => ({
+    id: c.id,
+    label: c.label,
+    emoji: c.emoji,
+    items: items.filter((i) => i.category === c.id),
+  })).filter((g) => g.items.length > 0);
 }
 
 /* ----------------------- Giai đoạn trứng ----------------------- */

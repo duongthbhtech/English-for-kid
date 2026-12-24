@@ -143,10 +143,10 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 123 test
+### Test — 3 tầng, 133 test
 
 ```bash
-npm test        # 107 test logic + tương tác (vitest)
+npm test        # 117 test logic + tương tác (vitest)
 npm run test:e2e   # 16 test layout trên Chromium thật (~22s)
 npm run test:all   # cả hai
 ```
@@ -222,9 +222,9 @@ Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
 Thú mới **luôn là một quả trứng**, và trứng thì cần **ấp** chứ không tắm hay cho ăn được —
 nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xuất hiện sau khi nở.
 
-- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 60 giây** mới ủ tiếp được
+- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 20 giây** mới ủ tiếp được
   (nút chuyển thành đồng hồ đếm ngược). Bấm liên tục không nở ngay được — việc ấp ra việc ấp.
-- Cần khoảng **9 lần ủ ≈ 9 phút** là nở. Đủ để bé cảm nhận "đang ấp" mà vẫn nở trong một buổi chơi.
+- Cần khoảng **9 lần ủ ≈ 3 phút** là nở.
 - Thanh tiến độ hiện phần trăm, và trứng **nứt dần** (🥚 → 🐣) khi đạt 75%.
 - Trứng **nguội dần** nếu bỏ quên, nhưng không bao giờ hỏng.
 - Chọn loài trước khi nở cũng được.
@@ -233,10 +233,27 @@ nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xu�
 tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
 tiến hoá riêng.
 
-**Gắn với việc học:** cửa hàng đồ ăn lấy thẳng **từ vựng chủ đề Food** trong app — mua `milk`,
-cho ăn thì thú nói *"Yum! milk. I drink milk."* kèm nghĩa tiếng Việt. Từ càng nâng cao thì càng
-đắt và càng no. Mọi hành động đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*)
-và có nút 🔊 nghe lại.
+### Thức ăn và phụ kiện là hai hệ riêng
+
+**Thức ăn — 5 nhóm, 28 món:**
+
+| Nhóm | Gồm |
+|---|---|
+| 🦴 Đồ cho thú | `bone`, `biscuit`, `pet food`, `catnip`, `bamboo`, `hay`, `seeds`, `worm`, `ice cream`, `birthday cake` |
+| 🍎 Trái cây · 🍚 Món chính · 🍰 Đồ ngọt · 🥛 Đồ uống | lấy thẳng từ **từ vựng chủ đề Food** |
+
+Đồ chuyên cho thú thì **thú thích hơn hẳn** (có `happyBonus`), còn từ vựng chủ đề thì từ nâng cao
+sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câu ví dụ** — mua `bone` thì app đọc
+*"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
+
+**Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
+Mỗi vị trí mặc được một món; cánh, áo choàng và hào quang được vẽ quanh thú (hào quang còn xoay).
+
+> Trước đây xương/cà rốt/bánh bị để nhầm làm "phụ kiện", giờ đã chuyển sang hệ thức ăn. Ai đã mua
+> rồi thì những món đó **tự thành phần ăn trong tủ lạnh** — số sao đã bỏ ra không mất.
+
+Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*) và nút
+🔊 nghe lại.
 
 > Thiết kế có chủ ý: **thú không bao giờ chết**, chỉ số không xuống dưới 0, và hao hụt bị chặn ở
 > 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,
@@ -426,9 +443,9 @@ Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
 Thú mới **luôn là một quả trứng**, và trứng thì cần **ấp** chứ không tắm hay cho ăn được —
 nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xuất hiện sau khi nở.
 
-- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 60 giây** mới ủ tiếp được
+- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 20 giây** mới ủ tiếp được
   (nút chuyển thành đồng hồ đếm ngược). Bấm liên tục không nở ngay được — việc ấp ra việc ấp.
-- Cần khoảng **9 lần ủ ≈ 9 phút** là nở. Đủ để bé cảm nhận "đang ấp" mà vẫn nở trong một buổi chơi.
+- Cần khoảng **9 lần ủ ≈ 3 phút** là nở.
 - Thanh tiến độ hiện phần trăm, và trứng **nứt dần** (🥚 → 🐣) khi đạt 75%.
 - Trứng **nguội dần** nếu bỏ quên, nhưng không bao giờ hỏng.
 - Chọn loài trước khi nở cũng được.
@@ -437,10 +454,27 @@ nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xu�
 tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
 tiến hoá riêng.
 
-**Gắn với việc học:** cửa hàng đồ ăn lấy thẳng **từ vựng chủ đề Food** trong app — mua `milk`,
-cho ăn thì thú nói *"Yum! milk. I drink milk."* kèm nghĩa tiếng Việt. Từ càng nâng cao thì càng
-đắt và càng no. Mọi hành động đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*)
-và có nút 🔊 nghe lại.
+### Thức ăn và phụ kiện là hai hệ riêng
+
+**Thức ăn — 5 nhóm, 28 món:**
+
+| Nhóm | Gồm |
+|---|---|
+| 🦴 Đồ cho thú | `bone`, `biscuit`, `pet food`, `catnip`, `bamboo`, `hay`, `seeds`, `worm`, `ice cream`, `birthday cake` |
+| 🍎 Trái cây · 🍚 Món chính · 🍰 Đồ ngọt · 🥛 Đồ uống | lấy thẳng từ **từ vựng chủ đề Food** |
+
+Đồ chuyên cho thú thì **thú thích hơn hẳn** (có `happyBonus`), còn từ vựng chủ đề thì từ nâng cao
+sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câu ví dụ** — mua `bone` thì app đọc
+*"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
+
+**Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
+Mỗi vị trí mặc được một món; cánh, áo choàng và hào quang được vẽ quanh thú (hào quang còn xoay).
+
+> Trước đây xương/cà rốt/bánh bị để nhầm làm "phụ kiện", giờ đã chuyển sang hệ thức ăn. Ai đã mua
+> rồi thì những món đó **tự thành phần ăn trong tủ lạnh** — số sao đã bỏ ra không mất.
+
+Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a bath!"*, *"Good night."*) và nút
+🔊 nghe lại.
 
 > Thiết kế có chủ ý: **thú không bao giờ chết**, chỉ số không xuống dưới 0, và hao hụt bị chặn ở
 > 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,

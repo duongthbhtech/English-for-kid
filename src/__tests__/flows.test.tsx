@@ -182,16 +182,45 @@ describe('Thú cưng ảo', () => {
   });
 
   // Hồi quy: buy() từng luôn trả về false nên luôn báo "Chưa đủ sao" dù đã mua được.
-  it('đủ sao thì báo đã nhận quà', async () => {
+  it('đủ sao thì báo đã nhận phụ kiện', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
     await earnStars(user, 2); // 4 sao
+    await hatchAndOpenPetRoom(user);
 
-    await user.click(await screen.findByRole('button', { name: /Thú cưng & sticker/i }));
-    await user.click(await screen.findByRole('button', { name: /Khúc xương/i }));
+    // Mũ lưỡi trai giá 4 sao, nằm ở nhóm Mũ nón (nhóm mở sẵn).
+    await user.click(await screen.findByRole('button', { name: /Mũ lưỡi trai/i }));
 
-    expect(await screen.findByText(/Đã nhận Khúc xương/i)).toBeTruthy();
+    expect(await screen.findByText(/Đã nhận Mũ lưỡi trai/i)).toBeTruthy();
     expect(screen.queryByText(/Chưa đủ sao/i)).toBeNull();
+  });
+
+  it('phụ kiện chia theo vị trí mặc, đổi nhóm thì đổi danh sách', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await hatchAndOpenPetRoom(user);
+
+    expect(await screen.findByText(/Mũ nón — mỗi vị trí chỉ mặc được một món/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Vương miện vàng/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Cánh thiên thần/i })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Sau lưng/i }));
+    expect(await screen.findByRole('button', { name: /Cánh thiên thần/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Vương miện vàng/i })).toBeNull();
+  });
+
+  it('chợ chia theo nhóm, có nhóm đồ riêng cho thú', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await hatchAndOpenPetRoom(user);
+
+    await user.click(await screen.findByRole('button', { name: /Bếp/i }));
+    await user.click(screen.getByRole('button', { name: /Đi chợ/i }));
+
+    for (const group of ['Đồ cho thú', 'Trái cây', 'Món chính', 'Đồ ngọt', 'Đồ uống']) {
+      expect(await screen.findByText(new RegExp(group)), group).toBeTruthy();
+    }
+    expect(screen.getByRole('button', { name: /bone/i })).toBeTruthy();
   });
 
   it('không đủ sao thì báo thiếu sao', async () => {
