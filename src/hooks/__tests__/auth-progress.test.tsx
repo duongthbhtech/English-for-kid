@@ -61,7 +61,7 @@ describe('useProgress.buy', () => {
   it('trả về true khi đủ sao, và trừ đúng số sao', () => {
     const { result } = renderHook(() => useProgress('kid-1'));
     act(() => {
-      result.current.recordExam('exam', 10, 10); // +5 sao
+      result.current.recordExam({ examId: 'e1', title: 'Đề thử', kind: 'practice', score: 10, total: 10 }); // +5 sao
     });
     expect(result.current.progress.stars).toBe(5);
 
@@ -89,7 +89,7 @@ describe('useProgress.buy', () => {
   it('không mua lại món đã có', () => {
     const { result } = renderHook(() => useProgress('kid-3'));
     act(() => {
-      result.current.recordExam('exam', 10, 10);
+      result.current.recordExam({ examId: 'e1', title: 'Đề thử', kind: 'practice', score: 10, total: 10 });
     });
     act(() => {
       result.current.buy(3, 'sticker', 'star');

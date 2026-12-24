@@ -27,11 +27,31 @@ export const DECAY_PER_HOUR = {
   bladder: 9,
 } as const;
 
+/* ------------------------- Giai đoạn trứng ------------------------- */
+
+/** Điểm chăm sóc cần có để trứng nở (trùng mốc giai đoạn 1). */
+export const HATCH_AT = STAGE_THRESHOLDS[1];
+
+/** Mỗi lần ủ cộng bấy nhiêu điểm chăm sóc. */
+export const INCUBATE_POINTS = 3;
+
+/**
+ * Phải chờ bấy nhiêu giây giữa hai lần ủ.
+ *
+ * Có thời gian chờ để việc ấp ra việc ấp: bấm liên tục không nở ngay được.
+ * 60 giây × ~9 lần ≈ 9 phút — đủ để bé cảm nhận "đang ấp" mà vẫn nở trong
+ * một buổi chơi, không phải chờ sang hôm sau.
+ */
+export const INCUBATE_COOLDOWN_SEC = 60;
+
+/** Trứng nguội dần nếu bỏ quên. */
+export const WARMTH_DECAY_PER_HOUR = 20;
+
 export interface PetAction {
   id: string;
   label: string;
   emoji: string;
-  room: 'kitchen' | 'bathroom' | 'toilet' | 'bedroom' | 'playground';
+  room: 'incubator' | 'kitchen' | 'bathroom' | 'toilet' | 'bedroom' | 'playground';
   /** Câu tiếng Anh thú cưng/app nói khi làm hành động này. */
   say: string;
   sayVi: string;
@@ -40,6 +60,11 @@ export interface PetAction {
 }
 
 export const PET_ACTIONS: PetAction[] = [
+  {
+    id: 'incubate', label: 'Ủ ấm cho trứng', emoji: '🔥', room: 'incubator',
+    say: 'Keep me warm, please. I am almost ready!', sayVi: 'Ủ ấm cho tớ nhé. Tớ sắp nở rồi!',
+    effects: {}, carePoints: INCUBATE_POINTS,
+  },
   {
     id: 'bath', label: 'Tắm cho bé', emoji: '🛁', room: 'bathroom',
     say: 'Time for a bath! Now I am clean.', sayVi: 'Đến giờ tắm rồi! Giờ tớ sạch sẽ.',
@@ -63,6 +88,7 @@ export const PET_ACTIONS: PetAction[] = [
 ];
 
 export const ROOMS = [
+  { id: 'incubator', label: 'Phòng ấp', emoji: '🪺', bg: 'from-orange-200 to-amber-300' },
   { id: 'kitchen', label: 'Bếp', emoji: '🍽️', bg: 'from-amber-200 to-orange-300' },
   { id: 'bathroom', label: 'Nhà tắm', emoji: '🛁', bg: 'from-sky-200 to-cyan-300' },
   { id: 'toilet', label: 'Vệ sinh', emoji: '🚽', bg: 'from-lime-200 to-emerald-300' },
@@ -96,6 +122,7 @@ export function newPet(species = 'dog', name = 'Bông'): PetState {
   return {
     species, name, bornAt: now, carePoints: 0,
     hunger: 70, clean: 90, happy: 80, energy: 90, bladder: 90,
+    warmth: 60,
     lastTick: now, food: {}, accessories: [],
   };
 }

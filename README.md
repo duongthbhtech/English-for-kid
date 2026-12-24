@@ -143,11 +143,11 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 110 test
+### Test — 3 tầng, 123 test
 
 ```bash
-npm test        # 96 test logic + tương tác (vitest)
-npm run test:e2e   # 14 test layout trên Chromium thật (~20s)
+npm test        # 107 test logic + tương tác (vitest)
+npm run test:e2e   # 16 test layout trên Chromium thật (~22s)
 npm run test:all   # cả hai
 ```
 
@@ -217,6 +217,18 @@ Không chỉ là chỗ đổi sticker nữa — giờ là một game nuôi thú 
 **5 chỉ số** hao dần theo thời gian thực: No bụng · Sạch sẽ · Vui vẻ · Khoẻ · Nhẹ bụng.
 Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
 
+### Bắt đầu từ quả trứng 🪺
+
+Thú mới **luôn là một quả trứng**, và trứng thì cần **ấp** chứ không tắm hay cho ăn được —
+nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xuất hiện sau khi nở.
+
+- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 60 giây** mới ủ tiếp được
+  (nút chuyển thành đồng hồ đếm ngược). Bấm liên tục không nở ngay được — việc ấp ra việc ấp.
+- Cần khoảng **9 lần ủ ≈ 9 phút** là nở. Đủ để bé cảm nhận "đang ấp" mà vẫn nở trong một buổi chơi.
+- Thanh tiến độ hiện phần trăm, và trứng **nứt dần** (🥚 → 🐣) khi đạt 75%.
+- Trứng **nguội dần** nếu bỏ quên, nhưng không bao giờ hỏng.
+- Chọn loài trước khi nở cũng được.
+
 **Thú lớn lên** qua 4 giai đoạn (Trứng 🥚 → Sơ sinh → Nhỡ → Trưởng thành) theo *điểm chăm sóc*
 tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
 tiến hoá riêng.
@@ -246,6 +258,17 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 | 📖 Đọc & điền | Điền từ vào chỗ trống trong câu |
 | 💬 Giao tiếp | Chọn câu trả lời phù hợp với lời NPC |
 | 🚂 Trật tự câu | Chọn câu đúng thứ tự từ *(từ cấp 2)* |
+
+### Lưu điểm từng lần nộp bài 📊
+
+Mỗi lần nộp bài đều lưu lại: **tên đề, loại đề, điểm, số sao, thời điểm làm** (giữ 50 lần gần nhất).
+Xem ở hai chỗ:
+
+- **Bé**: ngay trong mục *Làm đề* — tổng số lần, điểm trung bình, điểm cao nhất, và từng lần kèm
+  mũi tên cho biết tiến bộ hay đi xuống so với lần trước.
+- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* của từng bé.
+
+Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
@@ -398,6 +421,18 @@ Không chỉ là chỗ đổi sticker nữa — giờ là một game nuôi thú 
 **5 chỉ số** hao dần theo thời gian thực: No bụng · Sạch sẽ · Vui vẻ · Khoẻ · Nhẹ bụng.
 Chỉ số nào dưới 40 thì thú nhắc bé bằng một câu dễ thương.
 
+### Bắt đầu từ quả trứng 🪺
+
+Thú mới **luôn là một quả trứng**, và trứng thì cần **ấp** chứ không tắm hay cho ăn được —
+nên khi còn là trứng, app chỉ mở **Phòng ấp**, các phòng khác xuất hiện sau khi nở.
+
+- Mỗi lần **Ủ ấm** cộng điểm ấp và làm trứng ấm lại, nhưng phải **chờ 60 giây** mới ủ tiếp được
+  (nút chuyển thành đồng hồ đếm ngược). Bấm liên tục không nở ngay được — việc ấp ra việc ấp.
+- Cần khoảng **9 lần ủ ≈ 9 phút** là nở. Đủ để bé cảm nhận "đang ấp" mà vẫn nở trong một buổi chơi.
+- Thanh tiến độ hiện phần trăm, và trứng **nứt dần** (🥚 → 🐣) khi đạt 75%.
+- Trứng **nguội dần** nếu bỏ quên, nhưng không bao giờ hỏng.
+- Chọn loài trước khi nở cũng được.
+
 **Thú lớn lên** qua 4 giai đoạn (Trứng 🥚 → Sơ sinh → Nhỡ → Trưởng thành) theo *điểm chăm sóc*
 tích luỹ từ mọi hành động. Càng lớn thì hình càng to. Có 6 loài để chọn, mỗi loài một chuỗi
 tiến hoá riêng.
@@ -427,6 +462,17 @@ Chọn phạm vi: đề tổng hợp (trộn mọi chủ đề) hoặc đề ri�
 | 📖 Đọc & điền | Điền từ vào chỗ trống trong câu |
 | 💬 Giao tiếp | Chọn câu trả lời phù hợp với lời NPC |
 | 🚂 Trật tự câu | Chọn câu đúng thứ tự từ *(từ cấp 2)* |
+
+### Lưu điểm từng lần nộp bài 📊
+
+Mỗi lần nộp bài đều lưu lại: **tên đề, loại đề, điểm, số sao, thời điểm làm** (giữ 50 lần gần nhất).
+Xem ở hai chỗ:
+
+- **Bé**: ngay trong mục *Làm đề* — tổng số lần, điểm trung bình, điểm cao nhất, và từng lần kèm
+  mũi tên cho biết tiến bộ hay đi xuống so với lần trước.
+- **Bố mẹ**: Quản trị → *Học viên* → mở mục *Điểm làm đề* của từng bé.
+
+Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
 tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.

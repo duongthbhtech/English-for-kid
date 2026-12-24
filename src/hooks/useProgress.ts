@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
 import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
-import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
+import type { ExamKind, GameId, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -162,16 +162,20 @@ export function useProgress(accountId: string) {
   );
 
   /** Ghi điểm một lần làm đề / nghe hiểu và thưởng sao theo tỉ lệ đúng. */
+  /**
+   * Ghi lại một lần nộp bài. Trước đây mọi đề đều lưu chung id 'exam' nên lịch sử
+   * không cho biết bé đã làm đề nào — nay lưu đủ id, tên và loại đề.
+   */
   const recordExam = useCallback(
-    (examId: string, score: number, total: number) => {
-      const earned = total > 0 ? Math.max(1, Math.round((score / total) * 5)) : 0;
+    (entry: { examId: string; title: string; kind: ExamKind; score: number; total: number }) => {
+      const earned = entry.total > 0 ? Math.max(1, Math.round((entry.score / entry.total) * 5)) : 0;
       setProgress((p) => ({
         ...p,
         stars: p.stars + earned,
         examHistory: [
-          { examId, level: p.level, score, total, takenAt: new Date().toISOString() },
+          { ...entry, level: p.level, stars: earned, takenAt: new Date().toISOString() },
           ...(p.examHistory ?? []),
-        ].slice(0, 30),
+        ].slice(0, 50),
       }));
       touchStreak();
       return earned;

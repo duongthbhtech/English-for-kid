@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import { ProgressBar } from '../components/ui/ProgressBar';
+import { ExamHistory } from '../components/ui/ExamHistory';
 import { LEVEL_META } from '../data/levels';
 import { buildExam, countQuestions } from '../utils/examBuilder';
 import { examBank } from '../data/examBank';
@@ -12,20 +13,21 @@ import { countWords, formatClock, gradeQuestion, isFreeText, scoreExam } from '.
 import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
-import type { Exam, ExamQuestion, SkillLevel, Topic } from '../types';
+import type { Exam, ExamKind, ExamQuestion, ExamResult, SkillLevel, Topic } from '../types';
 
 interface Props {
   topics: Topic[];
   /** Đề bố mẹ tự nhập, chỉ có trên máy này. */
   privateExams: Exam[];
+  history: ExamResult[];
   level: SkillLevel;
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onBack: () => void;
-  onFinish: (score: number, total: number) => void;
+  onFinish: (entry: { examId: string; title: string; kind: ExamKind; score: number; total: number }) => void;
 }
 
-export function ExamScreen({ topics, privateExams, level, speech, sfx, onBack, onFinish }: Props) {
+export function ExamScreen({ topics, privateExams, history, level, speech, sfx, onBack, onFinish }: Props) {
   const { speak } = speech;
   const [scope, setScope] = useState<string | 'all' | null>(null);
   const [bankId, setBankId] = useState<string | null>(null);
@@ -107,9 +109,18 @@ export function ExamScreen({ topics, privateExams, level, speech, sfx, onBack, o
     } else {
       sfx('correct');
     }
-    onFinish(correct, total);
+
+    const kind: ExamKind = entranceExams.some((e) => e.id === exam.id)
+      ? 'entrance'
+      : examBank.some((e) => e.id === exam.id)
+        ? 'bank'
+        : privateExams.some((e) => e.id === exam.id)
+          ? 'private'
+          : 'practice';
+    onFinish({ examId: exam.id, title: exam.title, kind, score: correct, total: graded || total });
+
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [exam, speech, answers, total, sfx, onFinish]);
+  }, [exam, speech, answers, total, sfx, onFinish, allQuestions, privateExams]);
 
   /* ---------- chọn phạm vi đề ---------- */
   if (!exam || !scope) {
@@ -153,6 +164,11 @@ export function ExamScreen({ topics, privateExams, level, speech, sfx, onBack, o
             </motion.button>
           ))}
         </div>
+
+        <section className="mt-7 rounded-3xl bg-white/80 border-2 border-white p-4">
+          <h2 className="text-lg font-extrabold text-slate-700 mb-2">Điểm các lần đã làm 📊</h2>
+          <ExamHistory history={history} />
+        </section>
 
         {privateExams.length > 0 && (
           <>

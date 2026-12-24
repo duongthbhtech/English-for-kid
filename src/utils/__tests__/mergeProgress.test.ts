@@ -42,8 +42,8 @@ describe('gộp tiến độ hai máy', () => {
   });
 
   it('trộn lịch sử làm đề, bỏ bản ghi trùng, mới nhất lên đầu', () => {
-    const r1 = { examId: 'exam', level: 'level1' as const, score: 8, total: 10, takenAt: '2026-12-01T10:00:00.000Z' };
-    const r2 = { examId: 'exam', level: 'level1' as const, score: 9, total: 10, takenAt: '2026-12-02T10:00:00.000Z' };
+    const r1 = { examId: 'e1', title: 'Đề 1', kind: 'practice' as const, level: 'level1' as const, score: 8, total: 10, stars: 4, takenAt: '2026-12-01T10:00:00.000Z' };
+    const r2 = { examId: 'e1', title: 'Đề 1', kind: 'practice' as const, level: 'level1' as const, score: 9, total: 10, stars: 5, takenAt: '2026-12-02T10:00:00.000Z' };
     const m = mergeProgress(base({ examHistory: [r1] }), base({ examHistory: [r2, r1] }));
     expect(m.examHistory).toHaveLength(2);
     expect(m.examHistory![0].takenAt).toBe(r2.takenAt);

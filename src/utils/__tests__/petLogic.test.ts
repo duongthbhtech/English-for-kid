@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addFood, applyAction, applyDecay, applyFeed, canFeed, foodShop, mood, neediest, toNextStage,
+  addFood, applyAction, applyDecay, applyFeed, canFeed, canIncubate, foodShop, hatchProgress,
+  incubate, incubateCooldown, incubationsLeft, isEgg, mood, neediest, toNextStage,
 } from '../petLogic';
 import { PET_ACTIONS, newPet, stageOf } from '../../data/pet';
 import { topics } from '../../data/topics';
@@ -143,5 +144,71 @@ describe('tâm trạng và nhắc nhở', () => {
   it('tâm trạng theo mức trung bình', () => {
     expect(mood(newPet())).toBe('happy');
     expect(mood({ ...newPet(), hunger: 0, clean: 0, happy: 0, energy: 0, bladder: 0 })).toBe('sad');
+  });
+});
+
+describe('ấp trứng', () => {
+  const EGG = newPet();
+  const sec = (n: number) => new Date(Date.now() + n * 1000);
+
+  it('thú mới bắt đầu là trứng', () => {
+    expect(isEgg(EGG)).toBe(true);
+    expect(incubationsLeft(EGG)).toBeGreaterThan(5);
+    expect(hatchProgress(EGG)).toBe(0);
+  });
+
+  it('ủ một lần thì ấm đầy và tiến thêm', () => {
+    const { pet, tooSoon, hatched } = incubate(EGG);
+    expect(tooSoon).toBe(false);
+    expect(hatched).toBe(false);
+    expect(pet.warmth).toBe(100);
+    expect(pet.carePoints).toBeGreaterThan(EGG.carePoints);
+    expect(hatchProgress(pet)).toBeGreaterThan(0);
+  });
+
+  // Đây là lý do có phòng ấp: bấm liên tục KHÔNG nở ngay được.
+  it('bấm liên tục thì bị chặn bởi thời gian chờ', () => {
+    const first = incubate(EGG);
+    const second = incubate(first.pet);
+    expect(second.tooSoon).toBe(true);
+    expect(second.pet.carePoints).toBe(first.pet.carePoints);
+  });
+
+  it('chờ đủ thời gian thì ủ tiếp được', () => {
+    const first = incubate(EGG);
+    expect(incubateCooldown(first.pet)).toBeGreaterThan(0);
+    const later = sec(61);
+    expect(canIncubate(first.pet, later)).toBe(true);
+    const second = incubate(first.pet, later);
+    expect(second.tooSoon).toBe(false);
+    expect(second.pet.carePoints).toBeGreaterThan(first.pet.carePoints);
+  });
+
+  it('ủ đủ số lần thì trứng nở và hết là trứng', () => {
+    let pet = EGG;
+    let t = 0;
+    let hatched = false;
+    for (let i = 0; i < 20 && !hatched; i++) {
+      const r = incubate(pet, sec(t));
+      pet = r.pet;
+      hatched = r.hatched;
+      t += 61;
+    }
+    expect(hatched).toBe(true);
+    expect(isEgg(pet)).toBe(false);
+    expect(stageOf(pet.carePoints)).toBe(1);
+    expect(hatchProgress(pet)).toBe(1);
+  });
+
+  it('trứng nguội dần nếu bỏ quên', () => {
+    const pet = { ...EGG, warmth: 100, lastTick: hoursAgo(4) };
+    expect(applyDecay(pet).warmth).toBeLessThan(100);
+  });
+
+  it('đã nở rồi thì không ủ được nữa', () => {
+    const grown = { ...EGG, carePoints: 100 };
+    const r = incubate(grown);
+    expect(r.pet.carePoints).toBe(100);
+    expect(canIncubate(grown)).toBe(false);
   });
 });

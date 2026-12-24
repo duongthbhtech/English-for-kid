@@ -14,7 +14,7 @@ interface Props {
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onBack: () => void;
-  onFinish: (score: number, total: number) => void;
+  onFinish: (entry: { examId: string; title: string; kind: 'listening'; score: number; total: number }) => void;
 }
 
 /** Cao độ/tốc độ riêng cho từng vai để bé phân biệt được ai đang nói. */
@@ -119,7 +119,7 @@ function Player({
   stopSpeaking: () => void;
   sfx: (n: SfxName) => void;
   onBack: () => void;
-  onFinish: (score: number, total: number) => void;
+  onFinish: (entry: { examId: string; title: string; kind: 'listening'; score: number; total: number }) => void;
 }) {
   const [playing, setPlaying] = useState(false);
   const [lineIndex, setLineIndex] = useState(-1);
@@ -182,7 +182,7 @@ function Player({
       sfx('correct');
       popConfetti();
     }
-    onFinish(score, track.questions.length);
+    onFinish({ examId: track.id, title: track.titleVi, kind: 'listening', score, total: track.questions.length });
   }, [stop, track.questions, answers, sfx, onFinish]);
 
   const answered = Object.keys(answers).length;

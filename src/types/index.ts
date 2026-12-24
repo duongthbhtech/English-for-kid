@@ -189,12 +189,19 @@ export interface Exam {
   note?: string;
 }
 
+export type ExamKind = 'practice' | 'bank' | 'entrance' | 'private' | 'listening';
+
 export interface ExamResult {
   examId: string;
+  /** Tên đề hiển thị trong lịch sử — đề tự sinh đổi id mỗi lần nên cần tên. */
+  title: string;
+  kind: ExamKind;
   level: SkillLevel;
   score: number;
   total: number;
   takenAt: string;
+  /** Số sao thưởng cho lần làm đó. */
+  stars: number;
 }
 
 // ---------------- Nghe & Hiểu (listening) ----------------
@@ -249,6 +256,10 @@ export interface PetState {
   bladder: number;
   /** Mốc thời gian lần cuối tính hao hụt. */
   lastTick: string;
+  /** Độ ấm của trứng (0-100). Chỉ dùng ở giai đoạn trứng. */
+  warmth: number;
+  /** Lần ủ gần nhất — dùng cho thời gian chờ giữa hai lần ủ. */
+  lastIncubated?: string;
   /** vocabId -> số phần đang có trong tủ lạnh. */
   food: Record<string, number>;
   accessories: string[];

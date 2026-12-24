@@ -1,4 +1,12 @@
-import { DECAY_PER_HOUR, STAGE_THRESHOLDS, stageOf } from '../data/pet';
+import {
+  DECAY_PER_HOUR,
+  HATCH_AT,
+  INCUBATE_COOLDOWN_SEC,
+  INCUBATE_POINTS,
+  STAGE_THRESHOLDS,
+  WARMTH_DECAY_PER_HOUR,
+  stageOf,
+} from '../data/pet';
 import type { PetAction, FoodItem } from '../data/pet';
 import type { PetState, Topic } from '../types';
 
@@ -30,6 +38,9 @@ export function applyDecay(pet: PetState, now: Date = new Date()): PetState {
   for (const need of NEEDS) {
     next[need] = clamp(pet[need] - DECAY_PER_HOUR[need] * hours);
   }
+
+  // Trứng nguội dần nếu bỏ quên.
+  next.warmth = clamp((pet.warmth ?? 60) - WARMTH_DECAY_PER_HOUR * hours);
 
   // Nhịn quá lâu thì bị bẩn — nhẹ nhàng, không trừ điểm chăm sóc.
   if (next.bladder === 0 && pet.bladder > 0) {
@@ -126,4 +137,58 @@ export function foodShop(topics: Topic[]): FoodItem[] {
       nutrition: 12 + tier * 6,
     };
   });
+}
+
+/* ----------------------- Giai đoạn trứng ----------------------- */
+
+export function isEgg(pet: PetState): boolean {
+  return stageOf(pet.carePoints) === 0;
+}
+
+/** Còn bao nhiêu giây nữa mới được ủ tiếp. 0 nghĩa là ủ được ngay. */
+export function incubateCooldown(pet: PetState, now: Date = new Date()): number {
+  if (!pet.lastIncubated) return 0;
+  const elapsed = (now.getTime() - new Date(pet.lastIncubated).getTime()) / 1000;
+  if (!Number.isFinite(elapsed) || elapsed < 0) return 0;
+  return Math.max(0, Math.ceil(INCUBATE_COOLDOWN_SEC - elapsed));
+}
+
+export function canIncubate(pet: PetState, now: Date = new Date()): boolean {
+  return isEgg(pet) && incubateCooldown(pet, now) === 0;
+}
+
+export interface IncubateResult extends ActionResult {
+  /** Đã hết thời gian chờ nên không làm gì. */
+  tooSoon: boolean;
+  hatched: boolean;
+}
+
+/**
+ * Ủ ấm trứng. Có thời gian chờ giữa hai lần để việc ấp ra việc ấp —
+ * bấm liên tục không nở ngay được.
+ */
+export function incubate(pet: PetState, now: Date = new Date()): IncubateResult {
+  if (!isEgg(pet)) return { pet, grewUp: false, tooSoon: false, hatched: false };
+  if (incubateCooldown(pet, now) > 0) {
+    return { pet, grewUp: false, tooSoon: true, hatched: false };
+  }
+  const next: PetState = {
+    ...pet,
+    carePoints: pet.carePoints + INCUBATE_POINTS,
+    warmth: 100,
+    happy: clamp(pet.happy + 2),
+    lastIncubated: now.toISOString(),
+  };
+  const hatched = next.carePoints >= HATCH_AT;
+  return { pet: next, grewUp: hatched, tooSoon: false, hatched };
+}
+
+/** Tiến độ ấp, 0 đến 1 — dùng để vẽ thanh tiến trình và làm trứng nứt dần. */
+export function hatchProgress(pet: PetState): number {
+  return Math.min(1, pet.carePoints / HATCH_AT);
+}
+
+/** Số lần ủ còn lại ước tính. */
+export function incubationsLeft(pet: PetState): number {
+  return Math.max(0, Math.ceil((HATCH_AT - pet.carePoints) / INCUBATE_POINTS));
 }

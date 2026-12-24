@@ -17,6 +17,7 @@ import {
 import { useMemo, useRef, useState } from 'react';
 import { BigButton } from '../../components/ui/BigButton';
 import { TopicEditor } from './TopicEditor';
+import { ExamHistory } from '../../components/ui/ExamHistory';
 import { SyncSection } from './SyncSection';
 import { GAME_META, LEVELS, LEVEL_META, gamesForLevel, levelRank } from '../../data/levels';
 import { emptyTopic, type useContent } from '../../hooks/useContent';
@@ -291,6 +292,17 @@ function KidsTab({
                   Tổng {doneCount} lượt hoàn thành trên {maxGames} chủ đề · đã phá đảo{' '}
                   {topicsClearedAt(progress, progress.level)} chủ đề ở cấp này.
                 </p>
+
+                {(progress.examHistory?.length ?? 0) > 0 && (
+                  <details className="mt-2">
+                    <summary className="cursor-pointer text-xs font-extrabold text-sky-700">
+                      📊 Điểm làm đề ({progress.examHistory!.length} lần)
+                    </summary>
+                    <div className="mt-2">
+                      <ExamHistory history={progress.examHistory!} limit={10} />
+                    </div>
+                  </details>
+                )}
 
                 <div className="mt-2 flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-extrabold text-slate-400">Mở khoá tới:</span>

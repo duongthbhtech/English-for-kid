@@ -137,6 +137,18 @@ describe('Luồng nghe hiểu', () => {
   });
 });
 
+/** Cho trứng nở sẵn rồi mở lại màn thú cưng — dùng cho các test về phòng ốc. */
+async function hatchAndOpenPetRoom(user: ReturnType<typeof userEvent.setup>) {
+  const key = Object.keys(localStorage).find((k) => k.startsWith('kea.progress.v2.'))!;
+  const saved = JSON.parse(localStorage.getItem(key)!);
+  localStorage.setItem(key, JSON.stringify({ ...saved, pet: { ...saved.pet, carePoints: 30 } }));
+
+  await user.click(screen.getByRole('button', { name: /Đổi người chơi/i }));
+  await user.click(await screen.findByRole('button', { name: /Bi/ }));
+  await user.click(await screen.findByRole('button', { name: /Thú cưng & sticker/i }));
+  await screen.findByText(/Nhà của/i);
+}
+
 describe('Thú cưng ảo', () => {
   async function finishFlashcards(user: ReturnType<typeof userEvent.setup>) {
     await screen.findByText(/bấm để lật thẻ/i);
@@ -156,12 +168,11 @@ describe('Thú cưng ảo', () => {
     await user.click(screen.getByRole('button', { name: /Chơi tiếp ➡️/i }));
   }
 
-  it('có đủ 5 phòng và 5 chỉ số chăm sóc', async () => {
+  it('sau khi nở có đủ 5 phòng và 5 chỉ số chăm sóc', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
-    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+    await hatchAndOpenPetRoom(user);
 
-    expect(await screen.findByText(/Nhà của/i)).toBeTruthy();
     for (const room of ['Bếp', 'Nhà tắm', 'Vệ sinh', 'Phòng ngủ', 'Sân chơi']) {
       expect(screen.getByRole('button', { name: new RegExp(room) }), room).toBeTruthy();
     }
@@ -195,7 +206,7 @@ describe('Thú cưng ảo', () => {
   it('tắm cho thú thì chỉ số sạch đầy lại và thú nói tiếng Anh', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
-    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+    await hatchAndOpenPetRoom(user);
 
     await user.click(await screen.findByRole('button', { name: /Nhà tắm/i }));
     await user.click(await screen.findByRole('button', { name: /Tắm cho bé/i }));
@@ -208,8 +219,7 @@ describe('Thú cưng ảo', () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
     await earnStars(user, 2); // 4 sao
-
-    await user.click(await screen.findByRole('button', { name: /Thú cưng & sticker/i }));
+    await hatchAndOpenPetRoom(user);
     await user.click(await screen.findByRole('button', { name: /Bếp/i }));
     expect(await screen.findByText(/Tủ lạnh trống rồi/i)).toBeTruthy();
 
@@ -222,4 +232,66 @@ describe('Thú cưng ảo', () => {
     await user.click(await screen.findByRole('button', { name: /milk/i }));
     expect(await screen.findByText(/Yum! milk/i)).toBeTruthy();
   });
+});
+
+describe('Phòng ấp trứng', () => {
+  it('thú mới là trứng: chỉ có phòng ấp, các phòng khác chưa mở', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+
+    expect(await screen.findByRole('button', { name: /Phòng ấp/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Nhà tắm/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Sân chơi/i })).toBeNull();
+    expect(screen.getByText(/Tiến độ ấp/i)).toBeTruthy();
+  });
+
+  // Đây là lý do cần phòng ấp: bấm liên tục không nở ngay được.
+  it('ủ một lần rồi phải chờ, không bấm dồn được', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+
+    await user.click(await screen.findByRole('button', { name: /Ủ ấm cho trứng/i }));
+    expect(await screen.findByText(/Keep me warm/i)).toBeTruthy();
+
+    const btn = await screen.findByRole('button', { name: /Trứng đang nghỉ/i });
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('trứng đã nở thì phòng ấp biến mất, các phòng khác mở ra', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Thú cưng & sticker/i }));
+    await screen.findByText(/Tiến độ ấp/i);
+    await user.click(screen.getByRole('button', { name: /Quay lại/i }));
+    await hatchAndOpenPetRoom(user);
+
+    expect(await screen.findByRole('button', { name: /Nhà tắm/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Phòng ấp/i })).toBeNull();
+  });
+});
+
+describe('Lưu điểm làm đề', () => {
+  it('nộp bài xong thì điểm được lưu kèm tên đề và hiện ở lịch sử', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+
+    await user.click(screen.getByRole('button', { name: /Làm đề/i }));
+    expect(await screen.findByText(/Chưa có lần làm bài nào/i)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /Đề tổng hợp/i }));
+    const choices = Array.from(document.querySelectorAll<HTMLButtonElement>('button.min-h-\\[52px\\]'));
+    for (const c of choices) await user.click(c);
+    await user.click(screen.getByRole('button', { name: /NỘP BÀI/i }));
+    await screen.findByText(/điểm$/i);
+
+    await user.click(screen.getByRole('button', { name: /^Đề khác$/i }));
+
+    // Lịch sử phải ghi đúng tên đề, không còn là 'exam' chung chung.
+    expect(await screen.findByText(/Đề luyện tập – Tổng hợp/i)).toBeTruthy();
+    expect(screen.getByText(/1 lần làm/i)).toBeTruthy();
+    expect(screen.getByText(/Trung bình \d+ điểm/i)).toBeTruthy();
+    expect(screen.queryByText(/Chưa có lần làm bài nào/i)).toBeNull();
+  }, 30000);
 });

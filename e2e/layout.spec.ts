@@ -117,8 +117,34 @@ test('thi thử vào 6: đồng hồ chạy, ô tự gõ dùng được, nút kh
   await expectTappable(page, /Làm lại/);
 });
 
+test('phòng ấp: trứng mới chỉ ủ được, có đếm ngược giữa hai lần', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await expect(page.getByText(/Tiến độ ấp/)).toBeVisible();
+
+  // Còn là trứng thì các phòng khác chưa mở.
+  await expect(page.getByRole('button', { name: /Nhà tắm/ })).toHaveCount(0);
+  await expectTappable(page, /Ủ ấm cho trứng/);
+
+  await page.getByRole('button', { name: /Ủ ấm cho trứng/ }).click();
+  await expect(page.getByText(/Keep me warm/)).toBeVisible();
+  // Bấm xong phải chờ — nút chuyển sang đếm ngược và bị khoá.
+  const waiting = page.getByRole('button', { name: /Trứng đang nghỉ/ });
+  await expect(waiting).toBeVisible();
+  await expect(waiting).toBeDisabled();
+});
+
 test('nhà thú cưng: 5 phòng + 5 chỉ số không tràn trên máy hẹp', async ({ page }) => {
   await enterAsKid(page);
+  // Cho trứng nở sẵn để kiểm phần nhà cửa.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('kea.progress.v2.'))!;
+    const p = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...p, pet: { ...p.pet, carePoints: 30 } }));
+  });
+  // Phiên đăng nhập lưu ở localStorage nên reload xong vẫn vào thẳng bản đồ.
+  await page.reload();
+  await expect(page.getByText(/Chọn hòn đảo nào/)).toBeVisible();
   await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
   await expect(page.getByText(/Nhà của/)).toBeVisible();
 

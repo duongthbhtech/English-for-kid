@@ -229,11 +229,12 @@ function KidApp({
         <ExamScreen
           topics={topics}
           privateExams={content.privateExams}
+          history={progress.examHistory ?? []}
           level={progress.level}
           speech={speech}
           sfx={sfx}
           onBack={goMap}
-          onFinish={(score, total) => recordExam('exam', score, total)}
+          onFinish={recordExam}
         />
       )}
 
@@ -243,7 +244,7 @@ function KidApp({
           speech={speech}
           sfx={sfx}
           onBack={goMap}
-          onFinish={(score, total) => recordExam('listening', score, total)}
+          onFinish={recordExam}
         />
       )}
 

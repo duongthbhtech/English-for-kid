@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
@@ -10,7 +10,8 @@ import {
 } from '../data/pet';
 import { accessories, stickers } from '../data/rewards';
 import {
-  applyAction, applyFeed, canFeed, foodShop, mood, neediest, toNextStage,
+  applyAction, applyFeed, canFeed, foodShop, hatchProgress, incubate, incubateCooldown,
+  incubationsLeft, isEgg, mood, neediest, toNextStage,
 } from '../utils/petLogic';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
@@ -34,10 +35,21 @@ const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet }: Props) {
   const { speak } = speech;
   const pet = progress.pet!;
-  const [room, setRoom] = useState<RoomId>('playground');
+  const egg = isEgg(pet);
+  const [room, setRoom] = useState<RoomId>(egg ? 'incubator' : 'playground');
   const [bubble, setBubble] = useState<{ en: string; vi: string } | null>(null);
   const [toast, setToast] = useState('');
   const [tab, setTab] = useState<'care' | 'shop'>('care');
+
+  // Đếm ngược thời gian chờ giữa hai lần ủ.
+  const [cooldown, setCooldown] = useState(() => incubateCooldown(pet));
+  useEffect(() => {
+    if (!egg) return;
+    const tick = () => setCooldown(incubateCooldown(pet));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, [egg, pet]);
 
   const species = speciesOf(pet.species);
   const stage = stageOf(pet.carePoints);
@@ -104,6 +116,28 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
     [shop, pet, sfx, onSetPet, say],
   );
 
+  const doIncubate = useCallback(() => {
+    const r = incubate(pet);
+    if (r.tooSoon) {
+      sfx('wrong');
+      flash(`Trứng cần nghỉ một chút — còn ${incubateCooldown(pet)} giây nữa nhé ⏳`);
+      return;
+    }
+    sfx('correct');
+    onSetPet(r.pet);
+    setCooldown(incubateCooldown(r.pet));
+    if (r.hatched) {
+      sfx('win');
+      bigCelebration();
+      setRoom('playground');
+      say(`Hello! I am ${pet.name}. Nice to meet you!`, `Chào bạn! Tớ là ${pet.name}. Rất vui được gặp bạn!`);
+      flash('Trứng đã nở! 🎉');
+    } else {
+      popConfetti();
+      say('Keep me warm, please. I am almost ready!', 'Ủ ấm cho tớ nhé. Tớ sắp nở rồi!');
+    }
+  }, [pet, sfx, onSetPet, say]);
+
   const roomMeta = ROOMS.find((r) => r.id === room)!;
   const roomActions = PET_ACTIONS.filter((a) => a.room === room);
 
@@ -161,7 +195,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
             className="grid place-items-center"
             style={{ fontSize: `${3.5 + stage * 1.4}rem`, lineHeight: 1 }}
           >
-            {species.stages[stage]}
+            {egg && hatchProgress(pet) >= 0.75 ? '🐣' : species.stages[stage]}
           </motion.button>
           {face && <span className="absolute bottom-6 text-3xl">{face.emoji}</span>}
           <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>
@@ -202,7 +236,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
 
       {/* ---- chọn phòng ---- */}
       <div className="mt-3 grid grid-cols-5 gap-1.5">
-        {ROOMS.map((r) => (
+        {ROOMS.filter((r) => (r.id === 'incubator' ? egg : !egg)).map((r) => (
           <button
             key={r.id}
             type="button"
@@ -222,7 +256,38 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       </div>
 
       {/* ---- hành động trong phòng ---- */}
-      {room === 'kitchen' ? (
+      {egg ? (
+        <div className="mt-4 flex flex-col items-center gap-3">
+          <div className="w-full rounded-3xl bg-white border-2 border-amber-200 p-3">
+            <div className="flex items-center justify-between text-sm font-extrabold text-slate-600">
+              <span>🪺 Tiến độ ấp</span>
+              <span>{Math.round(hatchProgress(pet) * 100)}%</span>
+            </div>
+            <div className="mt-1.5 h-4 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500"
+                style={{ width: `${hatchProgress(pet) * 100}%` }}
+              />
+            </div>
+            <p className="mt-1.5 text-xs font-bold text-slate-500">
+              Còn khoảng <b>{incubationsLeft(pet)} lần ủ</b> nữa là trứng nở. Độ ấm hiện tại:{' '}
+              <b>{pet.warmth}%</b>
+            </p>
+          </div>
+
+          <BigButton variant="primary" disabled={cooldown > 0} onClick={doIncubate}>
+            <span className="flex items-center gap-2 text-base">
+              <span className="text-xl">🔥</span>
+              {cooldown > 0 ? `Trứng đang nghỉ… ${cooldown}s` : 'Ủ ấm cho trứng'}
+            </span>
+          </BigButton>
+
+          <p className="text-center text-xs font-bold text-slate-400 max-w-sm">
+            Trứng cần được ủ nhiều lần, mỗi lần cách nhau một chút — giống ấp trứng thật.
+            Các phòng khác sẽ mở khi trứng nở.
+          </p>
+        </div>
+      ) : room === 'kitchen' ? (
         <div className="mt-4">
           <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
             {([['care', `Tủ lạnh (${pantry.length})`], ['shop', 'Đi chợ']] as const).map(([t, label]) => (
@@ -304,7 +369,9 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
 
       {/* ---- đổi loài & tên ---- */}
       <section className="mt-6 rounded-3xl bg-white p-4">
-        <h2 className="text-base font-extrabold text-slate-700 mb-2">Bạn thú cưng</h2>
+        <h2 className="text-base font-extrabold text-slate-700 mb-2">
+          Bạn thú cưng{egg ? ' — chọn trước khi trứng nở nhé' : ''}
+        </h2>
         <div className="flex flex-wrap gap-2">
           {PET_SPECIES.map((sp) => (
             <button
