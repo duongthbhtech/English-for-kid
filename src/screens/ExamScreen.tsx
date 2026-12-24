@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, CheckCircle2, Clock, RotateCcw, Shuffle, XCircle } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import { ProgressBar } from '../components/ui/ProgressBar';
@@ -14,6 +14,9 @@ import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
 import type { Exam, ExamKind, ExamQuestion, ExamResult, SkillLevel, Topic } from '../types';
+
+/** Khoá lưu mốc bắt đầu làm bài, để tải lại trang vẫn đúng giờ. */
+const EXAM_CLOCK_KEY = 'kea.examStartedAt.';
 
 interface Props {
   topics: Topic[];
@@ -45,21 +48,56 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
   const result = useMemo(() => scoreExam(allQuestions, answers), [allQuestions, answers]);
   const score = result.correct;
 
-  /* ---------- đồng hồ (chỉ với đề có durationMinutes) ---------- */
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
-  const tickRef = useRef<number | null>(null);
+  /* ---------- đồng hồ ---------- */
+  /**
+   * Đếm theo GIỜ THẬT chứ không đếm nhịp.
+   *
+   * Bản cũ trừ dần một biến mỗi giây bằng setInterval. Hai vấn đề: trình duyệt
+   * bóp setInterval khi tab chạy nền (trên di động có khi còn 1 lần/phút) nên bé
+   * chuyển sang app khác là đồng hồ chạy chậm lại, được làm bài lâu hơn thật; và
+   * tải lại trang thì đồng hồ về đủ giờ.
+   *
+   * Nay lưu MỐC BẮT ĐẦU rồi lấy hiệu với thời điểm hiện tại, và ghi mốc đó vào
+   * localStorage nên tải lại trang vẫn tiếp tục đúng chỗ.
+   */
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
+  const secondsLeft =
+    exam?.durationMinutes && startedAt !== null
+      ? Math.max(0, exam.durationMinutes * 60 - Math.floor((now - startedAt) / 1000))
+      : null;
+
+  // Bắt đầu (hoặc khôi phục) mốc giờ khi mở một đề có giới hạn thời gian.
   useEffect(() => {
-    if (tickRef.current) window.clearInterval(tickRef.current);
     if (!exam?.durationMinutes || submitted) return;
-    setSecondsLeft((prev) => prev ?? exam.durationMinutes! * 60);
-    tickRef.current = window.setInterval(() => {
-      setSecondsLeft((prev) => (prev === null ? null : Math.max(0, prev - 1)));
-    }, 1000);
-    return () => {
-      if (tickRef.current) window.clearInterval(tickRef.current);
-    };
+    const key = `${EXAM_CLOCK_KEY}${exam.id}`;
+    const saved = Number(localStorage.getItem(key));
+    // Khôi phục nếu vẫn còn trong giờ làm bài. Bỏ dở quá hạn rồi mới quay lại
+    // thì coi như lượt đó bỏ, cho bắt đầu lại từ đầu thay vì hiện 00:00.
+    const stillValid =
+      Number.isFinite(saved) && saved > 0 && Date.now() - saved < exam.durationMinutes * 60_000;
+    const begin = stillValid ? saved : Date.now();
+    localStorage.setItem(key, String(begin));
+    setStartedAt(begin);
+    setNow(Date.now());
   }, [exam, submitted]);
+
+  // Nhịp này chỉ để vẽ lại; con số luôn tính từ giờ thật nên nhịp trễ cũng không sai.
+  useEffect(() => {
+    if (!exam?.durationMinutes || submitted || startedAt === null) return;
+    const tick = () => setNow(Date.now());
+    const id = window.setInterval(tick, 1000);
+    // Quay lại tab thì cập nhật ngay, không chờ hết một giây.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [exam, submitted, startedAt]);
 
   const start = useCallback(
     (topicId: string | 'all') => {
@@ -84,7 +122,9 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
       setExam(found);
       setAnswers({});
       setSubmitted(false);
-      setSecondsLeft(found.durationMinutes ? found.durationMinutes * 60 : null);
+      // KHÔNG xoá mốc giờ ở đây: mở lại một đề đang làm dở phải tiếp tục đúng
+      // chỗ. Chỉ "Làm lại" và "nộp bài" mới xoá.
+      setStartedAt(null);
     },
     [sfx, privateExams],
   );
@@ -94,7 +134,8 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
     sfx('click');
     setAnswers({});
     setSubmitted(false);
-    setSecondsLeft(exam?.durationMinutes ? exam.durationMinutes * 60 : null);
+    if (exam) localStorage.removeItem(`${EXAM_CLOCK_KEY}${exam.id}`);
+    setStartedAt(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [sfx, exam]);
 
@@ -102,6 +143,8 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
     if (!exam) return;
     speech.stopSpeaking();
     setSubmitted(true);
+    // Nộp xong thì dừng tính giờ cho lần làm này.
+    localStorage.removeItem(`${EXAM_CLOCK_KEY}${exam.id}`);
     const { correct, graded } = scoreExam(allQuestions, answers);
     if (correct / Math.max(1, graded || total) >= 0.8) {
       sfx('win');

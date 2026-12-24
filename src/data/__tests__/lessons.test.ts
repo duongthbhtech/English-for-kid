@@ -86,11 +86,14 @@ describe.each(topics.map((t) => [t.id, t.titleVi] as const))(
 
 describe('phạm vi từ của mỗi bài', () => {
   it('bài sau có nhiều từ hơn bài trước trong cùng cấp', () => {
-    expect(lessonPool(lessons[0])).toHaveLength(5);
-    expect(lessonPool(lessons[1])).toHaveLength(10);
-    expect(lessonPool(lessons[2])).toHaveLength(15);
+    // Suy từ dữ liệu thay vì gán cứng, để đổi số từ mỗi bài không làm hỏng test.
+    const n = (i: number) => lessonPool(lessons[i]).length;
+    expect(n(0)).toBe(lessons[0].newWords.length);
+    expect(n(1)).toBe(n(0) + lessons[1].newWords.length);
+    expect(n(2)).toBe(n(1) + lessons[2].newWords.length);
     // Sang cấp mới thì bắt đầu lại từ nhỏ
-    expect(lessonPool(lessons[3])).toHaveLength(5);
+    expect(n(3)).toBe(lessons[3].newWords.length);
+    expect(n(3)).toBeLessThan(n(2));
   });
 
   it('không trộn từ của cấp khác vào bài', () => {
@@ -110,10 +113,12 @@ describe('phạm vi từ của mỗi bài', () => {
   });
 
   // Bài 1 chỉ 5 từ — các trò chơi phải tự thu nhỏ chứ không được vỡ.
-  it('bài đầu tuy ít từ vẫn đủ cho trò chơi chạy', () => {
-    const pool = lessonPool(lessons[0]).length;
-    expect(pool).toBeGreaterThanOrEqual(DIFFICULTY.level1.options);
-    expect(pool).toBeGreaterThanOrEqual(3);
+  it('mỗi bài có 8–10 từ mới, đủ cho trò chơi chạy', () => {
+    for (const l of lessons) {
+      expect(l.newWords.length, `${l.id}`).toBeGreaterThanOrEqual(8);
+      expect(l.newWords.length, `${l.id}`).toBeLessThanOrEqual(10);
+    }
+    expect(lessonPool(lessons[0]).length).toBeGreaterThanOrEqual(DIFFICULTY.level1.options);
   });
 });
 

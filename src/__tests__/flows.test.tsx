@@ -352,7 +352,7 @@ describe('Lộ trình bài học', () => {
     }
   });
 
-  it('chơi bước 1 của bài 1 chỉ dùng 5 từ của bài, xong thì mở bước 2', async () => {
+  it('chơi bước 1 của bài 1 chỉ dùng từ của bài đó, xong thì mở bước 2', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
     await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
@@ -361,9 +361,14 @@ describe('Lộ trình bài học', () => {
     await user.click(screen.getByRole('button', { name: /Bước 1.*Thẻ học từ mới/is }));
 
     // Bài 1 chỉ có 5 từ nên thẻ học phải là 5, không phải 10 như chơi tự do.
-    // Bài 1 chỉ 5 từ nên bộ đếm là /5, khác chơi tự do (/10).
-    expect(await screen.findByText(/^\d\/5$/)).toBeTruthy();
-    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: /Tiếp theo/i }));
+    // Thẻ học chỉ chứa từ của bài 1, không phải cả kho từ của cấp.
+    const counter = await screen.findByText(/^\d+\/\d+$/);
+    const total = Number(counter.textContent!.split('/')[1]);
+    expect(total).toBeGreaterThanOrEqual(8);
+    expect(total).toBeLessThanOrEqual(10);
+    for (let i = 0; i < total - 1; i++) {
+      await user.click(screen.getByRole('button', { name: /Tiếp theo/i }));
+    }
     await user.click(screen.getByRole('button', { name: /Xong rồi/i }));
 
     await screen.findByText(/Bé nhận được 2 ngôi sao/i);

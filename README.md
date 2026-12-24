@@ -147,7 +147,7 @@ npm run preview # xem thử bản build
 
 ```bash
 npm test        # 173 test logic + tương tác (vitest)
-npm run test:e2e   # 18 test layout trên Chromium thật (~21s)
+npm run test:e2e   # 20 test layout trên Chromium thật (~33s)
 npm run test:all   # cả hai
 ```
 
@@ -182,9 +182,9 @@ src/
 ├── screens/       LoginScreen, HomeMap, TopicHub, LessonPath, PetRoom, ExamScreen,
 │                  ListeningScreen
 │   └── admin/     AdminPanel, TopicEditor
-├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
+├── data/          topics.ts (6 chủ đề × 90 từ), listening.ts (18 bài nghe),
 │                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
-│                  pet.ts (loài, phòng, hành động), lessons.ts (60 bài học),
+│                  pet.ts (loài, phòng, hành động), lessons.ts (60 bài × 9 từ),
 │                  rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSync, useSpeech, useSoundFx, useProgress
 ├── lib/           supabase.ts (client, cấu hình lúc chạy)
@@ -393,18 +393,20 @@ phủ đúng 46 từ của chủ đề.
 <details>
 <summary><b>Lộ trình Đảo Động Vật 🦁</b> (bấm để xem đủ 10 bài)</summary>
 
+Mỗi chủ đề 10 bài × **9 từ mới**. Ví dụ Đảo Động Vật:
+
 | Bài | Chủ điểm | Cấp | Từ mới |
 |---|---|---|---|
-| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen |
-| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · ant · bee |
-| 3 | 🦁 Trong rừng | 🌱 | lion · bear · fox · owl · frog |
-| 4 | 🐒 Nhảy và leo trèo | 🚀 | rabbit · monkey · horse · sheep · goat |
-| 5 | 🐭 Nhỏ mà nhanh | 🚀 | mouse · snake · turtle · spider · zebra |
-| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · tiger · shark · camel · whale |
-| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · chameleon |
-| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin |
-| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
-| 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
+| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen · chick · puppy · kitten · rat |
+| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · goose · horse · sheep · goat · rabbit · turkey |
+| 3 | 🐝 Con vật bé xíu | 🌱 | bee · ant · frog · snail · worm · fly · bug · crab · shrimp |
+| 4 | 🦁 Trong rừng | 🚀 | lion · bear · fox · owl · wolf · deer · monkey · tiger · boar |
+| 5 | 🐍 Bò sát và côn trùng | 🚀 | snake · turtle · dinosaur · spider · scorpion · mosquito · cricket · beetle · mouse |
+| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · zebra · camel · shark · whale · eagle · swan · parrot · bat |
+| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · rhinoceros · hippopotamus · crocodile · gorilla · chimpanzee · dodo |
+| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin · seal · lobster · squid · coral · clam |
+| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog · squirrel · vulture · dove · rooster · ladybird |
+| 10 | 🦘 Khắp thế giới | 🏆 | kangaroo · chameleon · sloth · raccoon · otter · skunk · badger · llama · bison |
 
 </details>
 
@@ -460,15 +462,15 @@ và dán nhãn tuổi lên màn hình dễ làm bé tự ti.
 
 | Cấp | Tên | Từ vựng | Câu | Đặc điểm |
 |---|---|---|---|---|
-| 1 | 🌱 **Mầm Xanh** | 15 từ cơ bản/chủ đề (`cat`, `pen`, `hot`) | 3–4 từ | Luôn hiện chữ dưới hình |
-| 2 | 🚀 **Khám Phá** | 15 từ **mới hoàn toàn** (`rabbit`, `library`, `foggy`) | 6–7 từ | Bắt đầu có bẫy nghe |
-| 3 | 🏆 **Siêu Sao** | 16 từ nâng cao (`crocodile`, `laboratory`, `thermometer`) | 9–10 từ | **Ẩn chữ — chỉ nghe** |
+| 1 | 🌱 **Mầm Xanh** | 27 từ cơ bản/chủ đề (`cat`, `pen`, `hot`) | 3–6 từ | Luôn hiện chữ dưới hình |
+| 2 | 🚀 **Khám Phá** | 27 từ **mới hoàn toàn** (`rabbit`, `library`, `foggy`) | 5–9 từ | Bắt đầu có bẫy nghe |
+| 3 | 🏆 **Siêu Sao** | 36 từ nâng cao (`crocodile`, `laboratory`, `thermometer`) | 7–16 từ | **Ẩn chữ — chỉ nghe** |
 
 **Mở khoá:** phá đảo (hoàn thành *toàn bộ* trò chơi) **2 chủ đề** ở cấp hiện tại → mở cấp kế tiếp,
 kèm màn chúc mừng. Bé vẫn quay lại cấp cũ chơi được bất cứ lúc nào. Bố mẹ có thể mở khoá tay
 trong trang quản trị (tab *Học viên* → hàng *Mở khoá tới*).
 
-Từ vựng **không trùng nhau giữa các cấp** — tổng 276 từ (6 chủ đề × 46 từ).
+Từ vựng **không trùng nhau giữa các cấp** — tổng **540 từ** (6 chủ đề × 90 từ).
 
 ## Chỉnh độ khó
 
@@ -687,18 +689,20 @@ phủ đúng 46 từ của chủ đề.
 <details>
 <summary><b>Lộ trình Đảo Động Vật 🦁</b> (bấm để xem đủ 10 bài)</summary>
 
+Mỗi chủ đề 10 bài × **9 từ mới**. Ví dụ Đảo Động Vật:
+
 | Bài | Chủ điểm | Cấp | Từ mới |
 |---|---|---|---|
-| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen |
-| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · ant · bee |
-| 3 | 🦁 Trong rừng | 🌱 | lion · bear · fox · owl · frog |
-| 4 | 🐒 Nhảy và leo trèo | 🚀 | rabbit · monkey · horse · sheep · goat |
-| 5 | 🐭 Nhỏ mà nhanh | 🚀 | mouse · snake · turtle · spider · zebra |
-| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · tiger · shark · camel · whale |
-| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · chameleon |
-| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin |
-| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
-| 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
+| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen · chick · puppy · kitten · rat |
+| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · goose · horse · sheep · goat · rabbit · turkey |
+| 3 | 🐝 Con vật bé xíu | 🌱 | bee · ant · frog · snail · worm · fly · bug · crab · shrimp |
+| 4 | 🦁 Trong rừng | 🚀 | lion · bear · fox · owl · wolf · deer · monkey · tiger · boar |
+| 5 | 🐍 Bò sát và côn trùng | 🚀 | snake · turtle · dinosaur · spider · scorpion · mosquito · cricket · beetle · mouse |
+| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · zebra · camel · shark · whale · eagle · swan · parrot · bat |
+| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · rhinoceros · hippopotamus · crocodile · gorilla · chimpanzee · dodo |
+| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin · seal · lobster · squid · coral · clam |
+| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog · squirrel · vulture · dove · rooster · ladybird |
+| 10 | 🦘 Khắp thế giới | 🏆 | kangaroo · chameleon · sloth · raccoon · otter · skunk · badger · llama · bison |
 
 </details>
 
@@ -776,8 +780,8 @@ Mỗi chủ đề chia thành 3 chặng (~5 phút). Chơi xong **1 trò bất k�
 | 3 | Thẻ học, Lật thẻ, Tìm từ lạc | Chữ thiếu, Xếp chữ, Ghép câu, Nghe chọn | Simon Says, Giao tiếp |
 
 6 chủ đề: **Animal Island 🦁 · Ice Cream Shop 🍦 · Toy Shop 🧸 · School Yard 🎒 ·
-My Family 👨‍👩‍👧‍👦 · Weather & Numbers 🌦️** — mỗi chủ đề có 46 từ chia 3 tầng và kịch bản roleplay
-riêng cho từng cấp.
+My Family 👨‍👩‍👧‍👦 · Weather & Numbers 🌦️** — mỗi chủ đề **90 từ** chia 3 tầng và kịch bản roleplay
+riêng cho từng cấp. Tổng **540 từ**.
 
 ## Chấm điểm phát âm
 

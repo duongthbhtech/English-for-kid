@@ -179,3 +179,35 @@ test('lộ trình bài học: 10 bài, bài 2 còn khoá, không tràn ngang', a
 
   await expectTappable(page, /Bước 1/);
 });
+
+// Hồi quy: đồng hồ cũ đếm nhịp setInterval nên chạy chậm khi tab ở nền và
+// về đủ giờ khi tải lại trang. Nay tính từ mốc giờ thật đã lưu.
+test('đồng hồ thi đếm theo giờ thật, tải lại trang vẫn đúng chỗ', async ({ page }) => {
+  await enterAsKid(page);
+  await page.getByRole('button', { name: /Làm đề/ }).click();
+  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Cầu Giấy/ }).click();
+
+  const clock = page.locator('span.tabular-nums');
+  await expect(clock).toBeVisible();
+  const toSec = (t: string) => {
+    const [m, s] = t.split(':').map(Number);
+    return m * 60 + s;
+  };
+
+  const first = toSec((await clock.textContent())!);
+  expect(first).toBeLessThanOrEqual(45 * 60);
+  expect(first).toBeGreaterThan(45 * 60 - 5);
+
+  await page.waitForTimeout(2200);
+  const second = toSec((await clock.textContent())!);
+  expect(second, 'đồng hồ không chạy').toBeLessThan(first);
+
+  // Tải lại trang: phải TIẾP TỤC chứ không về đủ 45 phút.
+  await page.reload();
+  await expect(page.getByText(/Chọn hòn đảo nào/)).toBeVisible();
+  await page.getByRole('button', { name: /Làm đề/ }).click();
+  await page.getByRole('button', { name: /Thi thử vào lớp 6 – Cầu Giấy/ }).click();
+
+  const afterReload = toSec((await page.locator('span.tabular-nums').textContent())!);
+  expect(afterReload, 'tải lại trang làm đồng hồ về đủ giờ').toBeLessThanOrEqual(second);
+});
