@@ -70,6 +70,8 @@ export interface UserProgress {
   pet?: PetState;
   /** Kết quả các lần làm đề và nghe hiểu, mới nhất ở đầu. */
   examHistory?: ExamResult[];
+  /** lessonId -> các bước đã hoàn thành trong bài đó. */
+  lessonSteps?: Record<string, GameId[]>;
 }
 
 export interface Sticker {
@@ -272,4 +274,21 @@ export interface PetSpecies {
   stages: [string, string, string, string];
   /** Câu thú cưng "nói" bằng tiếng Anh khi vui. */
   sound: string;
+}
+
+// ---------------- Lộ trình bài học ----------------
+
+export interface Lesson {
+  id: string;
+  topicId: string;
+  /** Thứ tự trong lộ trình, bắt đầu từ 1. */
+  index: number;
+  title: string;
+  emoji: string;
+  /** Cấp độ dùng cho các trò chơi của bài này. */
+  level: SkillLevel;
+  /** id các từ MỚI học ở bài này. */
+  newWords: string[];
+  /** Ba bước của bài: học từ -> luyện tập -> kiểm tra. */
+  steps: [GameId, GameId, GameId];
 }

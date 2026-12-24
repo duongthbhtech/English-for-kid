@@ -28,7 +28,8 @@ beforeEach(() => {
       ...defaultProgress,
       level: 'level3',
       highestUnlocked: 'level3',
-      completedGames: { level3: { animals: gamesForLevel('level3').slice(0, 3) } },
+      // Dùng chủ đề chưa soạn lộ trình bài học để selector không bị trùng.
+      completedGames: { level3: { food: gamesForLevel('level3').slice(0, 3) } },
     }),
   );
 });
@@ -40,7 +41,7 @@ describe('không cắt ngang lời nói khi chuyển vòng (Cấp 3)', () => {
 
     await user.click(await screen.findByRole('button', { name: /Bi/ }));
     await screen.findByText(/Chọn hòn đảo nào/i);
-    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
     await user.click(await screen.findByRole('button', { name: /Nghe và chọn/i }));
 
     const counter = () => screen.getByText(/^\d+\/\d+$/).textContent;

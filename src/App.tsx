@@ -21,6 +21,7 @@ import { ExamScreen } from './screens/ExamScreen';
 import { ListeningScreen } from './screens/ListeningScreen';
 import { AdminPanel } from './screens/admin/AdminPanel';
 import { LEVEL_STAGES } from './data/levels';
+import { findLesson, lessonTopic } from './data/lessons';
 import { useAuth } from './hooks/useAuth';
 import { useContent } from './hooks/useContent';
 import { useProgress } from './hooks/useProgress';
@@ -28,12 +29,13 @@ import { useSync } from './hooks/useSync';
 import { useSoundFx } from './hooks/useSoundFx';
 import { useSpeech } from './hooks/useSpeech';
 import { bigCelebration } from './utils/celebrate';
-import type { Account, GameId } from './types';
+import type { Account, GameId, Lesson } from './types';
 
 type View =
   | { name: 'map' }
   | { name: 'hub'; topicId: string }
   | { name: 'game'; topicId: string; gameId: GameId; runId: number }
+  | { name: 'lesson'; lessonId: string; gameId: GameId; runId: number }
   | { name: 'pet' }
   | { name: 'exam' }
   | { name: 'listen' };
@@ -95,6 +97,7 @@ function KidApp({
     clearJustUnlocked,
     setLevel,
     completeGame,
+    completeLessonStep,
     recordExam,
     buy,
     setPet,
@@ -106,7 +109,13 @@ function KidApp({
   const [win, setWin] = useState<{ stars: number; isLast: boolean } | null>(null);
 
   const topics = content.visibleTopics;
-  const topic = view.name === 'hub' || view.name === 'game' ? topics.find((t) => t.id === view.topicId) : undefined;
+  const lesson = view.name === 'lesson' ? findLesson(view.lessonId) : undefined;
+  const topic =
+    view.name === 'hub' || view.name === 'game'
+      ? topics.find((t) => t.id === view.topicId)
+      : lesson
+        ? topics.find((t) => t.id === lesson.topicId)
+        : undefined;
 
   // Distractors for Odd One Out come from every other island.
   const otherVocab = useMemo(
@@ -136,19 +145,38 @@ function KidApp({
     [view, progress.level, completeGame, sfx, speech, sync],
   );
 
+  const handleLessonComplete = useCallback(
+    (stars: number) => {
+      if (view.name !== 'lesson' || !lesson) return;
+      const isLast = view.gameId === lesson.steps[lesson.steps.length - 1];
+      completeLessonStep(lesson.id, view.gameId, stars);
+      sfx('win');
+      bigCelebration();
+      speech.stopSpeaking();
+      setWin({ stars, isLast });
+      if (sync.session) void sync.syncNow();
+    },
+    [view, lesson, completeLessonStep, sfx, speech, sync],
+  );
+
   const handleWinNext = useCallback(() => {
-    if (view.name !== 'game') return goMap();
     setWin(null);
+    if (view.name === 'lesson' && lesson) {
+      setView({ name: 'hub', topicId: lesson.topicId });
+      return;
+    }
+    if (view.name !== 'game') return goMap();
     setView(win?.isLast ? { name: 'map' } : { name: 'hub', topicId: view.topicId });
-  }, [view, win, goMap]);
+  }, [view, win, goMap, lesson]);
 
   const handleReplay = useCallback(() => {
-    if (view.name !== 'game') return;
+    if (view.name !== 'game' && view.name !== 'lesson') return;
     setWin(null);
     setView({ ...view, runId: view.runId + 1 });
   }, [view]);
 
-  const GameComponent = view.name === 'game' ? GAME_COMPONENTS[view.gameId] : null;
+  const GameComponent =
+    view.name === 'game' || view.name === 'lesson' ? GAME_COMPONENTS[view.gameId] : null;
 
   return (
     <div className="min-h-dvh bg-gradient-to-b from-sky-100 via-amber-50 to-amber-100">
@@ -207,6 +235,10 @@ function KidApp({
             sfx('click');
             setView({ name: 'game', topicId: topic.id, gameId, runId: 0 });
           }}
+          onPlayLesson={(l: Lesson, step: GameId) => {
+            sfx('click');
+            setView({ name: 'lesson', lessonId: l.id, gameId: step, runId: 0 });
+          }}
         />
       )}
 
@@ -221,6 +253,21 @@ function KidApp({
             otherVocab={otherVocab}
             onExit={() => setView({ name: 'hub', topicId: topic.id })}
             onComplete={handleComplete}
+          />
+        </main>
+      )}
+
+      {view.name === 'lesson' && topic && lesson && GameComponent && (
+        <main className="mx-auto max-w-3xl px-3 py-4">
+          <GameComponent
+            key={`${lesson.id}-${view.gameId}-${view.runId}`}
+            topic={lessonTopic(topic, lesson)}
+            level={lesson.level}
+            speech={speech}
+            sfx={sfx}
+            otherVocab={otherVocab}
+            onExit={() => setView({ name: 'hub', topicId: lesson.topicId })}
+            onComplete={handleLessonComplete}
           />
         </main>
       )}

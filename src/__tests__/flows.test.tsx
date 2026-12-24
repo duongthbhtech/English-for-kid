@@ -47,7 +47,8 @@ describe('Luồng chơi game', () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
 
-    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+    // Dùng chủ đề chưa soạn lộ trình để chỉ có một nút "Thẻ học từ mới".
+    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
     expect(await screen.findByText(/Chặng 1: Làm quen/i)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /Thẻ học từ mới/i }));
@@ -66,7 +67,7 @@ describe('Luồng chơi game', () => {
   it('âm thanh chỉ phát khi bấm nút, không tự đọc liên tục', async () => {
     const user = await createKidAndEnter();
     await screen.findByText(/Chọn hòn đảo nào/i);
-    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
     await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới/i }));
     await screen.findByText(/bấm để lật thẻ/i);
 
@@ -158,7 +159,8 @@ describe('Thú cưng ảo', () => {
   }
 
   async function earnStars(user: ReturnType<typeof userEvent.setup>, rounds: number) {
-    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+    // Chủ đề chưa soạn lộ trình -> chỉ có một nút "Thẻ học từ mới".
+    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
     await user.click(await screen.findByRole('button', { name: /Thẻ học từ mới/i }));
     await finishFlashcards(user);
     for (let i = 1; i < rounds; i++) {
@@ -323,4 +325,64 @@ describe('Lưu điểm làm đề', () => {
     expect(screen.getByText(/Trung bình \d+ điểm/i)).toBeTruthy();
     expect(screen.queryByText(/Chưa có lần làm bài nào/i)).toBeNull();
   }, 30000);
+});
+
+describe('Lộ trình bài học', () => {
+  it('Đảo Động Vật có 10 bài, bài 1 mở, bài 2 khoá', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+
+    expect(await screen.findByText(/Lộ trình bài học/i)).toBeTruthy();
+    expect(screen.getByText(/10 bài, khó dần/i)).toBeTruthy();
+    expect(screen.getByText(/Bài 1\. 🐱 Thú cưng quanh nhà/)).toBeTruthy();
+    expect(screen.getByText(/Bài 10\./)).toBeTruthy();
+
+    // Bài 2 phải báo khoá cho tới khi xong bài 1.
+    expect(screen.getByText(/Xong bài 1 là mở bài này/i)).toBeTruthy();
+  });
+
+  it('từ mới của bài hiện sẵn để bé biết sắp học gì', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+
+    await screen.findByText(/Lộ trình bài học/i);
+    for (const w of ['cat', 'dog', 'bird', 'fish', 'hen']) {
+      expect(screen.getAllByText(new RegExp(`${w}$`)).length, w).toBeGreaterThan(0);
+    }
+  });
+
+  it('chơi bước 1 của bài 1 chỉ dùng 5 từ của bài, xong thì mở bước 2', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Đảo Động Vật/i }));
+    await screen.findByText(/Lộ trình bài học/i);
+
+    await user.click(screen.getByRole('button', { name: /Bước 1.*Thẻ học từ mới/is }));
+
+    // Bài 1 chỉ có 5 từ nên thẻ học phải là 5, không phải 10 như chơi tự do.
+    // Bài 1 chỉ 5 từ nên bộ đếm là /5, khác chơi tự do (/10).
+    expect(await screen.findByText(/^\d\/5$/)).toBeTruthy();
+    for (let i = 0; i < 4; i++) await user.click(screen.getByRole('button', { name: /Tiếp theo/i }));
+    await user.click(screen.getByRole('button', { name: /Xong rồi/i }));
+
+    await screen.findByText(/Bé nhận được 2 ngôi sao/i);
+    await user.click(screen.getByRole('button', { name: /^Chơi tiếp ➡️$|^Về bản đồ 🗺️$/ }));
+
+    // Quay lại lộ trình: bước 1 đã xong, bước 2 mở ra.
+    await screen.findByText(/Lộ trình bài học/i);
+    expect(screen.getByText(/1\/3 bước/)).toBeTruthy();
+    const step2 = screen.getByRole('button', { name: /Bước 2.*Lật thẻ tìm cặp/is });
+    expect((step2 as HTMLButtonElement).disabled).toBe(false);
+  }, 30000);
+
+  it('chủ đề chưa soạn bài thì chỉ có chơi tự do', async () => {
+    const user = await createKidAndEnter();
+    await screen.findByText(/Chọn hòn đảo nào/i);
+    await user.click(screen.getByRole('button', { name: /Quán Kem/i }));
+
+    expect(await screen.findByText(/Chặng 1: Làm quen/i)).toBeTruthy();
+    expect(screen.queryByText(/Lộ trình bài học/i)).toBeNull();
+  });
 });

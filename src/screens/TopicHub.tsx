@@ -2,16 +2,19 @@ import { motion } from 'framer-motion';
 import { ArrowLeft, Check, Lock } from 'lucide-react';
 import { GAME_META, LEVEL_STAGES, gamesForLevel } from '../data/levels';
 import { gamesDoneAt } from '../hooks/useProgress';
-import type { GameId, Topic, UserProgress } from '../types';
+import { hasLessons } from '../data/lessons';
+import { LessonPath } from './LessonPath';
+import type { GameId, Lesson, Topic, UserProgress } from '../types';
 
 interface Props {
   topic: Topic;
   progress: UserProgress;
   onPlay: (gameId: GameId) => void;
+  onPlayLesson: (lesson: Lesson, step: GameId) => void;
   onBack: () => void;
 }
 
-export function TopicHub({ topic, progress, onPlay, onBack }: Props) {
+export function TopicHub({ topic, progress, onPlay, onPlayLesson, onBack }: Props) {
   const stages = LEVEL_STAGES[progress.level];
   const done = gamesDoneAt(progress, progress.level, topic.id);
   const totalGames = gamesForLevel(progress.level).length;
@@ -37,6 +40,17 @@ export function TopicHub({ topic, progress, onPlay, onBack }: Props) {
           </p>
         </div>
       </div>
+
+      {hasLessons(topic.id) && <LessonPath topic={topic} progress={progress} onPlay={onPlayLesson} />}
+
+      {hasLessons(topic.id) && (
+        <div className="mb-2 px-1">
+          <h2 className="text-lg font-extrabold text-slate-700">🎲 Chơi tự do</h2>
+          <p className="text-xs font-bold text-slate-400">
+            Bốc ngẫu nhiên từ cả kho từ của cấp {progress.level.slice(-1)} — chơi lúc nào cũng được
+          </p>
+        </div>
+      )}
 
       <div className="flex flex-col gap-5">
         {stages.map((stage, stageIdx) => {

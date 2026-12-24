@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
 import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
-import type { ExamKind, GameId, PetState, SkillLevel, UserProgress } from '../types';
+import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -32,6 +32,7 @@ export const defaultProgress: UserProgress = {
   petName: 'Bông',
   petAccessories: [],
   examHistory: [],
+  lessonSteps: {},
 };
 
 /**
@@ -105,6 +106,28 @@ export function loadProgressFor(accountId: string): UserProgress {
 /** Hồ sơ trống nhưng đã đủ trường — dùng cho reset và cho test. */
 export function freshProgress(): UserProgress {
   return migrate({});
+}
+
+/* ---------------------- Lộ trình bài học ---------------------- */
+
+export function lessonStepsDone(progress: UserProgress, lessonId: string): GameId[] {
+  return progress.lessonSteps?.[lessonId] ?? [];
+}
+
+export function isLessonDone(progress: UserProgress, lesson: Lesson): boolean {
+  const done = lessonStepsDone(progress, lesson.id);
+  return lesson.steps.every((g) => done.includes(g));
+}
+
+/** Bài 1 luôn mở; bài sau mở khi bài ngay trước đã xong hết ba bước. */
+export function isLessonUnlocked(progress: UserProgress, lesson: Lesson, all: Lesson[]): boolean {
+  if (lesson.index <= 1) return true;
+  const prev = all.find((l) => l.index === lesson.index - 1);
+  return prev ? isLessonDone(progress, prev) : true;
+}
+
+export function lessonsCompleted(progress: UserProgress, all: Lesson[]): number {
+  return all.filter((l) => isLessonDone(progress, l)).length;
 }
 
 export function gamesDoneAt(progress: UserProgress, level: SkillLevel, topicId: string): GameId[] {
@@ -216,6 +239,25 @@ export function useProgress(accountId: string) {
    * Nếu đặt cờ bên trong hàm cập nhật thì lúc `return` cờ vẫn là false (React chạy hàm
    * cập nhật sau), khiến màn thú cưng luôn báo "Chưa đủ sao" dù đã mua được.
    */
+  /** Ghi nhận xong một bước của bài học. Sao chỉ cộng lần đầu cho mỗi bước. */
+  const completeLessonStep = useCallback(
+    (lessonId: string, step: GameId, starsEarned: number) => {
+      setProgress((p) => {
+        const done = p.lessonSteps?.[lessonId] ?? [];
+        const first = !done.includes(step);
+        return {
+          ...p,
+          stars: p.stars + starsEarned,
+          lessonSteps: first
+            ? { ...(p.lessonSteps ?? {}), [lessonId]: [...done, step] }
+            : (p.lessonSteps ?? {}),
+        };
+      });
+      touchStreak();
+    },
+    [touchStreak],
+  );
+
   const buy = useCallback(
     (cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
       const owned = kind === 'sticker' ? progress.unlockedStickers : progress.petAccessories;
@@ -263,6 +305,7 @@ export function useProgress(accountId: string) {
     setAvatar,
     setPetName,
     completeGame,
+    completeLessonStep,
     recordExam,
     buy,
     setPet,

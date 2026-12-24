@@ -143,11 +143,11 @@ npm run build   # kiểm tra TypeScript + build production
 npm run preview # xem thử bản build
 ```
 
-### Test — 3 tầng, 133 test
+### Test — 3 tầng, 153 test
 
 ```bash
-npm test        # 117 test logic + tương tác (vitest)
-npm run test:e2e   # 16 test layout trên Chromium thật (~22s)
+npm test        # 135 test logic + tương tác (vitest)
+npm run test:e2e   # 18 test layout trên Chromium thật (~21s)
 npm run test:all   # cả hai
 ```
 
@@ -179,11 +179,13 @@ src/
 │   ├── layout/    Header (avatar, sao, streak, đổi cấp độ, tắt tiếng, đăng xuất)
 │   └── games/     Flashcards, MemoryFlip, BalloonPop, QuizTime, OddOneOut,
 │                  MissingLetter, SpellIt, SentenceBuilder, SimonSays, SpeakRoleplay
-├── screens/       LoginScreen, HomeMap, TopicHub, PetRoom, ExamScreen, ListeningScreen
+├── screens/       LoginScreen, HomeMap, TopicHub, LessonPath, PetRoom, ExamScreen,
+│                  ListeningScreen
 │   └── admin/     AdminPanel, TopicEditor
 ├── data/          topics.ts (6 chủ đề × 46 từ), listening.ts (9 bài nghe),
 │                  examBank.ts (5 đề nâng cao), entranceExams.ts (thi thử vào 6),
-│                  pet.ts (loài, phòng, hành động), rewards.ts, levels.ts
+│                  pet.ts (loài, phòng, hành động), lessons.ts (lộ trình bài học),
+│                  rewards.ts, levels.ts
 ├── hooks/         useAuth, useContent, useSync, useSpeech, useSoundFx, useProgress
 ├── lib/           supabase.ts (client, cấu hình lúc chạy)
 ├── utils/         speechMatcher.ts, examBuilder.ts, examGrader.ts, petLogic.ts,
@@ -197,7 +199,7 @@ e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 
 | Chế độ | Nội dung |
 |---|---|
-| 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
+| 🏝️ **Đảo chủ đề** | 10 mini-game · Động vật có thêm **lộ trình 10 bài học** khó dần |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
@@ -361,6 +363,38 @@ Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc đ�
 kèm giải thích.
 
 Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
+
+## 📘 Lộ trình bài học
+
+Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
+Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần**:
+
+| Bài | Chủ điểm | Cấp | Từ mới |
+|---|---|---|---|
+| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen |
+| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · ant · bee |
+| 3 | 🦁 Trong rừng | 🌱 | lion · bear · fox · owl · frog |
+| 4 | 🐒 Nhảy và leo trèo | 🚀 | rabbit · monkey · horse · sheep · goat |
+| 5 | 🐭 Nhỏ mà nhanh | 🚀 | mouse · snake · turtle · spider · zebra |
+| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · tiger · shark · camel · whale |
+| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · chameleon |
+| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin |
+| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
+| 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
+
+**Cách hoạt động:**
+
+- Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
+  xong cả 3 bước mới mở bài kế tiếp.
+- Trò chơi trong bài **chỉ dùng từ đã học tới bài đó** — bài 1 chỉ 5 từ nên rất nhẹ, bài 3 đã
+  có 15 từ để ôn. Sang cấp mới thì lại bắt đầu từ nhỏ.
+- Bài **tự nâng cấp độ theo nội dung**: bài 1–3 cấp Mầm Xanh, 4–6 Khám Phá, 7–10 Siêu Sao.
+  Đi hết lộ trình là đi hết cả ba tầng từ vựng (46 từ, **không sót không trùng** — có test kiểm).
+- Từ mới của mỗi bài **hiện sẵn ngay cả khi bài còn khoá**, để bé biết sắp học gì.
+- **Chơi tự do vẫn còn** ở ngay dưới lộ trình, chơi lúc nào cũng được.
+
+Các chủ đề khác hiện chỉ có chơi tự do. Thêm lộ trình cho chủ đề mới = thêm một mảng vào
+`src/data/lessons.ts`, không phải sửa màn hình hay trò chơi nào.
 
 ## 10 trò chơi
 
@@ -418,7 +452,7 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 
 | Chế độ | Nội dung |
 |---|---|
-| 🏝️ **Đảo chủ đề** | 10 mini-game, chia 3 chặng mỗi chủ đề (xem dưới) |
+| 🏝️ **Đảo chủ đề** | 10 mini-game · Động vật có thêm **lộ trình 10 bài học** khó dần |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
 | 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
@@ -582,6 +616,38 @@ Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc đ�
 kèm giải thích.
 
 Độ dài theo cấp: 5–6 câu thoại (Cấp 1) → 6–7 (Cấp 2) → 8 câu dài (Cấp 3).
+
+## 📘 Lộ trình bài học
+
+Chơi tự do thì bốc ngẫu nhiên từ cả kho từ của cấp — tiện nhưng không có đường đi rõ ràng.
+Nên **Đảo Động Vật** giờ có thêm **lộ trình 10 bài, khó dần**:
+
+| Bài | Chủ điểm | Cấp | Từ mới |
+|---|---|---|---|
+| 1 | 🐱 Thú cưng quanh nhà | 🌱 | cat · dog · bird · fish · hen |
+| 2 | 🐄 Ở nông trại | 🌱 | pig · cow · duck · ant · bee |
+| 3 | 🦁 Trong rừng | 🌱 | lion · bear · fox · owl · frog |
+| 4 | 🐒 Nhảy và leo trèo | 🚀 | rabbit · monkey · horse · sheep · goat |
+| 5 | 🐭 Nhỏ mà nhanh | 🚀 | mouse · snake · turtle · spider · zebra |
+| 6 | 🐼 To lớn và mạnh mẽ | 🚀 | panda · tiger · shark · camel · whale |
+| 7 | 🐘 Khổng lồ châu Phi | 🏆 | elephant · giraffe · leopard · chameleon |
+| 8 | 🐬 Dưới đại dương | 🏆 | dolphin · octopus · jellyfish · penguin |
+| 9 | 🦋 Cánh và lông vũ | 🏆 | butterfly · peacock · flamingo · hedgehog |
+| 10 | 🦘 Khắp thế giới | 🏆 | crocodile · kangaroo · squirrel · rhinoceros |
+
+**Cách hoạt động:**
+
+- Mỗi bài có **3 bước**: 📚 Học từ → luyện tập → kiểm tra. Xong bước này mới mở bước sau;
+  xong cả 3 bước mới mở bài kế tiếp.
+- Trò chơi trong bài **chỉ dùng từ đã học tới bài đó** — bài 1 chỉ 5 từ nên rất nhẹ, bài 3 đã
+  có 15 từ để ôn. Sang cấp mới thì lại bắt đầu từ nhỏ.
+- Bài **tự nâng cấp độ theo nội dung**: bài 1–3 cấp Mầm Xanh, 4–6 Khám Phá, 7–10 Siêu Sao.
+  Đi hết lộ trình là đi hết cả ba tầng từ vựng (46 từ, **không sót không trùng** — có test kiểm).
+- Từ mới của mỗi bài **hiện sẵn ngay cả khi bài còn khoá**, để bé biết sắp học gì.
+- **Chơi tự do vẫn còn** ở ngay dưới lộ trình, chơi lúc nào cũng được.
+
+Các chủ đề khác hiện chỉ có chơi tự do. Thêm lộ trình cho chủ đề mới = thêm một mảng vào
+`src/data/lessons.ts`, không phải sửa màn hình hay trò chơi nào.
 
 ## 10 trò chơi
 
