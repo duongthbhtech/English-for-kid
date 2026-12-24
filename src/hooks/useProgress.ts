@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
 import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
+import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
 import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
@@ -60,10 +61,23 @@ function migrate(raw: Partial<UserProgress> & { completedGames?: unknown }): Use
     };
   }
   merged.pet = migrateFoodAccessories(merged.pet);
-  // Tính hao hụt cho khoảng thời gian app đóng.
-  merged.pet = applyDecay(merged.pet);
-  merged.petAccessories = merged.pet.accessories;
-  return merged;
+
+  // Bản cũ chỉ nuôi một con: đưa nó vào đàn làm con đầu tiên.
+  const base = (merged.pets?.length ? merged.pets : [merged.pet]).map(migrateFoodAccessories);
+
+  // `pet` là bản sao của con đang bế, và khi đọc lại từ đĩa thì nó được tin hơn:
+  // bản sao lưu đời cũ chỉ có `pet`, và dữ liệu sửa tay (test, trang quản trị) cũng
+  // chỉ sửa `pet`. Lấy nó đè lên đúng con cùng loài trong đàn.
+  const mirror = merged.pet;
+  const pets = base.some((x) => x.species === mirror.species)
+    ? base.map((x) => (x.species === mirror.species ? mirror : x))
+    : [...base, mirror];
+  const activeId = activeSpeciesId({ ...merged, pets });
+
+  // Chỉ con ĐANG BẾ mới hao hụt theo thời gian. Các con ở chuồng giữ nguyên:
+  // bé bỏ quên một con vì đang nuôi con khác thì không đáng bị phạt.
+  const decayed = pets.map((pt) => (pt.species === activeId ? applyDecay(pt) : pt));
+  return withPets(merged, decayed, activeId);
 }
 
 /**
@@ -274,19 +288,33 @@ export function useProgress(accountId: string) {
 
   /** Ghi đè trạng thái thú cưng (sau khi chăm sóc / cho ăn / mua đồ). */
   const setPet = useCallback((pet: PetState) => {
-    setProgress((p) => ({ ...p, pet, petName: pet.name, petAccessories: pet.accessories }));
+    setProgress((p) => {
+      // Công chăm sóc con đang bế được chia một phần cho cả đàn, nên nuôi con này
+      // thì mấy con kia vẫn nhích lên chứ không đứng yên mãi.
+      const before = allPets(p).find((x) => x.species === pet.species)?.carePoints ?? pet.carePoints;
+      const earned = Math.max(0, pet.carePoints - before);
+      const shared = shareCare(allPets(p), pet.species, earned);
+      return withPets({ ...p, pets: shared }, shared.map((x) => (x.species === pet.species ? pet : x)), pet.species);
+    });
   }, []);
+
+  /** Nhận trứng của một loài vừa mở khoá, rồi bế luôn con đó. */
+  const adoptPet = useCallback((speciesId: string) => setProgress((p) => adoptEgg(p, speciesId)), []);
+
+  /** Đổi sang bế một con khác đã có trong đàn. */
+  const switchPet = useCallback((speciesId: string) => setProgress((p) => switchTo(p, speciesId)), []);
 
   /** Mua một phần ăn: trừ sao rồi bỏ vào tủ lạnh. */
   const buyFood = useCallback(
     (vocabId: string, cost: number): boolean => {
       if (!progress.pet || progress.stars < cost) return false;
       const pet = progress.pet;
-      setProgress((p) => ({
-        ...p,
-        stars: p.stars - cost,
-        pet: { ...pet, food: { ...pet.food, [vocabId]: (pet.food[vocabId] ?? 0) + 1 } },
-      }));
+      setProgress((p) =>
+        withActivePet(
+          { ...p, stars: p.stars - cost },
+          { ...pet, food: { ...pet.food, [vocabId]: (pet.food[vocabId] ?? 0) + 1 } },
+        ),
+      );
       return true;
     },
     [progress],
@@ -309,6 +337,8 @@ export function useProgress(accountId: string) {
     recordExam,
     buy,
     setPet,
+    adoptPet,
+    switchPet,
     buyFood,
     resetAll,
   };

@@ -41,7 +41,7 @@ export const PET_SPECIES: PetSpecies[] = [
   {
     id: 'frog', nameVi: 'Ếch', nameEn: 'Frog', sound: 'Ribbit! Jump with me!',
     unlock: { kind: 'exams', n: 2 },
-    art: { body: '#8fd98a', shade: '#5fae5c', belly: '#ebfbe6', ears: 'tiny', tail: 'none', eggTint: '#e4f7e0' },
+    art: { body: '#8fd98a', shade: '#5fae5c', belly: '#ebfbe6', ears: 'none', tail: 'none', eggTint: '#e4f7e0' },
   },
   {
     id: 'penguin', nameVi: 'Cánh cụt', nameEn: 'Penguin', sound: 'It is cold out here!',
@@ -51,7 +51,7 @@ export const PET_SPECIES: PetSpecies[] = [
   {
     id: 'dino', nameVi: 'Khủng long', nameEn: 'Dino', sound: 'Roar! I am a baby dino!',
     unlock: { kind: 'lessons', n: 6 },
-    art: { body: '#86d7c6', shade: '#4fae9b', belly: '#effff9', ears: 'tiny', tail: 'long', eggTint: '#dff7f0' },
+    art: { body: '#86d7c6', shade: '#4fae9b', belly: '#effff9', ears: 'none', tail: 'long', ridge: true, eggTint: '#dff7f0' },
   },
   {
     id: 'unicorn', nameVi: 'Kỳ lân', nameEn: 'Unicorn', sound: 'Magic time! Sparkle sparkle!',

@@ -122,6 +122,8 @@ function KidApp({
     recordExam,
     buy,
     setPet,
+    adoptPet,
+    switchPet,
     buyFood,
   } = useProgress(account.id);
   const sfx = useSoundFx(muted);
@@ -332,6 +334,8 @@ function KidApp({
           onBuy={buy}
           onBuyFood={buyFood}
           onSetPet={setPet}
+          onAdopt={adoptPet}
+          onSwitch={switchPet}
         />
         </Suspense>
       )}

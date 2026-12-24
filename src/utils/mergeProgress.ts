@@ -56,10 +56,14 @@ export function mergeProgress(
   const highestRank = Math.max(LEVELS.indexOf(a.highestUnlocked), LEVELS.indexOf(b.highestUnlocked));
 
   const pet = mergePet(newer.pet, older.pet);
+  const pets = mergePets(newer, older);
+  const activePet = newer.activePet ?? pet?.species;
 
   return {
     ...newer,
     pet,
+    pets,
+    activePet,
     // Sao là tổng công sức, không phải trạng thái — lấy mức cao hơn để không ai mất sao.
     stars: Math.max(a.stars, b.stars),
     streakDays: Math.max(a.streakDays, b.streakDays),
@@ -72,6 +76,20 @@ export function mergeProgress(
     avatar: newer.avatar || older.avatar,
     examHistory,
   };
+}
+
+/**
+ * Gộp đàn thú hai máy: lấy hợp của các loài, loài nào có ở cả hai thì gộp từng con.
+ * Nuôi thêm một con ở máy bảng rồi mở điện thoại ra là con đó vẫn còn.
+ */
+function mergePets(newer: UserProgress, older: UserProgress): PetState[] {
+  const byId = new Map<string, PetState>();
+  for (const pt of older.pets ?? (older.pet ? [older.pet] : [])) byId.set(pt.species, pt);
+  for (const pt of newer.pets ?? (newer.pet ? [newer.pet] : [])) {
+    const was = byId.get(pt.species);
+    byId.set(pt.species, was ? mergePet(pt, was)! : pt);
+  }
+  return [...byId.values()];
 }
 
 function mergePet(newer?: PetState, older?: PetState): PetState | undefined {

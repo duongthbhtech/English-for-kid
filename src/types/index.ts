@@ -66,8 +66,16 @@ export interface UserProgress {
   unlockedStickers: string[];
   petName: string;
   petAccessories: string[];
-  /** Thú cưng ảo. Thiếu trường này thì được dựng từ petName/petAccessories cũ. */
+  /**
+   * Con thú đang bế. Đây là BẢN SAO của phần tử tương ứng trong `pets` — giữ lại vì
+   * bản sao lưu, hàm trộn hai máy và màn phòng thú đều đọc trường này. Chỉ ghi qua
+   * `withPets` trong utils/petCollection để hai bên không lệch.
+   */
   pet?: PetState;
+  /** Cả đàn thú, mỗi loài đúng một con. Thiếu thì được dựng từ `pet`. */
+  pets?: PetState[];
+  /** id loài của con đang bế. */
+  activePet?: string;
   /** Kết quả các lần làm đề và nghe hiểu, mới nhất ở đầu. */
   examHistory?: ExamResult[];
   /** lessonId -> các bước đã hoàn thành trong bài đó. */
@@ -294,6 +302,8 @@ export interface PetArt {
   horn?: boolean;
   /** Màu bờm phủ trên đầu — để kỳ lân không chỉ là con mèo cắm sừng. */
   mane?: string;
+  /** Hàng gai trên đầu — để khủng long không bị nhìn nhầm thành gấu. */
+  ridge?: boolean;
   /** Mỏ thay vì mõm. */
   beak?: boolean;
   /** Ria mèo. */

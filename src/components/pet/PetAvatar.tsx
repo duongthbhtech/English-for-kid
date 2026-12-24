@@ -198,6 +198,14 @@ export function PetAvatar({
 
       {/* đầu */}
       <circle cx={cx} cy={headY} r={headR} fill={art.body} />
+      {art.ridge &&
+        [-1, 0, 1].map((i) => (
+          <path
+            key={i}
+            d={`M ${cx + i * headR * 0.3 - headR * 0.1} ${headY - headR * 0.92} l ${headR * 0.1} ${-headR * 0.26} l ${headR * 0.1} ${headR * 0.26} z`}
+            fill={art.shade}
+          />
+        ))}
       {art.mane && (
         <path
           d={`M ${cx - headR * 0.52} ${headY - headR * 0.78} q ${headR * 0.3} ${-headR * 0.55} ${headR * 0.62} ${-headR * 0.1} q ${headR * 0.34} ${-headR * 0.4} ${headR * 0.52} ${headR * 0.18} q ${-headR * 0.5} ${headR * 0.3} ${-headR * 1.14} ${-headR * 0.08} z`}

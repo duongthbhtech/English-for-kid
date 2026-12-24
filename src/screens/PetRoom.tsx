@@ -3,10 +3,11 @@ import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { PetAvatar } from '../components/pet/PetAvatar';
+import { PetDex } from '../components/pet/PetDex';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import {
-  NEED_META, PET_ACTIONS, PET_SPECIES, ROOMS, STAGE_NAMES, speciesOf, stageOf,
+  NEED_META, PET_ACTIONS, ROOMS, STAGE_NAMES, speciesOf, stageOf,
   type RoomId,
 } from '../data/pet';
 import { ACCESSORY_SLOTS, accessories, stickers } from '../data/rewards';
@@ -28,12 +29,14 @@ interface Props {
   onBuy: (cost: number, kind: 'sticker' | 'accessory', id: string) => boolean;
   onBuyFood: (vocabId: string, cost: number) => boolean;
   onSetPet: (pet: PetState) => void;
+  onAdopt: (speciesId: string) => void;
+  onSwitch: (speciesId: string) => void;
 }
 
 const NEEDS = ['hunger', 'clean', 'happy', 'energy', 'bladder'] as const;
 const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 
-export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet }: Props) {
+export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
   const { speak } = speech;
   const pet = progress.pet!;
   const egg = isEgg(pet);
@@ -420,34 +423,16 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         </div>
       )}
 
-      {/* ---- đổi loài & tên ---- */}
-      <section className="mt-6 rounded-3xl bg-white p-4">
-        <h2 className="text-base font-extrabold text-slate-700 mb-2">
-          Bạn thú cưng{egg ? ' — chọn trước khi trứng nở nhé' : ''}
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          {PET_SPECIES.map((sp) => (
-            <button
-              key={sp.id}
-              type="button"
-              onClick={() => {
-                sfx('click');
-                onSetPet({ ...pet, species: sp.id });
-              }}
-              className={`min-h-[64px] w-[64px] rounded-2xl border-b-4 ${
-                pet.species === sp.id ? 'bg-amber-300 border-amber-500' : 'bg-white border-slate-300'
-              } active:border-b-0 active:translate-y-1`}
-            >
-              <PetAvatar art={sp.art} stage={1} size={34} className="mx-auto" />
-              <div className="text-[10px] font-extrabold text-slate-600">{sp.nameVi}</div>
-            </button>
-          ))}
-        </div>
+      {/* ---- bảng thú & tên ---- */}
+      <PetDex progress={progress} activeId={pet.species} onAdopt={onAdopt} onSwitch={onSwitch} />
+
+      <section className="mt-4 rounded-3xl bg-white p-4 text-center">
+        <h2 className="mb-2 text-base font-extrabold text-slate-700">Đặt tên cho bạn đang bế</h2>
         <input
           value={pet.name}
           onChange={(e) => onSetPet({ ...pet, name: e.target.value.slice(0, 14) })}
           aria-label="Tên thú cưng"
-          className="mt-3 w-full max-w-[240px] rounded-2xl border-2 border-slate-200 px-4 py-2 text-center text-lg font-extrabold text-slate-800"
+          className="w-full max-w-[240px] rounded-2xl border-2 border-slate-200 px-4 py-2 text-center text-lg font-extrabold text-slate-800"
         />
       </section>
 
