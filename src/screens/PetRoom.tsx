@@ -484,7 +484,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
 
       {/* ---- phụ kiện & sticker ---- */}
       <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-700 flex items-center gap-2">
-        <ShoppingBasket size={18} /> Phụ kiện · đồ mặc cho thú
+        <ShoppingBasket size={18} /> Tủ đồ chung · cả đàn mặc được
       </h2>
       <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
         {ACCESSORY_SLOTS.map((sl) => (

@@ -1,5 +1,6 @@
 import { LESSONS } from '../data/lessons';
 import { PET_SPECIES, newPet, speciesOf } from '../data/pet';
+import { sharedWardrobe, shareWardrobe } from './petWearing';
 import type { PetSpecies, PetState, UserProgress } from '../types';
 
 /**
@@ -36,8 +37,10 @@ export function hasPet(progress: UserProgress, speciesId: string): boolean {
   return allPets(progress).some((p) => p.species === speciesId);
 }
 
-/** Lối đi DUY NHẤT để ghi lại đàn thú — giữ `pet`, `petName`, `petAccessories` khớp con đang bế. */
-export function withPets(progress: UserProgress, pets: PetState[], activeId: string): UserProgress {
+/** Lối đi DUY NHẤT để ghi lại đàn thú — giữ `pet`, `petName` khớp con đang bế, và chia tủ đồ chung cho cả đàn. */
+export function withPets(progress: UserProgress, list: PetState[], activeId: string): UserProgress {
+  const wardrobe = sharedWardrobe(progress.petAccessories, list);
+  const pets = list.map((p) => shareWardrobe(p, wardrobe));
   const active = pets.find((p) => p.species === activeId) ?? pets[0];
   return {
     ...progress,
@@ -45,7 +48,7 @@ export function withPets(progress: UserProgress, pets: PetState[], activeId: str
     activePet: active?.species ?? activeId,
     pet: active,
     petName: active?.name ?? progress.petName,
-    petAccessories: active?.accessories ?? progress.petAccessories,
+    petAccessories: wardrobe,
   };
 }
 

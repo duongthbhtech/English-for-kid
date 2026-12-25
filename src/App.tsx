@@ -140,6 +140,10 @@ function KidApp({
         ? topics.find((t) => t.id === lesson.topicId)
         : undefined;
 
+  // Phải giữ nguyên MỘT object suốt ván chơi: các trò chơi xáo bài theo `topic`, nên nếu
+  // dựng lại ở mỗi lần render (đọc một từ là render lại) thì bài bị xáo ngay giữa ván.
+  const lessonPlay = useMemo(() => (topic && lesson ? lessonTopic(topic, lesson) : undefined), [topic, lesson]);
+
   // Distractors for Odd One Out come from every other island.
   const otherVocab = useMemo(
     () => (topic ? topics.filter((t) => t.id !== topic.id).flatMap((t) => t.vocab) : []),
@@ -281,11 +285,11 @@ function KidApp({
         </main>
       )}
 
-      {view.name === 'lesson' && topic && lesson && GameComponent && (
+      {view.name === 'lesson' && lessonPlay && lesson && GameComponent && (
         <main className="mx-auto max-w-3xl px-3 py-4">
           <GameComponent
             key={`${lesson.id}-${view.gameId}-${view.runId}`}
-            topic={lessonTopic(topic, lesson)}
+            topic={lessonPlay}
             level={lesson.level}
             speech={speech}
             sfx={sfx}

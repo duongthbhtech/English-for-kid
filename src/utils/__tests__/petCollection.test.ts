@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { freshProgress, loadProgressFor } from '../../hooks/useProgress';
 import { PET_SPECIES, newPet, stageOf } from '../../data/pet';
 import {
-  activePet, adoptEgg, allPets, hasPet, shareCare, switchTo, unlockState, withActivePet,
+  activePet, adoptEgg, allPets, hasPet, shareCare, switchTo, unlockState, withActivePet, withPets,
 } from '../petCollection';
+import { giveAccessory, outfitOf } from '../petWearing';
 import type { UserProgress } from '../../types';
 
 function base(): UserProgress {
@@ -59,6 +60,34 @@ describe('bộ sưu tập thú', () => {
     expect(back.pet!.species).toBe(first.species);
     expect(back.petName).toBe(first.name);
     expect(back.petAccessories).toEqual(first.accessories);
+  });
+
+  it('tủ đồ chung: mua cho con này thì con kia cũng có, nhưng không tự mặc theo', () => {
+    const two = adoptEgg({ ...base(), stars: 20 }, 'panda');
+    const p = withActivePet(two, giveAccessory(two.pet!, 'cap'));
+    expect(p.petAccessories).toEqual(['cap']);
+    expect(outfitOf(p.pet!)).toEqual({ hat: 'cap' });
+
+    const other = allPets(p).find((x) => x.species !== 'panda')!;
+    expect(other.accessories).toEqual(['cap']);
+    expect(outfitOf(other)).toEqual({});
+  });
+
+  it('gộp tủ riêng đời cũ: không mất món nào, con nào vẫn mặc đúng đồ của con đó', () => {
+    const cat = { ...newPet('cat', 'Mi'), accessories: ['cap', 'glasses'] };
+    const dog = { ...newPet('dog', 'Bo'), accessories: ['crown'] };
+    const p = withPets(base(), [cat, dog], 'dog');
+    expect([...p.petAccessories].sort()).toEqual(['cap', 'crown', 'glasses']);
+    expect(outfitOf(p.pets![0])).toEqual({ hat: 'cap', face: 'glasses' });
+    expect(outfitOf(p.pets![1])).toEqual({ hat: 'crown' });
+  });
+
+  it('nhận trứng mới thì con mới dùng được ngay tủ đồ chung', () => {
+    const p0 = { ...base(), stars: 20 };
+    const p = adoptEgg(withActivePet(p0, giveAccessory(p0.pet!, 'cap')), 'panda');
+    expect(p.pet!.species).toBe('panda');
+    expect(p.pet!.accessories).toEqual(['cap']);
+    expect(outfitOf(p.pet!)).toEqual({});
   });
 
   it('không đổi sang con chưa có trong đàn', () => {

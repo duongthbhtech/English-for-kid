@@ -283,7 +283,7 @@ export function useProgress(accountId: string) {
       setProgress((p) => {
         const paid = { ...p, stars: p.stars - cost };
         if (kind === 'sticker') return { ...paid, unlockedStickers: [...p.unlockedStickers, id] };
-        // Phải ghi vào CHÍNH con thú: `petAccessories` chỉ là bản sao, withPets sẽ ghi đè nó.
+        // Con đang bế mặc luôn món mới; withPets lo cất vào tủ chung cho cả đàn.
         return p.pet ? withActivePet(paid, giveAccessory(p.pet, id)) : p;
       });
       return true;

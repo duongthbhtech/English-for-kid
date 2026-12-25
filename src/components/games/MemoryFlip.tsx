@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
 import { popConfetti } from '../../utils/celebrate';
 import { DIFFICULTY } from '../../data/levels';
@@ -15,29 +15,35 @@ interface Card {
 
 export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: GameProps) {
   const { speak, speakThen } = speech;
-  const pairCount = DIFFICULTY[level].memoryPairs;
 
-  const cards = useMemo<Card[]>(() => {
-    const picked = shuffle(vocabForLevel(topic, level)).slice(0, pairCount);
+  // Chia bài đúng MỘT lần khi vào ván. Không dùng useMemo theo `topic`: chủ đề đổi giữa
+  // chừng (vd. vừa tải nội dung mới) thì bài sẽ bị xáo ngay trước mắt bé.
+  const [cards] = useState<Card[]>(() => {
+    const picked = shuffle(vocabForLevel(topic, level)).slice(0, DIFFICULTY[level].memoryPairs);
     const deck = picked.flatMap<Card>((item) => [
       { key: `${item.id}-e`, vocabId: item.id, kind: 'emoji', item },
       { key: `${item.id}-w`, vocabId: item.id, kind: 'word', item },
     ]);
     return shuffle(deck);
-  }, [topic, level, pairCount]);
+  });
+  // Đếm theo số bài thật: chủ đề ít từ thì vẫn thắng được.
+  const pairCount = cards.length / 2;
 
   const [flipped, setFlipped] = useState<string[]>([]);
   const [matched, setMatched] = useState<string[]>([]);
   const [locked, setLocked] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   const matchedPairs = matched.length / 2;
 
+  // `onComplete` đổi mỗi khi giọng đọc bắt đầu hay dừng, nên phải chặn: không thì effect
+  // chạy lại và bé được cộng sao hai lần cho một ván.
+  const rewarded = useRef(false);
   useEffect(() => {
-    if (matchedPairs === pairCount && pairCount > 0) {
-      const t = setTimeout(() => onComplete(3), 700);
-      return () => clearTimeout(t);
-    }
-  }, [matchedPairs, pairCount, onComplete]);
+    if (!finished || rewarded.current) return;
+    rewarded.current = true;
+    onComplete(3);
+  }, [finished, onComplete]);
 
   const handleFlip = useCallback(
     (card: Card) => {
@@ -57,7 +63,13 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
             setMatched((m) => [...m, a.key, b.key]);
             setFlipped([]);
             // Giữ khoá tới khi đọc xong câu ví dụ, tránh bé lật tiếp làm cắt lời.
-            speakThen(`${a.item.word}. ${a.item.sentence}`, () => setLocked(false), { pauseMs: 250 });
+            // Cặp cuối thì đọc xong câu mới báo thắng, chứ không cắt ngang.
+            const isLast = matched.length + 2 === cards.length;
+            speakThen(
+              `${a.item.word}. ${a.item.sentence}`,
+              () => (isLast ? setFinished(true) : setLocked(false)),
+              { pauseMs: 250 },
+            );
           }, 450);
         } else {
           setTimeout(() => {
@@ -124,7 +136,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
         })}
       </div>
       <AnimatePresence>
-        {matchedPairs === pairCount && (
+        {pairCount > 0 && matchedPairs === pairCount && (
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}

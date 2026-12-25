@@ -1,4 +1,4 @@
-import { accessories } from '../data/rewards';
+import { ACCESSORY_SLOTS, accessories } from '../data/rewards';
 import type { AccessorySlot, PetAccessory, PetState } from '../types';
 
 const byId = new Map(accessories.map((a) => [a.id, a]));
@@ -21,6 +21,27 @@ export function outfitOf(pet: PetState): Outfit {
     else if (pet.accessories.includes(id)) out[slot] = id;
   }
   return out;
+}
+
+/**
+ * Tủ đồ chung của cả đàn: mua một lần, con nào cũng mặc được, mỗi con tự chọn đồ riêng.
+ *
+ * `petAccessories` là tủ đồ; mỗi con giữ một bản sao trong `accessories` để máy còn chạy
+ * bản cũ đồng bộ về không làm mất đồ. Tủ chỉ thêm, không bao giờ bớt.
+ */
+export function sharedWardrobe(bought: string[], pets: PetState[]): string[] {
+  return [...new Set([...pets.flatMap((p) => p.accessories), ...bought])].filter((id) => byId.has(id));
+}
+
+/**
+ * Đưa tủ chung cho một con mà KHÔNG đổi bộ đang mặc: chốt lại từng vị trí trước, không thì
+ * mua mũ cho cún là cả đàn tự đội theo.
+ */
+export function shareWardrobe(pet: PetState, wardrobe: string[]): PetState {
+  if (wardrobe.every((id) => pet.accessories.includes(id))) return pet;
+  const wearing = outfitOf(pet);
+  const worn = Object.fromEntries(ACCESSORY_SLOTS.map((s) => [s.id, wearing[s.id] ?? null]));
+  return { ...pet, accessories: wardrobe, worn };
 }
 
 /** Nhận món mới và mặc luôn — bé mua xong phải thấy ngay trên người thú. */
