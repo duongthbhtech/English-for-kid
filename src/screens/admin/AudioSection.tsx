@@ -4,6 +4,7 @@ import { BigButton } from '../../components/ui/BigButton';
 import { examBank } from '../../data/examBank';
 import { entranceExams } from '../../data/entranceExams';
 import { toeflExams } from '../../data/toeflExams';
+import { lqdExams } from '../../data/lqdExams';
 import { listeningTracks } from '../../data/listening';
 import { grade5Tracks } from '../../data/listeningGrade5';
 import {
@@ -24,7 +25,7 @@ function declaredKeys(privateExams: Exam[]): Array<{ key: string; where: string 
   for (const t of [...listeningTracks, ...grade5Tracks]) {
     if (t.audioKey) out.push({ key: t.audioKey, where: `Nghe & Hiểu · ${t.titleVi}` });
   }
-  for (const e of [...examBank, ...entranceExams, ...toeflExams, ...privateExams]) {
+  for (const e of [...examBank, ...entranceExams, ...toeflExams, ...lqdExams, ...privateExams]) {
     for (const s of e.sections) {
       if (s.audioKey) out.push({ key: s.audioKey, where: `${e.title} · ${s.title}` });
       for (const q of s.questions) {

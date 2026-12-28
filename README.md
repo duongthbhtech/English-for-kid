@@ -210,7 +210,7 @@ e2e/               layout.spec.ts (Playwright, khổ điện thoại & tablet)
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game · mỗi chủ đề có **lộ trình 10 bài học** khó dần (60 bài) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · 5 đề ôn lớp E Lê Quý Đôn · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
 
 ## 🏡 Nhà thú cưng
@@ -384,15 +384,21 @@ không khoá bài. Ba phần cuối là tự gõ:
   để bé tự so hoặc bố mẹ xem giúp. Điểm hiển thị dạng `đúng/số câu máy chấm được`, câu viết đoạn
   không bị tính vào mẫu số.
 
+### Ôn thi lớp E Lê Quý Đôn ✏️ — 5 đề, 200 câu
+
+`src/data/lqdExams.ts`: Practice Test 1–5, mỗi đề 40 câu trắc nghiệm, không đồng hồ. Đây là câu
+hỏi **nguyên văn** của đề (chỉ sửa vài lỗi in rõ ràng), được phép công khai; đáp án theo bộ KEYS, giải thích do dự án viết.
+Phần gạch chân viết thành chữ HOA, biển báo được mô tả bằng lời.
+
 ### Nhập đề riêng 📂 (đề thật của gia đình)
 
 Trang quản trị → tab **Nội dung** → *Nhập đề riêng*: dán đề dạng JSON (có nút **Xem mẫu JSON**
 kèm danh sách `kind` dùng được). Đề nhập vào **chỉ nằm trong `localStorage` của máy đó** — không
 nằm trong mã nguồn, **không bao giờ bị đẩy lên GitHub**.
 
-> ⚠️ **Vì sao repo này không chứa đề thi thật.** Đề thi tuyển sinh là tài sản của nhà trường
+> ⚠️ **Vì sao repo này không chứa đề thi thật** (trừ bộ Lê Quý Đôn ở trên, đã được phép công khai)**.** Đề thi tuyển sinh là tài sản của nhà trường
 > hoặc nhà xuất bản, và repo này công khai — chép nguyên văn vào đây là phát tán lại tài liệu
-> có bản quyền. Mọi câu hỏi trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
+> có bản quyền. Các câu hỏi khác trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
 > sao chép nội dung. Đề thật thì dùng chức năng nhập ở trên.
 
 ### Đề nâng cao 🎓 (lớp 5)
@@ -568,7 +574,7 @@ Thấy dễ/khó quá thì sửa số ở đó, không phải đụng vào game 
 |---|---|
 | 🏝️ **Đảo chủ đề** | 10 mini-game · mỗi chủ đề có **lộ trình 10 bài học** khó dần (60 bài) |
 | 🎧 **Nghe & Hiểu** | Hội thoại 2 giọng và podcast ngắn + câu hỏi đọc hiểu |
-| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · nhập đề riêng |
+| 📝 **Làm đề** | Đề tự sinh 10–34 câu · 5 đề nâng cao lớp 5 · 1 đề thi thử vào lớp 6 có đồng hồ · 5 đề ôn lớp E Lê Quý Đôn · nhập đề riêng |
 | 🏡 **Nhà thú cưng** | Nuôi thú ảo: cho ăn, tắm, vệ sinh, ngủ, chơi — thú lớn lên qua 4 giai đoạn |
 
 ## 🏡 Nhà thú cưng
@@ -702,15 +708,21 @@ không khoá bài. Ba phần cuối là tự gõ:
   để bé tự so hoặc bố mẹ xem giúp. Điểm hiển thị dạng `đúng/số câu máy chấm được`, câu viết đoạn
   không bị tính vào mẫu số.
 
+### Ôn thi lớp E Lê Quý Đôn ✏️ — 5 đề, 200 câu
+
+`src/data/lqdExams.ts`: Practice Test 1–5, mỗi đề 40 câu trắc nghiệm, không đồng hồ. Đây là câu
+hỏi **nguyên văn** của đề (chỉ sửa vài lỗi in rõ ràng), được phép công khai; đáp án theo bộ KEYS, giải thích do dự án viết.
+Phần gạch chân viết thành chữ HOA, biển báo được mô tả bằng lời.
+
 ### Nhập đề riêng 📂 (đề thật của gia đình)
 
 Trang quản trị → tab **Nội dung** → *Nhập đề riêng*: dán đề dạng JSON (có nút **Xem mẫu JSON**
 kèm danh sách `kind` dùng được). Đề nhập vào **chỉ nằm trong `localStorage` của máy đó** — không
 nằm trong mã nguồn, **không bao giờ bị đẩy lên GitHub**.
 
-> ⚠️ **Vì sao repo này không chứa đề thi thật.** Đề thi tuyển sinh là tài sản của nhà trường
+> ⚠️ **Vì sao repo này không chứa đề thi thật** (trừ bộ Lê Quý Đôn ở trên, đã được phép công khai)**.** Đề thi tuyển sinh là tài sản của nhà trường
 > hoặc nhà xuất bản, và repo này công khai — chép nguyên văn vào đây là phát tán lại tài liệu
-> có bản quyền. Mọi câu hỏi trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
+> có bản quyền. Các câu hỏi khác trong `src/data/` đều do dự án tự soạn theo *cấu trúc* đề, không
 > sao chép nội dung. Đề thật thì dùng chức năng nhập ở trên.
 
 ### Đề nâng cao 🎓 (lớp 5)

@@ -3,6 +3,7 @@ import { topics } from '../topics';
 import { examBank } from '../examBank';
 import { entranceExams } from '../entranceExams';
 import { toeflExams } from '../toeflExams';
+import { lqdExams } from '../lqdExams';
 import { listeningTracks } from '../listening';
 import { grade5Tracks } from '../listeningGrade5';
 
@@ -41,7 +42,7 @@ function collect(): Array<{ label: string; text: string; skipArticles?: boolean 
       });
     }
   }
-  for (const e of [...examBank, ...entranceExams, ...toeflExams]) {
+  for (const e of [...examBank, ...entranceExams, ...toeflExams, ...lqdExams]) {
     for (const s of e.sections) {
       if (s.passage) out.push({ label: `${e.id}/${s.id}/bài đọc`, text: s.passage });
       for (const q of s.questions) {

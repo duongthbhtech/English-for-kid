@@ -11,6 +11,7 @@ import { buildExam, countQuestions } from '../utils/examBuilder';
 import { examBank } from '../data/examBank';
 import { entranceExams } from '../data/entranceExams';
 import { toeflExams } from '../data/toeflExams';
+import { lqdExams } from '../data/lqdExams';
 import { countWords, formatClock, gradeQuestion, isFreeText, scoreExam } from '../utils/examGrader';
 import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
@@ -116,7 +117,7 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
   /** Đề nâng cao soạn sẵn — cố định, không sinh lại mỗi lần. */
   const startBank = useCallback(
     (id: string) => {
-      const found = [...examBank, ...entranceExams, ...toeflExams, ...privateExams].find((e) => e.id === id);
+      const found = [...examBank, ...entranceExams, ...toeflExams, ...lqdExams, ...privateExams].find((e) => e.id === id);
       if (!found) return;
       sfx('click');
       setBankId(id);
@@ -159,11 +160,13 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
       ? 'entrance'
       : toeflExams.some((e) => e.id === exam.id)
         ? 'toefl'
-        : examBank.some((e) => e.id === exam.id)
-          ? 'bank'
-          : privateExams.some((e) => e.id === exam.id)
-            ? 'private'
-            : 'practice';
+        : lqdExams.some((e) => e.id === exam.id)
+          ? 'lqd'
+          : examBank.some((e) => e.id === exam.id)
+            ? 'bank'
+            : privateExams.some((e) => e.id === exam.id)
+              ? 'private'
+              : 'practice';
     onFinish({ examId: exam.id, title: exam.title, kind, score: correct, total: graded || total });
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -265,6 +268,31 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
               <span className="flex-1 min-w-0">
                 <span className="block text-base font-extrabold text-white leading-tight">{e.title}</span>
                 <span className="block text-sm font-bold text-white/80">{e.blurb}</span>
+              </span>
+              <span className="text-xl shrink-0">▶️</span>
+            </motion.button>
+          ))}
+        </div>
+
+        <div className="mt-7 mb-2 px-1">
+          <h2 className="text-lg font-extrabold text-slate-700">Ôn thi lớp E Lê Quý Đôn ✏️</h2>
+          <p className="text-xs font-bold text-slate-400">
+            5 đề trắc nghiệm, mỗi đề 40 câu. Không có đồng hồ, làm xong có giải thích từng câu.
+          </p>
+        </div>
+        <div className="grid gap-2.5">
+          {lqdExams.map((e) => (
+            <motion.button
+              key={e.id}
+              type="button"
+              whileTap={{ scale: 0.98 }}
+              onClick={() => startBank(e.id)}
+              className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-rose-400 to-pink-600 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
+            >
+              <span className="text-3xl shrink-0">✏️</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-base font-extrabold text-white leading-tight">{e.title}</span>
+                <span className="block text-sm font-bold text-white/85">{e.blurb}</span>
               </span>
               <span className="text-xl shrink-0">▶️</span>
             </motion.button>

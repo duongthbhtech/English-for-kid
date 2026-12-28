@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lqdExams } from '../src/data/lqdExams';
 
 /** Mọi nút bấm phải nằm trọn trong khung nhìn và không bị phần tử khác che. */
 async function expectTappable(page: Page, name: string | RegExp, opts: { enabled?: boolean } = {}) {
@@ -241,6 +242,30 @@ test('TOEFL Primary: phần nghe có nút loa, không lộ lời thoại, nộp 
   );
   expect(overflow, 'đề TOEFL làm tràn ngang').toBeLessThanOrEqual(1);
 });
+
+for (const lqd of lqdExams) {
+  test(`${lqd.title}: có sẵn trong Làm đề, làm đúng hết được 40/40`, async ({ page }) => {
+    await enterAsKid(page);
+    await page.getByRole('button', { name: /Làm đề/ }).click();
+    await page.getByRole('button', { name: new RegExp(lqd.title) }).click();
+
+    // Các câu hiện đúng thứ tự trong đề, nên lần thứ n của một nhãn là câu thứ n có nhãn đó.
+    const seen = new Map<string, number>();
+    for (const q of lqd.sections.flatMap((s) => s.questions)) {
+      const right = q.choices.find((c) => c.id === q.answerId)!.label;
+      await page.getByRole('button', { name: right, exact: true }).nth(seen.get(right) ?? 0).click();
+      for (const c of q.choices) seen.set(c.label, (seen.get(c.label) ?? 0) + 1);
+    }
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, 'đề Lê Quý Đôn làm tràn ngang').toBeLessThanOrEqual(1);
+
+    await page.getByRole('button', { name: /NỘP BÀI/ }).click();
+    await expect(page.getByText(/40\s*\/\s*40/).first()).toBeVisible();
+  });
+}
 
 test('thử thách lớp 5: có mục riêng, bài dài mở được và chấm đúng', async ({ page }) => {
   await enterAsKid(page);

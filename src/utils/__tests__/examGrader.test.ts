@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { countWords, gradeQuestion, scoreExam } from '../examGrader';
 import { entranceExams } from '../../data/entranceExams';
 import { toeflExams } from '../../data/toeflExams';
+import { lqdExams } from '../../data/lqdExams';
 import type { ExamQuestion } from '../../types';
 
 const fill = (accepted: string[]): ExamQuestion => ({
@@ -210,6 +211,24 @@ describe('đề luyện TOEFL Primary', () => {
     for (const q of allQuestions) count[q.answerId]++;
     for (const id of ['a', 'b', 'c']) {
       expect(count[id], `đáp án ${id} chỉ xuất hiện ${count[id]} lần`).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+
+describe('đề ôn lớp E Lê Quý Đôn', () => {
+  it('có 5 đề, mỗi đề 40 câu, câu nào cũng 4 phương án khác id và có giải thích', () => {
+    expect(lqdExams).toHaveLength(5);
+    const ids = new Set<string>();
+    for (const e of lqdExams) {
+      const questions = e.sections.flatMap((s) => s.questions);
+      expect(questions, e.id).toHaveLength(40);
+      for (const q of questions) {
+        expect(ids.has(q.id), `${q.id} trùng id`).toBe(false);
+        ids.add(q.id);
+        expect(new Set(q.choices.map((c) => c.id)).size, q.id).toBe(4);
+        expect(gradeQuestion(q, q.answerId), q.id).toBe('correct');
+        expect(q.explanation.length, q.id).toBeGreaterThan(10);
+      }
     }
   });
 });

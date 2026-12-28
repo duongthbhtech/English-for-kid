@@ -210,7 +210,7 @@ export interface Exam {
   note?: string;
 }
 
-export type ExamKind = 'practice' | 'bank' | 'entrance' | 'toefl' | 'private' | 'listening';
+export type ExamKind = 'practice' | 'bank' | 'entrance' | 'toefl' | 'lqd' | 'private' | 'listening';
 
 export interface ExamResult {
   examId: string;
