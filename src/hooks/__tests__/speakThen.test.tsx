@@ -95,3 +95,38 @@ describe('phát âm trên thiết bị thật', () => {
     }
   });
 });
+
+describe('bài đọc dài', () => {
+  const passage =
+    'Tom lives in a small town by the sea. He goes to school by bike every day. After school he often plays football with his friends. In the evening he helps his mother cook dinner.';
+
+  it('đọc hết từng đoạn rồi mới báo xong, đúng một lần', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useSpeech(false));
+      const onEnd = vi.fn();
+      act(() => result.current.speak(passage, { onEnd }));
+      expect(spoken).toHaveLength(1);
+      expect(onEnd).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(30000); });
+      expect(spoken.length).toBeGreaterThan(1);
+      expect(spoken.join(' ')).toBe(passage);
+      expect(onEnd).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('bấm dừng thì không đọc tiếp đoạn sau', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useSpeech(false));
+      act(() => result.current.speak(passage));
+      act(() => result.current.stopSpeaking());
+      act(() => { vi.advanceTimersByTime(30000); });
+      expect(spoken).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

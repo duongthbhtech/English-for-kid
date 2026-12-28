@@ -445,6 +445,12 @@ Thêm 8 bài dài 11–12 lượt thoại, mỗi bài 4 câu hỏi phải suy lu
 (`src/data/listeningGrade5.ts`). Chủ đề ngoài 6 hòn đảo: bóng đá, giờ chơi game, eSports,
 sao Hoả, robot, làm video, cá mập, bóng rổ. Mục này **luôn hiện**, bé ở cấp nào cũng vào được.
 
+### Giọng đọc
+
+Giọng máy ưu tiên **Anh – Anh (en-GB)**, máy không có thì lùi về Anh – Mỹ. Tốc độ của cả app chỉnh ở
+`calmRate` trong `src/utils/speechVoice.ts`; bài dài được cắt thành từng đoạn ngắn để không bị đứt giọng.
+Phần nhận giọng nói của bé cũng đặt theo Anh – Anh.
+
 ### Phát bản thu mp3 thay giọng máy
 
 Trang quản trị → tab **Âm thanh 🔊**: nạp mp3 từ máy (từng file hoặc cả thư mục đã giải nén).
