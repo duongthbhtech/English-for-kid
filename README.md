@@ -443,9 +443,8 @@ Dạng câu bổ sung so với đề tự sinh: điền từ theo **khung từ c
 ## 🎧 Nghe & Hiểu
 
 9 bài (3 bài mỗi cấp), gồm hội thoại hai nhân vật và podcast một người dẫn.
-Không dùng file mp3 — mỗi vai được đọc bằng `SpeechSynthesis` với **cao độ và tốc độ riêng**
-(người lớn trầm, trẻ em cao hơn), nên thêm bài mới chỉ là thêm một object vào
-`src/data/listening.ts`.
+Mỗi vai có giọng thu sẵn riêng (nam, nữ, trẻ em). Thêm bài mới chỉ là thêm một object vào
+`src/data/listening.ts`; chưa thu thì bài đó đọc bằng `SpeechSynthesis`.
 
 Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc độ (rất chậm / chậm / bình thường) ·
 **ẩn lời thoại mặc định** (muốn xem mới bấm) · bật/tắt bản dịch tiếng Việt · 2–4 câu hỏi đọc hiểu
@@ -464,9 +463,9 @@ sao Hoả, robot, làm video, cá mập, bóng rổ. Mục này **luôn hiện**
 
 ### Giọng đọc
 
-Giọng máy ưu tiên **Anh – Anh (en-GB)**, máy không có thì lùi về Anh – Mỹ. Tốc độ của cả app chỉnh ở
-`calmRate` trong `src/utils/speechVoice.ts`; bài dài được cắt thành từng đoạn ngắn để không bị đứt giọng.
-Phần nhận giọng nói của bé cũng đặt theo Anh – Anh.
+Các câu trong app được **thu sẵn** giọng Anh – Mỹ (`public/voice/`), nên máy nào cũng nghe như nhau.
+Câu chưa thu (chủ đề tự soạn, tên thú cưng) thì đọc bằng giọng máy. Cách thu thêm:
+`scripts/voice/README.md`. Phần nhận giọng nói của bé cũng đặt theo Anh – Mỹ.
 
 ### Phát bản thu mp3 thay giọng máy
 
@@ -776,9 +775,8 @@ Dạng câu bổ sung so với đề tự sinh: điền từ theo **khung từ c
 ## 🎧 Nghe & Hiểu
 
 9 bài (3 bài mỗi cấp), gồm hội thoại hai nhân vật và podcast một người dẫn.
-Không dùng file mp3 — mỗi vai được đọc bằng `SpeechSynthesis` với **cao độ và tốc độ riêng**
-(người lớn trầm, trẻ em cao hơn), nên thêm bài mới chỉ là thêm một object vào
-`src/data/listening.ts`.
+Mỗi vai có giọng thu sẵn riêng (nam, nữ, trẻ em). Thêm bài mới chỉ là thêm một object vào
+`src/data/listening.ts`; chưa thu thì bài đó đọc bằng `SpeechSynthesis`.
 
 Công cụ cho bé: nghe cả bài / nghe lại từng câu · 3 mức tốc độ (rất chậm / chậm / bình thường) ·
 **ẩn lời thoại mặc định** (muốn xem mới bấm) · bật/tắt bản dịch tiếng Việt · 2–4 câu hỏi đọc hiểu

@@ -4,8 +4,8 @@ import { calmRate, pickEnglishVoice, splitForSpeech } from '../speechVoice';
 const v = (name: string, lang: string) => ({ name, lang, localService: true });
 
 describe('chọn giọng đọc', () => {
-  it('ưu tiên Anh – Anh hơn Anh – Mỹ dù giọng Mỹ đứng trước', () => {
-    expect(pickEnglishVoice([v('Samantha', 'en-US'), v('Daniel', 'en-GB')])?.name).toBe('Daniel');
+  it('ưu tiên Anh – Mỹ dù giọng Anh – Anh đứng trước', () => {
+    expect(pickEnglishVoice([v('Daniel', 'en-GB'), v('Samantha', 'en-US')])?.name).toBe('Samantha');
   });
   it('tránh giọng robot của máy Apple khi còn giọng thật', () => {
     expect(pickEnglishVoice([v('Eddy (English (UK))', 'en-GB'), v('Daniel', 'en-GB')])?.name).toBe('Daniel');
@@ -14,10 +14,10 @@ describe('chọn giọng đọc', () => {
     expect(pickEnglishVoice([v('Daniel', 'en-GB'), v('Serena (Premium)', 'en-GB')])?.name).toBe('Serena (Premium)');
   });
   it('hiểu mã en_GB của Android', () => {
-    expect(pickEnglishVoice([v('US', 'en_US'), v('UK', 'en_GB')])?.name).toBe('UK');
+    expect(pickEnglishVoice([v('UK', 'en_GB'), v('US', 'en_US')])?.name).toBe('US');
   });
-  it('không có Anh – Anh thì lùi về Anh – Mỹ, không có tiếng Anh thì null', () => {
-    expect(pickEnglishVoice([v('Linh', 'vi-VN'), v('Karen', 'en-AU'), v('Samantha', 'en-US')])?.name).toBe('Samantha');
+  it('không có Anh – Mỹ thì lùi về Anh – Anh, không có tiếng Anh thì null', () => {
+    expect(pickEnglishVoice([v('Linh', 'vi-VN'), v('Karen', 'en-AU'), v('Daniel', 'en-GB')])?.name).toBe('Daniel');
     expect(pickEnglishVoice([v('Linh', 'vi-VN')])).toBeNull();
   });
 });

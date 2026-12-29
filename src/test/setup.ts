@@ -78,6 +78,33 @@ const synth = {
 vi.stubGlobal('speechSynthesis', synth);
 vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance);
 
+/** jsdom không phát được âm thanh. Bản giả "phát" xong ngay khi test gọi finish(). */
+export class FakeAudio {
+  static last: FakeAudio | null = null;
+  static played: string[] = [];
+  src = '';
+  playbackRate = 1;
+  paused = true;
+  onended: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor() {
+    FakeAudio.last = this;
+  }
+  play() {
+    this.paused = false;
+    if (!this.src.startsWith('data:')) FakeAudio.played.push(this.src);
+    return Promise.resolve();
+  }
+  pause() {
+    this.paused = true;
+  }
+  finish() {
+    this.paused = true;
+    this.onended?.();
+  }
+}
+vi.stubGlobal('Audio', FakeAudio);
+
 class FakeAudioContext {
   state = 'running';
   currentTime = 0;

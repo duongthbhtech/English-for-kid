@@ -1,8 +1,8 @@
 import type { ListeningTrack } from '../types';
 
 /**
- * Không dùng file mp3 — mỗi lời thoại được đọc bằng SpeechSynthesis với cao độ/tốc độ
- * riêng cho từng vai, nên thêm bài nghe mới chỉ là thêm một object vào mảng này.
+ * Mỗi vai có giọng thu sẵn riêng (scripts/voice). Thêm bài nghe mới chỉ là thêm một
+ * object vào mảng này; chưa thu thì bài đó đọc bằng SpeechSynthesis.
  */
 export const listeningTracks: ListeningTrack[] = [
   /* ---------------- Cấp 1 ---------------- */

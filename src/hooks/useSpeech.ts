@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { calmRate, pickEnglishVoice, splitForSpeech } from '../utils/speechVoice';
+import { clipUrl, clipsFor, loadVoiceIndex, type VoiceName } from '../utils/voiceClips';
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -13,6 +14,19 @@ type SpeechRecognitionLike = {
   onerror: ((e: { error: string }) => void) | null;
   onend: (() => void) | null;
 };
+
+export interface SpeakOptions {
+  rate?: number;
+  pitch?: number;
+  /** Ai đọc, khi câu có bản thu sẵn. */
+  voice?: VoiceName;
+  /** Tốc độ phát bản thu. Bản thu vốn đã chậm nên để 1, trừ khi bé tự chọn chậm hơn. */
+  clipRate?: number;
+  onEnd?: () => void;
+}
+
+/** Tiếng im rất ngắn, để mở khoá thẻ audio trong lần chạm đầu tiên. */
+const SILENCE = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YVAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
 
 type RecognitionCtor = new () => SpeechRecognitionLike;
 
@@ -29,6 +43,10 @@ export function useSpeech(muted = false) {
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   /** Tăng mỗi lần có lượt đọc mới hoặc bị dừng, để bài dài đang đọc dở biết mà thôi. */
   const turnRef = useRef(0);
+  /** Một thẻ audio dùng mãi: iOS chỉ cho phát tiếp trên đúng thẻ đã được bé chạm mở khoá. */
+  const [audio] = useState(() => (typeof Audio === 'undefined' ? null : new Audio()));
+  /** Kết thúc lượt bản thu đang phát dở, nếu có. */
+  const endClipRef = useRef<(() => void) | null>(null);
   const mutedRef = useRef(muted);
   mutedRef.current = muted;
 
@@ -61,6 +79,26 @@ export function useSpeech(muted = false) {
     return () => window.speechSynthesis.removeEventListener('voiceschanged', pickVoice);
   }, [speechSupported]);
 
+  const [clipsReady, setClipsReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void loadVoiceIndex().then((ok) => alive && setClipsReady(ok));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  /** Dừng mọi tiếng đang đọc, cả bản thu lẫn giọng máy. */
+  const silence = useCallback(() => {
+    turnRef.current++;
+    if (audio && !audio.paused) audio.pause();
+    const end = endClipRef.current;
+    endClipRef.current = null;
+    // Báo xong sau một nhịp, giống giọng máy khi bị cancel().
+    if (end) window.setTimeout(end, 0);
+    if (speechSupported) window.speechSynthesis.cancel();
+  }, [audio, speechSupported]);
+
   /**
    * Mở khoá âm thanh ở lần chạm đầu tiên.
    *
@@ -71,14 +109,19 @@ export function useSpeech(muted = false) {
    * khoá, rồi gỡ listener đi.
    */
   useEffect(() => {
-    if (!speechSupported) return;
     const unlock = () => {
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0;
-      u.lang = 'en-GB';
-      window.speechSynthesis.speak(u);
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('touchstart', unlock);
+      if (audio && audio.paused) {
+        audio.src = SILENCE;
+        // Bị chặn hoặc bị câu khác chen vào thì thôi, lần phát sau tự báo lỗi.
+        audio.play()?.catch(() => {});
+      }
+      if (!speechSupported) return;
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      u.lang = 'en-US';
+      window.speechSynthesis.speak(u);
     };
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('touchstart', unlock, { once: true });
@@ -86,17 +129,16 @@ export function useSpeech(muted = false) {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('touchstart', unlock);
     };
-  }, [speechSupported]);
+  }, [audio, speechSupported]);
 
-  /** Đọc tiếng Anh giọng Anh – Anh, chậm rãi. Bài dài được đọc nối tiếp từng đoạn. */
-  const speak = useCallback(
-    (text: string, opts: { rate?: number; pitch?: number; onEnd?: () => void } = {}) => {
-      if (!speechSupported || mutedRef.current || !text) {
+  /** Đọc bằng giọng máy, chậm rãi. Bài dài được đọc nối tiếp từng đoạn. */
+  const speakWithDevice = useCallback(
+    (text: string, opts: SpeakOptions) => {
+      if (!speechSupported) {
         opts.onEnd?.();
         return;
       }
-      const turn = ++turnRef.current;
-      window.speechSynthesis.cancel();
+      const turn = turnRef.current;
 
       let voice = voiceRef.current;
       // Giọng trên mạng (như Google UK) im lặng khi mất mạng, nên lùi về giọng có sẵn trong máy.
@@ -123,7 +165,7 @@ export function useSpeech(muted = false) {
 
       const speakChunk = (i: number) => {
         const u = new SpeechSynthesisUtterance(chunks[i]);
-        u.lang = voice?.lang.replace('_', '-') ?? 'en-GB';
+        u.lang = voice?.lang.replace('_', '-') ?? 'en-US';
         u.rate = calmRate(opts.rate);
         u.pitch = opts.pitch ?? 1;
         if (voice) u.voice = voice;
@@ -150,6 +192,58 @@ export function useSpeech(muted = false) {
     [speechSupported],
   );
 
+  /** Đọc tiếng Anh: có bản thu sẵn thì phát bản thu, không thì dùng giọng máy. */
+  const speak = useCallback(
+    (text: string, opts: SpeakOptions = {}) => {
+      if (mutedRef.current || !text) {
+        opts.onEnd?.();
+        return;
+      }
+      silence();
+      const clips = audio && clipsFor(text, opts.voice ?? 'narrator');
+      if (!clips) {
+        speakWithDevice(text, opts);
+        return;
+      }
+
+      const turn = turnRef.current;
+      const finish = () => {
+        setSpeaking(false);
+        opts.onEnd?.();
+      };
+      endClipRef.current = finish;
+
+      const play = (i: number) => {
+        const failed = () => {
+          if (turn !== turnRef.current) return;
+          // Mất mạng giữa chừng: đọc lại cả câu bằng giọng máy.
+          turnRef.current++;
+          endClipRef.current = null;
+          speakWithDevice(text, opts);
+        };
+        audio.onended = () => {
+          if (turn !== turnRef.current) return;
+          if (i + 1 < clips.length) {
+            play(i + 1);
+          } else {
+            endClipRef.current = null;
+            finish();
+          }
+        };
+        audio.onerror = failed;
+        audio.src = clipUrl(clips[i]);
+        // Đặt sau src: đổi src là trình duyệt trả tốc độ về mặc định.
+        audio.playbackRate = opts.clipRate ?? 1;
+        audio.play().catch(failed);
+        // Tải sẵn câu kế để không khựng giữa hai câu.
+        if (i + 1 < clips.length) void fetch(clipUrl(clips[i + 1])).catch(() => {});
+      };
+      setSpeaking(true);
+      play(0);
+    },
+    [audio, silence, speakWithDevice],
+  );
+
   /**
    * Nói xong HẲN rồi mới chạy `done`, kèm một nhịp nghỉ cho đỡ hụt hơi.
    *
@@ -162,7 +256,7 @@ export function useSpeech(muted = false) {
    * một lần.
    */
   const speakThen = useCallback(
-    (text: string, done: () => void, opts: { rate?: number; pitch?: number; pauseMs?: number } = {}) => {
+    (text: string, done: () => void, opts: SpeakOptions & { pauseMs?: number } = {}) => {
       let fired = false;
       const finish = () => {
         if (fired) return;
@@ -188,10 +282,9 @@ export function useSpeech(muted = false) {
   );
 
   const stopSpeaking = useCallback(() => {
-    turnRef.current++;
-    if (speechSupported) window.speechSynthesis.cancel();
+    silence();
     setSpeaking(false);
-  }, [speechSupported]);
+  }, [silence]);
 
   const stopListening = useCallback(() => {
     recognitionRef.current?.stop();
@@ -205,12 +298,11 @@ export function useSpeech(muted = false) {
         onError?.('unsupported');
         return;
       }
-      turnRef.current++;
-      if (speechSupported) window.speechSynthesis.cancel();
+      silence();
       recognitionRef.current?.abort();
 
       const rec = new Ctor();
-      rec.lang = 'en-GB';
+      rec.lang = 'en-US';
       rec.continuous = false;
       rec.interimResults = false;
       rec.maxAlternatives = 3;
@@ -234,16 +326,18 @@ export function useSpeech(muted = false) {
         onError?.('start-failed');
       }
     },
-    [speechSupported],
+    [silence],
   );
 
   useEffect(
     () => () => {
       turnRef.current++;
+      endClipRef.current = null;
+      if (audio && !audio.paused) audio.pause();
       recognitionRef.current?.abort();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel();
     },
-    [],
+    [audio],
   );
 
   return useMemo(
@@ -257,7 +351,8 @@ export function useSpeech(muted = false) {
       speaking,
       speechSupported,
       recognitionSupported,
-      englishVoiceMissing,
+      // Có bản thu thì hầu như không cần giọng của máy nữa, khỏi cảnh báo.
+      englishVoiceMissing: englishVoiceMissing && !clipsReady,
     }),
     [
       speak,
@@ -270,6 +365,7 @@ export function useSpeech(muted = false) {
       speechSupported,
       recognitionSupported,
       englishVoiceMissing,
+      clipsReady,
     ],
   );
 }

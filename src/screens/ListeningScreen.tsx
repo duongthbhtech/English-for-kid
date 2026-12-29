@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, EyeOff, Languages, Pause, Play, RotateCcw, Volume2 } fr
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AudioPlayer } from '../components/ui/AudioPlayer';
 import { BigButton } from '../components/ui/BigButton';
+import { voiceForSpeaker } from '../utils/voiceClips';
 import { useAudioClip } from '../hooks/useAudioClip';
 import { LEVEL_META } from '../data/levels';
 import { listeningTracks } from '../data/listening';
@@ -28,6 +29,8 @@ const VOICE: Record<'adult' | 'child' | 'host', { pitch: number; rate: number }>
 };
 
 const SPEEDS = [0.6, 0.8, 1] as const;
+/** Bản thu vốn đã chậm, nên chỉ kéo giãn nhẹ để tiếng không méo. */
+const CLIP_RATE = { 0.6: 0.75, 0.8: 0.88, 1: 1 } as const;
 
 /**
  * Nghỉ giữa hai lượt thoại, tính ở tốc độ bình thường. Trước để 320ms thì nghe như
@@ -169,7 +172,13 @@ function Player({
       if (!line) return;
       const v = VOICE[line.voice];
       setLineIndex(i);
-      speak(line.text, { rate: v.rate * speed, pitch: v.pitch, onEnd });
+      speak(line.text, {
+        rate: v.rate * speed,
+        pitch: v.pitch,
+        voice: voiceForSpeaker(line.speaker, line.voice),
+        clipRate: CLIP_RATE[speed],
+        onEnd,
+      });
     },
     [track.lines, speak, speed],
   );

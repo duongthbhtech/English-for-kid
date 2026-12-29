@@ -2,21 +2,20 @@
 
 type VoiceInfo = Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'localService'>;
 
-/** Giọng "vui nhộn" của máy Apple: có nhãn en-GB nhưng nghe như robot, chỉ dùng khi không còn gì khác. */
+/** Giọng "vui nhộn" của máy Apple: mang nhãn tiếng Anh nhưng nghe như robot, chỉ dùng khi không còn gì khác. */
 const ROBOTIC = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i;
 const HIGH_QUALITY = /premium|enhanced|natural|neural|siri/i;
-const CLEAR_BRITISH = /google uk english female|kate|serena|martha|stephanie|sonia|libby|maisie|hazel|susan/i;
+const CLEAR = /samantha|ava|allison|zoe|google us english|google uk english female|martha|serena|kate/i;
 
 function score(v: VoiceInfo): number {
   const lang = v.lang.replace('_', '-').toLowerCase();
   if (!lang.startsWith('en')) return -1;
-  // Anh – Anh luôn thắng; không có thì lùi về Anh – Mỹ, rồi mới tới các giọng Anh khác.
-  let s = lang.startsWith('en-gb') ? 200 : lang.startsWith('en-us') ? 100 : 0;
+  // Cùng giọng Anh – Mỹ với bản thu sẵn; không có thì lùi về Anh – Anh, rồi các giọng Anh khác.
+  let s = lang.startsWith('en-us') ? 200 : lang.startsWith('en-gb') ? 100 : 0;
   if (ROBOTIC.test(v.name)) return s;
   s += 10;
   if (HIGH_QUALITY.test(v.name)) s += 20;
-  if (CLEAR_BRITISH.test(v.name)) s += 10;
-  if (/samantha|google us/i.test(v.name)) s += 10;
+  if (CLEAR.test(v.name)) s += 10;
   return s;
 }
 

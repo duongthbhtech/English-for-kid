@@ -1,13 +1,14 @@
+import type { SpeakOptions } from '../../hooks/useSpeech';
 import type { SfxName } from '../../hooks/useSoundFx';
 import type { SkillLevel, Topic, VocabItem } from '../../types';
 
 export interface SpeechApi {
-  speak: (text: string, opts?: { rate?: number; pitch?: number; onEnd?: () => void }) => void;
+  speak: (text: string, opts?: SpeakOptions) => void;
   /** Nói xong hẳn rồi mới gọi `done` — dùng khi chuyển vòng để câu nói không bị cắt. */
   speakThen: (
     text: string,
     done: () => void,
-    opts?: { rate?: number; pitch?: number; pauseMs?: number },
+    opts?: SpeakOptions & { pauseMs?: number },
   ) => void;
   stopSpeaking: () => void;
   listen: (onResult: (t: string) => void, onError?: (e: string) => void) => void;

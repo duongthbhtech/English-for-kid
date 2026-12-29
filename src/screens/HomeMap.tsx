@@ -44,7 +44,7 @@ export function HomeMap({
           <p className="mt-1 text-sm font-bold text-amber-700 leading-snug">
             Nút 🔊 vẫn bấm được, nhưng máy sẽ đọc tiếng Anh bằng giọng tiếng Việt — bé dễ học sai phát
             âm. Người lớn cài thêm giọng tiếng Anh giúp bé nhé:{' '}
-            <span className="whitespace-nowrap">iPhone/iPad: Cài đặt → Trợ năng → Nội dung đã nói → Giọng nói → English (UK).</span>{' '}
+            <span className="whitespace-nowrap">iPhone/iPad: Cài đặt → Trợ năng → Nội dung đã nói → Giọng nói → English (US).</span>{' '}
             Android: Cài đặt → Ngôn ngữ → Đầu ra chuyển văn bản thành lời nói.
           </p>
         </div>
