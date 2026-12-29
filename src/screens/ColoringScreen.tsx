@@ -1,4 +1,4 @@
-import { ArrowLeft, Download, Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
+import { ArrowLeft, Download, ImagePlus, Lightbulb, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ColoringCanvas } from '../components/ui/ColoringCanvas';
 import { PaintPalette } from '../components/ui/PaintPalette';
@@ -11,7 +11,8 @@ import {
 import type { SfxName } from '../hooks/useSoundFx';
 import type { UserProgress } from '../types';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
-import { loadPainting } from '../utils/paintingStore';
+import { makeLineArt } from '../utils/lineArt';
+import { addOwnPicture, deleteOwnPicture, listOwnPictures, loadPainting, type OwnPicture } from '../utils/paintingStore';
 import { savePicture } from '../utils/savePicture';
 import { BrushEasel } from './BrushEasel';
 
@@ -36,13 +37,46 @@ export function ColoringScreen(props: Props) {
   const [mode, setMode] = useState<ColoringMode>('brush');
   const open = coloringPictures.find((p) => p.id === openId);
 
+  const [own, setOwn] = useState<OwnPicture[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [askDelete, setAskDelete] = useState('');
+  useEffect(() => {
+    let gone = false;
+    void listOwnPictures(accountId).then((list) => {
+      if (!gone) setOwn(list);
+    });
+    return () => {
+      gone = true;
+    };
+  }, [accountId]);
+
+  const addPhoto = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setProblem('');
+    try {
+      const pic = await addOwnPicture(accountId, await makeLineArt(file));
+      setOwn((list) => [pic, ...list]);
+      setOpenId(pic.id);
+    } catch {
+      setProblem('Không mở được ảnh này. Thử chụp màn hình ảnh đó rồi thêm lại nhé.');
+    }
+    setBusy(false);
+  };
+
   const leave = () => {
     speech.stopSpeaking();
     setOpenId(null);
   };
 
+  const openOwn = own.find((p) => p.id === openId);
+  if (openOwn) {
+    // Ảnh tự nạp thì không thưởng sao, không thì nạp ảnh mới liên tục để lấy sao.
+    return <BrushEasel key={openOwn.id} sheet={openOwn} accountId={accountId} speech={speech} sfx={sfx} onBack={leave} onDone={() => 0} />;
+  }
   if (open && mode === 'brush') {
-    return <BrushEasel key={open.id} picture={open} accountId={accountId} speech={speech} sfx={sfx} onBack={leave} onDone={() => onDone(open.id, mode)} />;
+    return <BrushEasel key={open.id} sheet={{ id: open.id, picture: open }} accountId={accountId} speech={speech} sfx={sfx} onBack={leave} onDone={() => onDone(open.id, mode)} />;
   }
 
   if (open) {
@@ -89,7 +123,62 @@ export function ColoringScreen(props: Props) {
           : `Nghe câu tiếng Anh rồi tô đúng chỗ, đúng màu. Xong lần đầu được ${COLORING_STARS.listen} ⭐`}
       </p>
 
+      {problem && <p role="alert" className="mb-2 rounded-2xl bg-rose-100 px-3 py-2 text-sm font-bold text-rose-800">{problem}</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {mode === 'brush' && (
+          <label className="grid min-h-[190px] cursor-pointer place-items-center rounded-3xl border-4 border-dashed border-teal-400 bg-teal-50 p-3 text-center focus-within:ring-4">
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              disabled={busy}
+              onChange={(e) => {
+                void addPhoto(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            <span>
+              <ImagePlus size={44} className="mx-auto text-teal-700" />
+              <span className="mt-1 block text-base font-extrabold text-teal-900">{busy ? 'Đang vẽ nét…' : 'Thêm ảnh để tô'}</span>
+              <span className="block text-xs font-bold text-teal-800">Ảnh chỉ nằm trên máy này</span>
+            </span>
+          </label>
+        )}
+        {mode === 'brush' && own.map((p) => (
+          <div key={p.id} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                sfx('click');
+                setOpenId(p.id);
+              }}
+              className="block w-full rounded-3xl border-b-4 border-slate-300 bg-white p-2 active:translate-y-1 active:border-b-0"
+            >
+              <span className="relative isolate block aspect-square">
+                <OwnLines lines={p.lines} />
+                <PaintedLayer accountId={accountId} pictureId={p.id} />
+              </span>
+              <span className="mt-1 block text-base font-extrabold leading-tight text-slate-800">my picture</span>
+              <span className="block text-xs font-bold text-slate-500">tranh của bé</span>
+            </button>
+            <button
+              type="button"
+              aria-label={askDelete === p.id ? 'Bấm lần nữa để xoá tranh' : 'Xoá tranh này'}
+              onClick={() => {
+                sfx('click');
+                if (askDelete !== p.id) {
+                  setAskDelete(p.id);
+                  return;
+                }
+                setAskDelete('');
+                void deleteOwnPicture(accountId, p.id).then(() => setOwn((list) => list.filter((x) => x.id !== p.id)));
+              }}
+              className={`absolute right-1 top-1 flex h-11 min-w-11 items-center justify-center gap-1 rounded-2xl px-2 text-sm font-extrabold ${askDelete === p.id ? 'bg-rose-600 text-white' : 'bg-white/90 text-slate-600'}`}
+            >
+              <Trash2 size={20} /> {askDelete === p.id && 'Xoá?'}
+            </button>
+          </div>
+        ))}
         {coloringPictures.map((p) => {
           const done = coloring?.done.includes(`${mode}:${p.id}`);
           return (
@@ -116,6 +205,16 @@ export function ColoringScreen(props: Props) {
       </div>
     </main>
   );
+}
+
+function OwnLines({ lines }: { lines: Blob }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const made = URL.createObjectURL(lines);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [lines]);
+  return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full rounded-2xl" /> : null;
 }
 
 /** Nét bút màu đã cất, đặt chồng lên tranh trong bảng chọn. */

@@ -20,7 +20,7 @@ export function ColoringCanvas({ picture, fills, onTap, svgRef, className = '' }
           d={d}
           fill={paintOf(fills[keys[i]])?.hex ?? '#fff'}
           stroke={INK}
-          strokeWidth={onTap ? 4 : 5}
+          strokeWidth={picture.thin ? 2.8 : 4}
           strokeLinejoin="round"
           {...(onTap && {
             role: 'button',
@@ -33,7 +33,7 @@ export function ColoringCanvas({ picture, fills, onTap, svgRef, className = '' }
         />
       ))}
       <g pointerEvents="none">
-        {picture.ink && <path d={picture.ink} fill="none" stroke={INK} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />}
+        {picture.ink && <path d={picture.ink} fill="none" stroke={INK} strokeWidth={picture.thin ? 2.4 : 3.6} strokeLinecap="round" strokeLinejoin="round" />}
         {picture.dots && <path d={picture.dots} fill={INK} />}
       </g>
     </svg>

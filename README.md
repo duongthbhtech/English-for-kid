@@ -316,11 +316,14 @@ Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a 
 
 ## 🎨 Tô màu
 
-17 bức tranh nét to (gấu kẹo dẻo, công chúa, ông già Nô-en, khủng long…). Ba cách chơi:
+18 bức tranh nét to (gấu kẹo dẻo, công chúa, ba bạn ca sĩ, ông già Nô-en, khủng long…). Ba cách chơi:
 
 - **Bút màu:** rê ngón tay tô như bút sáp, ba cỡ bút. Nét chỉ hiện trong mảng bé đặt bút xuống nên không lem.
 - **Chạm để tô:** chạm vào đâu là chỗ đó đổi màu. 15 màu, có cục tẩy và nút quay lại. Chọn màu hay chạm vào tranh thì app đọc tên màu, tên bộ phận.
 - **Nghe rồi tô:** nghe *"Color the roof red."* rồi tô đúng chỗ, đúng màu.
+
+**Thêm ảnh để tô:** nạp ảnh bất kỳ từ máy, app đổi thành tranh nét (`src/utils/lineArt.ts`) để tô bằng bút màu. Ảnh chỉ
+nằm trong trình duyệt của máy đó: đây là chỗ cho nhân vật có bản quyền, đừng đưa vào repo công khai này.
 
 Thưởng lần đầu mỗi tranh: chạm để tô 2 ⭐, bút màu và nghe rồi tô 3 ⭐. Tranh tự lưu và tải về thành ảnh PNG được.
 Tranh chạm để tô đồng bộ theo hồ sơ của bé; tranh bút màu nặng hơn nên nằm lại trên máy đã vẽ (IndexedDB). Thêm tranh ở `src/data/coloring.ts`.

@@ -170,3 +170,43 @@ test('bút màu: tô bằng tay không lem, tẩy, quay lại, tô đủ thì đ
   await page.getByRole('button', { name: /gummy bear gấu kẹo dẻo/ }).click();
   await expect.poll(async () => (await inkAt(page, 20, 110)).a).toBeGreaterThan(80);
 });
+
+test('thêm ảnh từ máy: thành tranh nét, tô không lem, tải lại vẫn còn, xoá được', async ({ page }) => {
+  await openColoring(page);
+  // Ảnh màu tự vẽ: vòng tròn hồng viền đen trên nền xanh.
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 600;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#8fd0f0';
+    x.fillRect(0, 0, 600, 600);
+    x.beginPath();
+    x.arc(300, 300, 160, 0, 7);
+    x.fillStyle = '#ff8cc0';
+    x.fill();
+    x.lineWidth = 8;
+    x.stroke();
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.getByLabel(/Thêm ảnh để tô/).setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.locator('main img')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Bút to' }).click();
+  await drag(page, [[150, 150], [290, 150]]);
+  expect((await inkAt(page, 180, 150)).a).toBeGreaterThan(80);
+  expect((await inkAt(page, 260, 150)).a).toBe(0);
+  await page.getByRole('button', { name: 'Cục tẩy' }).click();
+  await drag(page, [[140, 150], [160, 150]]);
+  expect((await inkAt(page, 150, 150)).a).toBe(0);
+  expect((await inkAt(page, 200, 150)).a).toBeGreaterThan(80);
+
+  await page.getByRole('button', { name: 'Chọn tranh khác' }).click();
+  const mine = page.getByRole('button', { name: /my picture/ });
+  await expect(mine.locator('img')).toHaveCount(2);
+  await page.reload();
+  await page.getByRole('button', { name: /Tô màu/ }).click();
+  await expect(mine.locator('img')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Xoá tranh này' }).click();
+  await page.getByRole('button', { name: /Bấm lần nữa/ }).click();
+  await expect(mine).toHaveCount(0);
+});

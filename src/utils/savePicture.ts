@@ -1,11 +1,14 @@
 /** Đổi tranh SVG (và nét bút màu, nếu có) thành ảnh PNG rồi tải về máy. */
-export async function savePicture(svg: SVGSVGElement, fileName: string, paint?: HTMLCanvasElement, size = 1200): Promise<void> {
-  const copy = svg.cloneNode(true) as SVGSVGElement;
-  copy.setAttribute('width', String(size));
-  copy.setAttribute('height', String(size));
-  const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
-  await img.decode();
+export async function savePicture(art: SVGSVGElement | HTMLImageElement, fileName: string, paint?: HTMLCanvasElement, size = 1200): Promise<void> {
+  let img = art;
+  if (img instanceof SVGSVGElement) {
+    const copy = img.cloneNode(true) as SVGSVGElement;
+    copy.setAttribute('width', String(size));
+    copy.setAttribute('height', String(size));
+    img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await img.decode();
+  }
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;

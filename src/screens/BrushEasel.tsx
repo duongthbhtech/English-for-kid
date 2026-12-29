@@ -6,12 +6,15 @@ import type { SpeechApi } from '../components/games/types';
 import { paintOf, type ColoringPicture } from '../data/coloring';
 import type { SfxName } from '../hooks/useSoundFx';
 import { bigCelebration } from '../utils/celebrate';
+import { SHEET, fillRegion } from '../utils/lineArt';
 import { loadPainting, savePainting } from '../utils/paintingStore';
 import { savePicture } from '../utils/savePicture';
 
 /** Tranh vẽ trên khung 300, giấy vẽ thật 900 điểm ảnh cho nét. */
-const SCALE = 3;
-const SIZE = 300 * SCALE;
+const SIZE = SHEET;
+const SCALE = SIZE / 300;
+/** Tìm mảng của ảnh nạp vào trên lưới thưa hơn cho nhanh. */
+const GRID = 450;
 const MAX_UNDO = 8;
 /** Tô được chừng này thì tính là xong: bé nhỏ khó tô kín từng góc. */
 const ENOUGH = 0.5;
@@ -57,7 +60,49 @@ function coverage(canvas: HTMLCanvasElement): number {
   return painted / (n * n);
 }
 
+/** Tranh có sẵn (hình vẽ, biết tên từng bộ phận) hoặc ảnh bố mẹ nạp vào (chỉ có nét). */
+export type BrushSheet = { id: string; picture: ColoringPicture; lines?: undefined } | { id: string; lines: Blob; picture?: undefined };
+
+/** Lưới giấy / nét của ảnh nạp vào. */
+function paperOf(img: HTMLImageElement): Uint8Array {
+  const c = document.createElement('canvas');
+  c.width = c.height = SIZE;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, SIZE, SIZE);
+  const { data } = ctx.getImageData(0, 0, SIZE, SIZE);
+  const paper = new Uint8Array(GRID * GRID).fill(1);
+  const k = SIZE / GRID;
+  // Một điểm tối trong ô là tính cả ô là nét, để bịt các khe nhỏ.
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      if (data[(y * SIZE + x) * 4] < 150) paper[Math.floor(y / k) * GRID + Math.floor(x / k)] = 0;
+    }
+  }
+  return paper;
+}
+
+/** Mặt nạ của mảng quanh (x, y), nới ra một chút để màu chạm sát nét. */
+function maskAt(paper: Uint8Array, x: number, y: number): HTMLCanvasElement | null {
+  const region = fillRegion(paper, GRID, Math.floor((x / SIZE) * GRID), Math.floor((y / SIZE) * GRID));
+  if (!region) return null;
+  const small = document.createElement('canvas');
+  small.width = small.height = GRID;
+  const sctx = small.getContext('2d')!;
+  const img = sctx.createImageData(GRID, GRID);
+  region.forEach((on, i) => {
+    if (on) img.data[i * 4 + 3] = 255;
+  });
+  sctx.putImageData(img, 0, 0);
+  const mask = document.createElement('canvas');
+  mask.width = mask.height = SIZE;
+  const ctx = mask.getContext('2d')!;
+  for (const dx of [-3, 0, 3]) for (const dy of [-3, 0, 3]) ctx.drawImage(small, dx, dy, SIZE, SIZE);
+  return mask;
+}
+
 interface Stroke {
+  /** Chỉ có với ảnh nạp vào: vẽ ra giấy nháp, cắt theo mặt nạ rồi mới dán lên tranh. */
+  masked?: { mask: HTMLCanvasElement; scratch: CanvasRenderingContext2D };
   pointer: number;
   x: number;
   y: number;
@@ -69,15 +114,18 @@ interface Stroke {
  * Tô bằng bút: bé rê ngón tay, nét chỉ hiện trong mảng mà bé đặt bút xuống nên không lem.
  * Nét vẽ nằm trên một canvas trong suốt, nhân màu với tranh bên dưới để viền đen luôn còn.
  */
-export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: {
-  picture: ColoringPicture;
+export function BrushEasel({ sheet, accountId, speech, sfx, onBack, onDone }: {
+  sheet: BrushSheet;
   accountId: string;
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onBack: () => void;
   onDone: () => number;
 }) {
+  const { id, picture, lines } = sheet;
   const canvas = useRef<HTMLCanvasElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
+  const paper = useRef<Uint8Array | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   const stroke = useRef<Stroke | null>(null);
   const lastPart = useRef('');
@@ -87,16 +135,24 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
   const [brush, setBrush] = useState<(typeof BRUSHES)[number]>(BRUSHES[1]);
   const [note, setNote] = useState('Chọn màu rồi rê ngón tay để tô nhé!');
 
-  const shapes = useMemo(() => picture.pieces.map(([part, d]) => ({ part, path: new Path2D(d) })), [picture]);
+  const shapes = useMemo(() => (picture?.pieces ?? []).map(([part, d]) => ({ part, path: new Path2D(d) })), [picture]);
   /** Mặt nạ "mọi chỗ trừ mảng này", để mảng nằm trên che được nét của mảng dưới. */
-  const holes = useMemo(() => picture.pieces.map(([, d]) => new Path2D(`M -50 -50 H 350 V 350 H -50 z ${d}`)), [picture]);
+  const holes = useMemo(() => (picture?.pieces ?? []).map(([, d]) => new Path2D(`M -50 -50 H 350 V 350 H -50 z ${d}`)), [picture]);
+
+  const [photoUrl, setPhotoUrl] = useState<string>();
+  useEffect(() => {
+    if (!lines) return;
+    const url = URL.createObjectURL(lines);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [lines]);
 
   const save = async () => {
     const el = canvas.current;
     if (!el || !dirty.current) return;
     dirty.current = false;
     const png = await new Promise<Blob | null>((done) => el.toBlob(done, 'image/png'));
-    if (png) await savePainting(accountId, picture.id, png).catch(() => undefined);
+    if (png) await savePainting(accountId, id, png).catch(() => undefined);
   };
   const saveRef = useRef(save);
   useEffect(() => {
@@ -105,7 +161,7 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
 
   useEffect(() => {
     let gone = false;
-    void loadPainting(accountId, picture.id).then(async (png) => {
+    void loadPainting(accountId, id).then(async (png) => {
       if (!png) return;
       const img = await createImageBitmap(png);
       const ctx = canvas.current?.getContext('2d');
@@ -118,7 +174,7 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
     return () => {
       gone = true;
     };
-  }, [accountId, picture.id]);
+  }, [accountId, id]);
 
   // Rời màn bằng nút nào thì nét cuối cũng phải được cất.
   useEffect(() => {
@@ -138,32 +194,76 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
     return { x: ((e.clientX - r.left) / r.width) * SIZE, y: ((e.clientY - r.top) / r.height) * SIZE };
   };
 
+  /** Vẽ một đoạn nét. Ảnh nạp vào thì cắt theo mảng, chỉ đụng tới ô vuông quanh đoạn đó cho nhẹ máy. */
+  const draw = (s: Stroke, toX: number, toY: number, curve: boolean) => {
+    const main = canvas.current!.getContext('2d')!;
+    const ctx = s.masked?.scratch ?? main;
+    const trace = () => {
+      ctx.beginPath();
+      ctx.moveTo(s.midX, s.midY);
+      if (curve) ctx.quadraticCurveTo(s.x, s.y, toX, toY);
+      else ctx.lineTo(toX, toY);
+      ctx.stroke();
+    };
+    if (!s.masked) {
+      trace();
+      return;
+    }
+    const pad = ctx.lineWidth / 2 + 2;
+    const xs = [s.midX, s.x, toX];
+    const ys = [s.midY, s.y, toY];
+    const left = Math.max(0, Math.floor(Math.min(...xs) - pad));
+    const top = Math.max(0, Math.floor(Math.min(...ys) - pad));
+    const w = Math.min(SIZE, Math.ceil(Math.max(...xs) + pad)) - left;
+    const h = Math.min(SIZE, Math.ceil(Math.max(...ys) + pad)) - top;
+    if (w <= 0 || h <= 0) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, w, h);
+    ctx.clip();
+    ctx.clearRect(left, top, w, h);
+    trace();
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(s.masked.mask, 0, 0);
+    ctx.restore();
+    main.drawImage(ctx.canvas, left, top, w, h, left, top, w, h);
+  };
+
   const start = (e: PointerEvent<HTMLCanvasElement>) => {
     if (stroke.current || e.button !== 0) return;
     const el = canvas.current!;
     const ctx = el.getContext('2d')!;
     const { x, y } = pointAt(e);
+    let mask: HTMLCanvasElement | null = null;
+    if (!picture) {
+      if (!photo.current?.naturalWidth) return;
+      paper.current ??= paperOf(photo.current);
+      mask = maskAt(paper.current, x, y);
+      if (!mask) return;
+    }
     let i = shapes.length - 1;
     while (i >= 0 && !ctx.isPointInPath(shapes[i].path, x / SCALE, y / SCALE)) i--;
-    if (i < 0) return;
+    if (picture && i < 0) return;
     el.setPointerCapture(e.pointerId);
     setPast((h) => [...h.slice(1 - MAX_UNDO), copyOf(el)]);
 
     ctx.save();
-    ctx.scale(SCALE, SCALE);
-    ctx.clip(shapes[i].path);
-    for (const hole of holes.slice(i + 1)) ctx.clip(hole, 'evenodd');
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.lineCap = ctx.lineJoin = 'round';
-    ctx.lineWidth = brush.width * SCALE;
+    if (picture) {
+      ctx.scale(SCALE, SCALE);
+      ctx.clip(shapes[i].path);
+      for (const hole of holes.slice(i + 1)) ctx.clip(hole, 'evenodd');
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
     if (paintId === 'eraser') ctx.globalCompositeOperation = 'destination-out';
-    else ctx.strokeStyle = crayon(ctx, paintOf(paintId)!.hex);
-    stroke.current = { pointer: e.pointerId, x, y, midX: x, midY: y };
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 0.1, y);
-    ctx.stroke();
+    const pen = mask ? copyOf(el).getContext('2d')! : ctx;
+    pen.lineCap = pen.lineJoin = 'round';
+    pen.lineWidth = brush.width * SCALE;
+    pen.strokeStyle = paintId === 'eraser' ? '#000' : crayon(pen, paintOf(paintId)!.hex);
+    const s: Stroke = { pointer: e.pointerId, x, y, midX: x, midY: y, ...(mask && { masked: { mask, scratch: pen } }) };
+    stroke.current = s;
+    draw(s, x + 0.1, y, false);
 
+    if (!picture) return;
     const { part } = shapes[i];
     const { en, vi } = picture.parts[part];
     setNote(`${en} · ${vi}`);
@@ -174,16 +274,12 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const s = stroke.current;
     if (!s || s.pointer !== e.pointerId) return;
-    const ctx = canvas.current!.getContext('2d')!;
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
     for (const ev of events.length ? events : [e]) {
       const { x, y } = pointAt(ev);
       const midX = (s.x + x) / 2;
       const midY = (s.y + y) / 2;
-      ctx.beginPath();
-      ctx.moveTo(s.midX, s.midY);
-      ctx.quadraticCurveTo(s.x, s.y, midX, midY);
-      ctx.stroke();
+      draw(s, midX, midY, true);
       Object.assign(s, { x, y, midX, midY });
     }
   };
@@ -191,12 +287,8 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
   const end = (e: PointerEvent<HTMLCanvasElement>) => {
     const s = stroke.current;
     if (!s || s.pointer !== e.pointerId) return;
-    const ctx = canvas.current!.getContext('2d')!;
-    ctx.beginPath();
-    ctx.moveTo(s.midX, s.midY);
-    ctx.lineTo(s.x, s.y);
-    ctx.stroke();
-    ctx.restore();
+    draw(s, s.x, s.y, false);
+    canvas.current!.getContext('2d')!.restore();
     stroke.current = null;
     dirty.current = true;
   };
@@ -230,8 +322,8 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
           <ArrowLeft size={26} strokeWidth={2.8} />
         </button>
         <h1 className="min-w-0 flex-1 text-xl font-extrabold leading-tight text-slate-800">
-          {picture.en}
-          <span className="block text-sm font-bold text-slate-500">{picture.vi}</span>
+          {picture?.en ?? 'my picture'}
+          <span className="block text-sm font-bold text-slate-500">{picture?.vi ?? 'tranh của bé'}</span>
         </h1>
         <button type="button" aria-label="Quay lại một bước" disabled={!past.length} className={roundButton}
           onClick={() => {
@@ -252,19 +344,21 @@ export function BrushEasel({ picture, accountId, speech, sfx, onBack, onDone }: 
         <button type="button" aria-label="Lưu ảnh về máy" className={roundButton}
           onClick={() => {
             sfx('click');
-            void savePicture(svg.current!, `${picture.id}.png`, canvas.current!).catch(() => setNote('Máy này không lưu được ảnh.'));
+            void savePicture(picture ? svg.current! : photo.current!, `${id}.png`, canvas.current!).catch(() => setNote('Máy này không lưu được ảnh.'));
           }}>
           <Download size={22} />
         </button>
       </div>
 
       <div className="relative isolate mx-auto aspect-square w-full max-w-[50dvh] overflow-hidden rounded-3xl border-4 border-white bg-white">
-        <ColoringCanvas svgRef={svg} picture={picture} fills={{}} className="absolute inset-0 h-full w-full" />
+        {picture
+          ? <ColoringCanvas svgRef={svg} picture={picture} fills={{}} className="absolute inset-0 h-full w-full" />
+          : photoUrl && <img ref={photo} src={photoUrl} alt="" className="absolute inset-0 h-full w-full" />}
         <canvas
           ref={canvas}
           width={SIZE}
           height={SIZE}
-          aria-label={`Giấy tô: ${picture.vi}`}
+          aria-label={`Giấy tô: ${picture?.vi ?? 'tranh của bé'}`}
           className="absolute inset-0 h-full w-full cursor-crosshair touch-none select-none mix-blend-multiply"
           onPointerDown={start}
           onPointerMove={move}

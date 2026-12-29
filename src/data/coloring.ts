@@ -47,6 +47,8 @@ export interface ColoringPicture {
   pieces: [part: string, d: string][];
   /** Nét trang trí, không tô được. */
   ink?: string;
+  /** Tranh nhiều chi tiết nhỏ thì vẽ nét mảnh hơn. */
+  thin?: true;
   /** Mắt, mũi: tô đặc sẵn. */
   dots?: string;
 }
@@ -83,7 +85,7 @@ function flip(d: string): string {
   }).join(' ');
 }
 /** Dời và phóng một hình viết quanh gốc (0, 0). Cùng giới hạn lệnh như `flip`. */
-function place(d: string, x: number, y: number, k: number): string {
+function place(d: string, x: number, y: number, k: number, kx = k): string {
   let cmd = '';
   let i = 0;
   return d.split(/\s+/).map((tok) => {
@@ -93,7 +95,7 @@ function place(d: string, x: number, y: number, k: number): string {
       return tok;
     }
     const isX = cmd === 'H' || (cmd !== 'V' && i++ % 2 === 0);
-    return ((isX ? x : y) + Number(tok) * k).toFixed(1);
+    return (isX ? x + Number(tok) * kx : y + Number(tok) * k).toFixed(1);
   }).join(' ');
 }
 const both = (part: string, d: string): [string, string][] => [[part, d], [part, flip(d)]];
@@ -118,6 +120,30 @@ const FRINGE = 'M 102 112 C 98 58 202 58 198 112 C 188 92 172 84 158 82 C 144 96
 const CROWN = 'M 114 68 L 106 24 L 131 44 L 150 12 L 169 44 L 194 24 L 186 68 Q 150 56 114 68 z';
 const LASHES = 'M 136 136 Q 150 148 164 136 M 121 110 L 114 106 M 179 110 L 186 106';
 const PRETTY_EYES = `${oval(131, 117, 6, 8)} ${oval(169, 117, 6, 8)}`;
+/** Một bạn ca sĩ, đứng quanh trục x = 0, cao chừng 226. Ba bạn khác nhau ở mái tóc. */
+const FACE = 'M -26 44 C -26 8 26 8 26 44 C 26 80 -26 80 -26 44 z';
+const BANGS = 'M -28 48 C -34 4 34 4 28 48 C 20 32 8 26 -4 28 C -14 36 -24 36 -28 48 z';
+const HAIRS = {
+  pigtails: ['M -20 30 C -54 14 -64 74 -46 104 C -34 92 -30 72 -22 56 z', 'M 20 30 C 54 14 64 74 46 104 C 34 92 30 72 22 56 z'],
+  long: ['M -30 44 C -38 -4 38 -4 30 44 L 38 122 H -38 z'],
+  bob: ['M -32 40 C -40 -4 40 -4 32 40 C 38 60 38 72 34 82 H -34 C -38 72 -38 60 -32 40 z'],
+};
+function singer(x: number, y: number, k: number, hair: keyof typeof HAIRS): [string, string][] {
+  const at = (d: string) => place(d, x, y, k);
+  const pair = (part: string, d: string): [string, string][] => [[part, at(d)], [part, place(d, x, y, k, -k)]];
+  return [
+    ...HAIRS[hair].map((d): [string, string] => ['hair', at(d)]),
+    ...pair('leg', 'M -22 150 H -5 V 204 H -22 z'),
+    ...pair('boot', 'M -24 186 H -3 V 226 H -32 Q -34 212 -24 206 z'),
+    ['arm', at('M -16 78 C -34 88 -44 108 -42 128 L -29 130 C -28 116 -22 108 -14 104 z')],
+    ['dress', at('M -19 70 Q 0 84 19 70 L 20 110 L 38 158 Q 0 172 -38 158 L -20 110 z')],
+    ['arm', at('M 17 76 C 26 80 31 86 34 92 L 28 72 L 40 68 L 50 100 C 48 114 28 112 16 102 z')],
+    ['face', at(FACE)], ['hair', at(BANGS)],
+    ['mic', at('M 24 62 C 14 50 32 38 40 50 C 46 60 34 70 24 62 z')],
+  ];
+}
+const singerFace = (x: number, y: number, k: number) => `${oval(x - 10 * k, y + 47 * k, 3.4 * k, 4.6 * k)} ${oval(x + 10 * k, y + 47 * k, 3.4 * k, 4.6 * k)}`;
+const singerInk = (x: number, y: number, k: number) => place('M -7 57 Q 0 64 7 57 M -20 112 Q 0 120 20 112', x, y, k);
 const SNOW = 'M -10 262 Q 75 244 150 258 Q 225 270 310 250 V 310 H -10 z';
 
 /* ---------------- các bức tranh ---------------- */
@@ -171,6 +197,28 @@ export const coloringPictures: ColoringPicture[] = [
     ],
     ink: `${LASHES} M 72 262 Q 90 274 108 262 Q 129 274 150 262 Q 171 274 192 262 Q 210 274 228 262`,
     dots: PRETTY_EYES,
+  },
+  {
+    id: 'popstars', en: 'pop stars', vi: 'ba bạn ca sĩ', thin: true,
+    parts: {
+      bg: { en: 'background', vi: 'nền', paint: 'purple' },
+      star: { en: 'stars', vi: 'những ngôi sao', paint: 'yellow' },
+      stage: { en: 'stage', vi: 'sân khấu', paint: 'blue' },
+      hair: { en: 'hair', vi: 'mái tóc', paint: 'brown' },
+      face: { en: 'faces', vi: 'khuôn mặt', paint: 'peach' },
+      arm: { en: 'arms', vi: 'đôi tay', paint: 'peach' },
+      leg: { en: 'legs', vi: 'đôi chân', paint: 'peach' },
+      dress: { en: 'dresses', vi: 'váy', paint: 'pink' },
+      boot: { en: 'boots', vi: 'đôi bốt', paint: 'white' },
+      mic: { en: 'microphones', vi: 'micro', paint: 'gold' },
+    },
+    pieces: [
+      ['bg', PAPER], ['star', star(34, 34, 20)], ['star', star(266, 34, 20)], ['star', star(98, 26, 14)], ['star', star(202, 26, 14)],
+      ['stage', 'M -10 250 Q 150 228 310 250 V 310 H -10 z'],
+      ...singer(56, 72, 0.88, 'pigtails'), ...singer(244, 72, 0.88, 'bob'), ...singer(150, 48, 1.02, 'long'),
+    ],
+    ink: `${singerInk(56, 72, 0.88)} ${singerInk(244, 72, 0.88)} ${singerInk(150, 48, 1.02)}`,
+    dots: `${singerFace(56, 72, 0.88)} ${singerFace(244, 72, 0.88)} ${singerFace(150, 48, 1.02)}`,
   },
   {
     id: 'santa', en: 'Santa Claus', vi: 'ông già Nô-en',
