@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { PetAvatar, type PetDoing } from '../components/pet/PetAvatar';
 import { PetDex } from '../components/pet/PetDex';
+import { RoomShelf, RoomShop } from '../components/pet/RoomItems';
 import { Wardrobe } from '../components/pet/Wardrobe';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
@@ -11,6 +12,7 @@ import {
   NEED_META, PET_ACTIONS, ROOMS, STAGE_NAMES, speciesOf, stageOf,
   type RoomId,
 } from '../data/pet';
+import { PET_ITEMS, itemOf, type PetItem } from '../data/petItems';
 import { accessories, stickers } from '../data/rewards';
 import {
   applyAction, applyFeed, canFeed, foodByCategory, foodShop, hatchProgress, incubate,
@@ -28,7 +30,7 @@ interface Props {
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onBack: () => void;
-  onBuy: (cost: number, kind: 'sticker' | 'accessory', id: string) => boolean;
+  onBuy: (cost: number, kind: 'sticker' | 'accessory' | 'item', id: string) => boolean;
   onBuyFood: (vocabId: string, cost: number) => boolean;
   onSetPet: (pet: PetState) => void;
   onAdopt: (speciesId: string) => void;
@@ -43,6 +45,8 @@ const ROOM_DOING: Partial<Record<RoomId, PetDoing>> = {
 };
 /** Đủ lâu để bé xem trọn cảnh (đi vệ sinh có hai nhịp), vẫn ngắn hơn bong bóng thoại 6 giây. */
 const DOING_MS = 4800;
+/** Chơi với đồ vật thì lâu hơn: cầu trượt phải trèo lên rồi mới trượt xuống. */
+const ITEM_MS = 6000;
 const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 
 export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
@@ -55,6 +59,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   // Thú diễn lại hành động vừa bấm trong vài giây rồi về đứng yên.
   const [doing, setDoing] = useState<PetDoing>(null);
   const [eating, setEating] = useState<string>();
+  const [using, setUsing] = useState<string>();
   const [tab, setTab] = useState<'care' | 'shop'>('care');
 
   // Đếm ngược thời gian chờ giữa hai lần ủ.
@@ -72,10 +77,11 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const playDoing = useCallback((d: PetDoing) => {
     window.clearTimeout(doingTimer.current);
     setDoing(d);
-    if (d) doingTimer.current = window.setTimeout(() => setDoing(null), DOING_MS);
+    if (d) doingTimer.current = window.setTimeout(() => setDoing(null), d === 'item' ? ITEM_MS : DOING_MS);
   }, []);
   useEffect(() => () => window.clearTimeout(doingTimer.current), []);
 
+  const roomTop = useRef<HTMLDivElement>(null);
   const species = speciesOf(pet.species);
   const stage = stageOf(pet.carePoints);
   const next = toNextStage(pet.carePoints);
@@ -127,6 +133,23 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
     [pet, sfx, onSetPet, say, playDoing],
   );
 
+  const playWith = useCallback(
+    (item: PetItem) => {
+      sfx('correct');
+      setUsing(item.id);
+      playDoing('item');
+      const { pet: after, grewUp } = applyAction(pet, item);
+      onSetPet(after);
+      say(item.say, item.sayVi);
+      if (grewUp) {
+        sfx('win');
+        bigCelebration();
+        flash(`${pet.name} đã lớn thành ${STAGE_NAMES[stageOf(after.carePoints)]}! 🎉`);
+      }
+    },
+    [pet, sfx, onSetPet, say, playDoing],
+  );
+
   const feed = useCallback(
     (vocabId: string) => {
       const item = shop.find((f) => f.vocabId === vocabId);
@@ -172,6 +195,28 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   }, [pet, sfx, onSetPet, say]);
 
   const roomMeta = ROOMS.find((r) => r.id === room)!;
+  const dark = doing === 'sleep' || (doing === 'item' && !!itemOf(using)?.dark);
+  const roomItems = PET_ITEMS.filter((i) => i.room === room);
+  const ownedItems = roomItems.filter((i) => progress.petItems?.includes(i.id));
+  const itemShop = (
+    <RoomShop
+      roomLabel={roomMeta.label}
+      items={roomItems.filter((i) => !ownedItems.includes(i))}
+      stars={progress.stars}
+      onBuy={(item) => {
+        if (!onBuy(item.cost, 'item', item.id)) {
+          sfx('wrong');
+          flash('Chưa đủ sao, chơi thêm nhé! ⭐');
+          return;
+        }
+        // Mua xong là thú chơi thử luôn, bé thấy ngay món mình vừa mua để làm gì.
+        popConfetti();
+        flash(`Đã mua ${item.word} (${item.meaningVi})! 🎉`);
+        playWith(item);
+        roomTop.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+      }}
+    />
+  );
   const roomActions = PET_ACTIONS.filter((a) => a.room === room);
 
   return (
@@ -192,7 +237,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       </div>
 
       {/* ---- căn phòng ---- */}
-      <div className={`rounded-[2rem] bg-gradient-to-b ${roomMeta.bg} border-4 border-white p-4`}>
+      <div ref={roomTop} className={`scroll-mt-3 rounded-[2rem] bg-gradient-to-b ${roomMeta.bg} border-4 border-white p-4`}>
         <p className="text-center text-sm font-extrabold text-black/50 mb-1">
           {roomMeta.emoji} {roomMeta.label}
         </p>
@@ -235,7 +280,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           <span
             aria-hidden
             className={`absolute -inset-x-2 inset-y-0 rounded-3xl bg-indigo-950/70 transition-opacity duration-700 ${
-              doing === 'sleep' ? 'opacity-100' : 'opacity-0'
+              dark ? 'opacity-100' : 'opacity-0'
             }`}
           />
           {/* Vòng sáng sau lưng thú: nền phòng đổi màu theo tâm trạng, thiếu vòng này
@@ -243,11 +288,11 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           <span
             aria-hidden
             className={`absolute h-[150px] w-[150px] rounded-full bg-white/55 blur-[2px] transition-opacity ${
-              doing === 'sleep' ? 'opacity-0' : 'opacity-100'
+              dark ? 'opacity-0' : 'opacity-100'
             }`}
           />
           {/* Hào quang: bốn cái bay vòng quanh sau lưng thú. */}
-          {aura && doing !== 'sleep' && (
+          {aura && doing !== 'sleep' && doing !== 'item' && (
             <motion.div
               aria-hidden
               data-testid="pet-aura"
@@ -281,11 +326,16 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               hatching={egg && hatchProgress(pet) >= 0.75}
               doing={doing}
               food={eating}
+              item={using}
               wear={outfit}
             />
           </motion.button>
           {!doing && <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>}
         </div>
+
+        {!egg && (
+          <RoomShelf items={ownedItems} using={doing === 'item' ? using : undefined} onUse={playWith} />
+        )}
 
         <p className="mt-1 text-center text-sm font-extrabold text-black/60">
           {STAGE_NAMES[stage]}
@@ -376,7 +426,8 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         </div>
       ) : room === 'kitchen' ? (
         <div className="mt-4">
-          <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
+          {itemShop}
+          <div className="mt-4 flex gap-1 rounded-2xl bg-slate-100 p-1">
             {([['care', `Tủ lạnh (${pantry.length})`], ['shop', 'Đi chợ']] as const).map(([t, label]) => (
               <button
                 key={t}
@@ -455,17 +506,20 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           )}
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap gap-2 justify-center">
-          {roomActions.map((a) => (
-            <BigButton key={a.id} variant="primary" onClick={() => doAction(a.id)}>
-              <span className="flex items-center gap-2 text-base">
-                <span className="text-xl">{a.emoji}</span> {a.label}
-              </span>
-            </BigButton>
-          ))}
-          {roomActions.length === 0 && (
-            <p className="text-center font-bold text-slate-500">Phòng này chỉ để nghỉ ngơi thôi 😊</p>
-          )}
+        <div className="mt-4">
+          <div className="mb-4 flex flex-wrap gap-2 justify-center">
+            {roomActions.map((a) => (
+              <BigButton key={a.id} variant="primary" onClick={() => doAction(a.id)}>
+                <span className="flex items-center gap-2 text-base">
+                  <span className="text-xl">{a.emoji}</span> {a.label}
+                </span>
+              </BigButton>
+            ))}
+            {roomActions.length === 0 && (
+              <p className="text-center font-bold text-slate-500">Phòng này chỉ để nghỉ ngơi thôi 😊</p>
+            )}
+          </div>
+          {itemShop}
         </div>
       )}
 

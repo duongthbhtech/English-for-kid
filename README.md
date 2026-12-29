@@ -277,6 +277,22 @@ Thú **diễn lại hành động** bé vừa bấm trong ~4,8 giây, có đạo
 
 Phụ kiện gắn vào người thú nên cử động theo; lúc tắm và ngủ thì cởi ra.
 
+### 🧸 Đồ vật trong từng phòng
+
+Mỗi phòng có **đồ mua bằng sao**, mua một lần dùng mãi và **cả đàn dùng chung**. Đồ đã mua nằm trên
+kệ trong phòng; bấm món nào thì thú chơi với **đúng món đó**, mỗi món một cảnh riêng.
+
+| Phòng | Đồ vật (giá sao) |
+|---|---|
+| 🎪 Sân chơi | trống 8 · diều 8 · bạt nhún 10 · xích đu 12 · ván trượt 12 · cầu trượt 15 |
+| 🛁 Nhà tắm | bàn chải 5 · bong bóng 6 · máy sấy 8 |
+| 🚽 Vệ sinh | xà phòng 5 · hoa 6 |
+| 🛏️ Phòng ngủ | sách truyện 6 · gấu bông 8 · kính thiên văn 12 |
+| 🍽️ Bếp | máy nướng bánh 6 · nồi súp 8 · máy xay sinh tố 10 |
+
+Các nút miễn phí (tắm, ngủ, vệ sinh, chơi) vẫn như cũ. Thêm món mới: một object trong
+`src/data/petItems.ts` + một cảnh trong `petItemScenes.tsx`, rồi thu câu nói (`scripts/voice/`).
+
 Con ở chuồng **không bao giờ đói hay bẩn đi** — bỏ quên một con vì đang nuôi con khác không phải
 lỗi của bé — và được chia **1/4** công chăm sóc của con đang bế, nên vẫn lớn theo, chỉ chậm hơn.
 

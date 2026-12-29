@@ -9,7 +9,7 @@ import type { ArcadeGameId, GameId, PetState, SkillLevel, UserProgress } from '.
  * hướng có lợi cho bé:
  *   - completedGames: hợp của hai bên (chơi xong ở máy nào cũng tính)
  *   - lessonSteps: hợp của hai bên theo từng bài, để bài đã mở không bị khoá lại
- *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
+ *   - stars / streak / cấp đã mở / sticker / phụ kiện / đồ trong phòng thú: lấy mức cao hơn
  *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
  *   - khu trò chơi: mỗi game lấy số sao cao hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
@@ -81,6 +81,7 @@ export function mergeProgress(
     lessonSteps,
     unlockedStickers: [...new Set([...a.unlockedStickers, ...b.unlockedStickers])],
     petAccessories: [...new Set([...a.petAccessories, ...b.petAccessories])],
+    ...((a.petItems || b.petItems) && { petItems: [...new Set([...(a.petItems ?? []), ...(b.petItems ?? [])])] }),
     petName: newer.petName || older.petName,
     avatar: newer.avatar || older.avatar,
     examHistory,

@@ -11,6 +11,7 @@ import {
   ToiletBack, ToiletBowl, ToiletFront,
 } from './petScenes';
 import { BodyWear, EGG_TORSO, torsoOf } from './petCostumes';
+import { ITEM_ART } from './petItemScenes';
 import { BackWear, FaceWear, HandWear, Hat, NeckWear } from './petWear';
 
 /**
@@ -26,12 +27,12 @@ export type PetStage = 0 | 1 | 2 | 3;
 export type PetMood = 'happy' | 'ok' | 'sad';
 
 /** Thú đang làm gì — quyết định tư thế, nét mặt và đạo cụ. */
-export type PetDoing = 'eat' | 'bath' | 'sleep' | 'play' | 'toilet' | null;
+export type PetDoing = 'eat' | 'bath' | 'sleep' | 'play' | 'toilet' | 'item' | null;
 
 /** Rặn bấy lâu rồi mới "nhẹ cả người". */
 const STRAIN_MS = 2000;
 
-const FACES: Record<Exclude<PetDoing, null>, { eyes: EyeLook; mouth: MouthLook }> = {
+const FACES: Record<Exclude<PetDoing, null | 'item'>, { eyes: EyeLook; mouth: MouthLook }> = {
   eat: { eyes: 'joy', mouth: 'chew' },
   bath: { eyes: 'joy', mouth: 'laugh' },
   sleep: { eyes: 'sleep', mouth: 'tiny' },
@@ -106,6 +107,7 @@ export function PetAvatar({
   hatching = false,
   doing = null,
   food = '🍖',
+  item,
   wear = {},
   className = '',
 }: {
@@ -117,6 +119,8 @@ export function PetAvatar({
   doing?: PetDoing;
   /** Món đang ăn, để thú ăn đúng thứ bé vừa cho. */
   food?: string;
+  /** Món đồ đang chơi (id trong PET_ITEMS), dùng khi `doing` là 'item'. */
+  item?: string;
   /** id món đang mặc ở từng vị trí, vẽ gắn vào người nên thú cử động thì đồ đi theo. */
   wear?: Outfit;
   /** Trứng sắp nở: nứt vỏ và lúc lắc. */
@@ -139,13 +143,17 @@ export function PetAvatar({
   if (stage === 0) return <Egg art={art} size={size} hatching={hatching} wear={wear} className={className} />;
 
   const rig = RIGS[stage];
+  const using = doing === 'item' && item ? ITEM_ART[item] : undefined;
   const straining = doing === 'toilet' && !relieved;
-  let face: { eyes: EyeLook; mouth: MouthLook } = doing ? FACES[doing] : { eyes: 'open', mouth: mood === 'sad' ? 'sad' : 'smile' };
+  let face: { eyes: EyeLook; mouth: MouthLook } =
+    using ? using.face
+    : doing && doing !== 'item' ? FACES[doing]
+    : { eyes: 'open', mouth: mood === 'sad' ? 'sad' : 'smile' };
   if (doing === 'toilet' && relieved) face = { eyes: 'joy', mouth: 'smile' };
   if (blink && face.eyes === 'open') face = { ...face, eyes: 'joy' };
 
   const top = rig.cy - rig.hy;
-  const pose: BodyPose = doing === 'play' ? 'armsUp' : doing === 'toilet' ? 'potty' : 'sit';
+  const pose: BodyPose = doing === 'play' || using ? 'armsUp' : doing === 'toilet' ? 'potty' : 'sit';
   // Tắm và ngủ thì cởi đồ ra; ngủ đã có mũ ngủ riêng.
   const dressed = doing !== 'bath' && doing !== 'sleep';
 
@@ -155,7 +163,7 @@ export function PetAvatar({
     <>
       <Head art={art} rig={rig} {...face} sad={mood === 'sad' && !doing} flushed={straining} capped={capped} />
       {dressed && wear.face && <FaceWear id={wear.face} {...eyeSpot(art, rig, capped)} />}
-      {dressed && wear.hat && <Hat id={wear.hat} y={top} />}
+      {dressed && wear.hat && !using?.ownHat && <Hat id={wear.hat} y={top} />}
     </>
   );
   // Ngồi bồn cầu mà mặc váy thì vướng, nên lúc đó cũng cởi áo.
@@ -176,7 +184,9 @@ export function PetAvatar({
   const back = dressed && wear.back && <BackWear id={wear.back} rig={rig} />;
 
   let scene: ReactNode;
-  if (doing === 'bath') {
+  if (using) {
+    scene = <using.Scene pet={<>{back}{halo}{body}{neck}{head}</>} art={art} rig={rig} />;
+  } else if (doing === 'bath') {
     scene = (
       <>
         <BathBack />
@@ -265,6 +275,7 @@ export function PetAvatar({
       style={{ overflow: 'visible' }}
       aria-hidden
       data-doing={doing ?? 'idle'}
+      data-item={using ? item : undefined}
     >
       {scene}
     </svg>

@@ -146,13 +146,13 @@ export function Body({ art, rig, pose, halo }: { art: PetArt; rig: Rig; pose: Bo
   );
 }
 
-/** Tay giơ cao, vẽ trước mặt đầu. */
-export function ArmsUp({ art, rig }: { art: PetArt; rig: Rig }) {
+/** Tay giơ cao, vẽ trước mặt đầu. `sides={[1]}` thì chỉ giơ tay phải. */
+export function ArmsUp({ art, rig, sides = SIDES }: { art: PetArt; rig: Rig; sides?: readonly number[] }) {
   const limb = art.limb ?? art.body;
   const y = rig.cy + rig.hy;
   return (
     <>
-      {SIDES.map((s) => {
+      {sides.map((s) => {
         const d = `M ${CX + s * rig.bw * 0.72} ${y + 7} Q ${CX + s * (rig.hx + 1)} ${y + 3} ${CX + s * (rig.hx + 5)} ${y - 13}`;
         return (
           <g key={s} fill="none" strokeLinecap="round">

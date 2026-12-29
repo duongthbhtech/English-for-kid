@@ -278,13 +278,17 @@ export function useProgress(accountId: string) {
   );
 
   const buy = useCallback(
-    (cost: number, kind: 'sticker' | 'accessory', id: string): boolean => {
-      const owned = kind === 'sticker' ? progress.unlockedStickers : (progress.pet?.accessories ?? []);
+    (cost: number, kind: 'sticker' | 'accessory' | 'item', id: string): boolean => {
+      const owned =
+        kind === 'sticker' ? progress.unlockedStickers
+        : kind === 'item' ? (progress.petItems ?? [])
+        : (progress.pet?.accessories ?? []);
       if (owned.includes(id) || progress.stars < cost) return false;
       if (kind === 'accessory' && !progress.pet) return false;
       setProgress((p) => {
         const paid = { ...p, stars: p.stars - cost };
         if (kind === 'sticker') return { ...paid, unlockedStickers: [...p.unlockedStickers, id] };
+        if (kind === 'item') return { ...paid, petItems: [...(p.petItems ?? []), id] };
         // Con đang bế mặc luôn món mới; withPets lo cất vào tủ chung cho cả đàn.
         return p.pet ? withActivePet(paid, giveAccessory(p.pet, id)) : p;
       });

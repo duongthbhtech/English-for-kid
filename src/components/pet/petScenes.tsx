@@ -11,7 +11,7 @@ import { CX, INK, Shape, oval, type Rig } from './petParts';
 
 const loop = (duration: number, delay = 0) => ({ repeat: Infinity, duration, delay });
 
-function Heart({ x, y, delay }: { x: number; y: number; delay: number }) {
+export function Heart({ x, y, delay }: { x: number; y: number; delay: number }) {
   return (
     <motion.path
       d={`M ${x} ${y} c -3 -5 -10 -2 -6 4 l 6 6 l 6 -6 c 4 -6 -3 -9 -6 -4 z`}

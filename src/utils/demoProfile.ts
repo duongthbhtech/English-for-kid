@@ -1,5 +1,6 @@
 import { LESSONS } from '../data/lessons';
 import { PET_SPECIES, newPet } from '../data/pet';
+import { PET_ITEMS } from '../data/petItems';
 import { freshProgress } from '../hooks/useProgress';
 import { withPets } from './petCollection';
 import type { ExamResult, PetState, UserProgress } from '../types';
@@ -58,6 +59,7 @@ export function demoProgress(): UserProgress {
     streakDays: 7,
     lessonSteps: lessonSteps as UserProgress['lessonSteps'],
     examHistory,
+    petItems: PET_ITEMS.map((i) => i.id),
   };
 
   return withPets(progress, pets, 'cat');

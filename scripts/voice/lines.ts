@@ -8,6 +8,7 @@ import { lqdExams } from '../../src/data/lqdExams';
 import { PAINTS, colorTasks, coloringPictures } from '../../src/data/coloring';
 import { arcadeVoiceLines } from '../../src/data/arcade';
 import * as pet from '../../src/data/pet';
+import { PET_ITEMS } from '../../src/data/petItems';
 import { article } from '../../src/components/games/types';
 import { clipId, splitSentences, voiceForSpeaker, type VoiceName } from '../../src/utils/voiceClips';
 
@@ -64,6 +65,7 @@ export function voiceLines(): VoiceLine[] {
     add(f.sentence);
   }
   for (const a of Object.values(pet.PET_ACTIONS)) add(a.say);
+  for (const i of PET_ITEMS) add(i.say);
   for (const c of PAINTS) add(`${c.en}.`);
   for (const p of coloringPictures) {
     add(`${p.en}.`);

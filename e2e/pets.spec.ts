@@ -173,3 +173,53 @@ test('hồ sơ thử nghiệm: mở sẵn mọi thứ và không đụng tới h
   await page.getByRole('button', { name: /Bi\b/ }).click();
   await expect(page.getByText('999')).toHaveCount(0);
 });
+
+test('mua đồ cho phòng: trừ sao, thú chơi đúng món đó, cả đàn dùng chung và tải lại vẫn còn', async ({ page }) => {
+  await enterAsKid(page);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!;
+    const p = JSON.parse(localStorage.getItem(k)!);
+    const dog = { ...p.pet, carePoints: 90 };
+    const cat = { ...dog, species: 'cat', name: 'Mèo' };
+    localStorage.setItem(k, JSON.stringify({ ...p, stars: 22, pet: dog, pets: [dog, cat], activePet: 'dog' }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  const avatar = page.locator('svg[data-doing]').first();
+  const stored = () => page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!;
+    const p = JSON.parse(localStorage.getItem(k)!);
+    return { stars: p.stars, items: p.petItems };
+  });
+
+  await expect(page.getByText(/Kệ đồ còn trống/)).toBeVisible();
+  await page.getByRole('button', { name: /^Mua swing/ }).click();
+  await expect(avatar).toHaveAttribute('data-item', 'swing');
+  expect(await stored()).toEqual({ stars: 10, items: ['swing'] });
+
+  // Mua rồi thì nằm trên kệ, không còn bán nữa; món quá tiền thì không mua được.
+  await expect(page.getByRole('button', { name: /^Mua swing/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Mua slide/ }).click();
+  await expect(page.getByText(/Chưa đủ sao/)).toBeVisible();
+  expect(await stored()).toEqual({ stars: 10, items: ['swing'] });
+
+  // Diễn xong thì về đứng yên, bấm lại trên kệ thì chơi lại mà không mất sao.
+  await expect(avatar).toHaveAttribute('data-doing', 'idle', { timeout: 9000 });
+  await page.getByRole('button', { name: /^Chơi với swing/ }).click();
+  await expect(avatar).toHaveAttribute('data-item', 'swing');
+
+  // Phòng khác bán đồ khác.
+  await page.getByRole('button', { name: /Phòng ngủ/ }).first().click();
+  await expect(avatar).toHaveAttribute('data-doing', 'idle');
+  await page.getByRole('button', { name: /^Mua teddy bear/ }).click();
+  await expect(avatar).toHaveAttribute('data-item', 'teddy');
+  expect(await stored()).toEqual({ stars: 2, items: ['swing', 'teddy'] });
+
+  // Bế con mèo sau khi tải lại: vẫn có đủ đồ.
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await page.getByTestId('pet-cat').getByRole('button', { name: 'Bế con này' }).click();
+  await page.getByRole('button', { name: /^Chơi với swing/ }).click();
+  await expect(avatar).toHaveAttribute('data-item', 'swing');
+});

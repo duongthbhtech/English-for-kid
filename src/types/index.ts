@@ -69,6 +69,8 @@ export interface UserProgress {
   unlockedStickers: string[];
   petName: string;
   petAccessories: string[];
+  /** Đồ vật đã mua cho các phòng (xích đu, gấu bông…), cả đàn dùng chung. */
+  petItems?: string[];
   /**
    * Con thú đang bế. Đây là BẢN SAO của phần tử tương ứng trong `pets` — giữ lại vì
    * bản sao lưu, hàm trộn hai máy và màn phòng thú đều đọc trường này. Chỉ ghi qua

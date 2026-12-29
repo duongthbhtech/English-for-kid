@@ -62,7 +62,7 @@ export interface ActionResult {
   grewUp: boolean;
 }
 
-export function applyAction(pet: PetState, action: PetAction): ActionResult {
+export function applyAction(pet: PetState, action: Pick<PetAction, 'effects' | 'carePoints'>): ActionResult {
   const before = stageOf(pet.carePoints);
   const next: PetState = { ...pet, carePoints: pet.carePoints + action.carePoints };
 
