@@ -1,20 +1,24 @@
-import { ArrowLeft, Download, Eraser, Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ArrowLeft, Download, Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { ColoringCanvas } from '../components/ui/ColoringCanvas';
+import { PaintPalette } from '../components/ui/PaintPalette';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import type { SpeechApi } from '../components/games/types';
 import {
-  COLORING_STARS, PAINTS, colorTasks, coloringPictures, paintOf, pieceKeys,
+  COLORING_STARS, colorTasks, coloringPictures, paintOf, pieceKeys,
   type ColoringMode, type ColoringPicture,
 } from '../data/coloring';
 import type { SfxName } from '../hooks/useSoundFx';
 import type { UserProgress } from '../types';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
+import { loadPainting } from '../utils/paintingStore';
 import { savePicture } from '../utils/savePicture';
+import { BrushEasel } from './BrushEasel';
 
 type Fills = Record<string, string>;
 
 interface Props {
+  accountId: string;
   coloring: UserProgress['coloring'];
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
@@ -27,10 +31,19 @@ interface Props {
 const roundButton = 'grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-b-4 border-slate-300 bg-white text-slate-700 active:translate-y-1 active:border-b-0 disabled:opacity-40';
 
 export function ColoringScreen(props: Props) {
-  const { coloring, sfx, speech, onBack } = props;
+  const { accountId, coloring, sfx, speech, onBack, onDone } = props;
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mode, setMode] = useState<ColoringMode>('free');
+  const [mode, setMode] = useState<ColoringMode>('brush');
   const open = coloringPictures.find((p) => p.id === openId);
+
+  const leave = () => {
+    speech.stopSpeaking();
+    setOpenId(null);
+  };
+
+  if (open && mode === 'brush') {
+    return <BrushEasel key={open.id} picture={open} accountId={accountId} speech={speech} sfx={sfx} onBack={leave} onDone={() => onDone(open.id, mode)} />;
+  }
 
   if (open) {
     return (
@@ -39,10 +52,7 @@ export function ColoringScreen(props: Props) {
         {...props}
         picture={open}
         mode={mode}
-        onBack={() => {
-          speech.stopSpeaking();
-          setOpenId(null);
-        }}
+        onBack={leave}
       />
     );
   }
@@ -54,8 +64,8 @@ export function ColoringScreen(props: Props) {
         <h1 className="text-2xl font-extrabold text-slate-800">Tô màu 🎨</h1>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
-        {([['free', '🖍️ Tô tự do'], ['listen', '👂 Nghe rồi tô']] as const).map(([id, label]) => (
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-200/70 p-1">
+        {([['brush', '🖍️', 'Bút màu'], ['free', '👆', 'Chạm để tô'], ['listen', '👂', 'Nghe rồi tô']] as const).map(([id, emoji, label]) => (
           <button
             key={id}
             type="button"
@@ -64,14 +74,17 @@ export function ColoringScreen(props: Props) {
               sfx('click');
               setMode(id);
             }}
-            className={`min-h-[48px] rounded-xl text-base font-extrabold ${mode === id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600'}`}
+            className={`min-h-[56px] rounded-xl text-sm font-extrabold ${mode === id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600'}`}
           >
+            <span className="block text-xl leading-6">{emoji}</span>
             {label}
           </button>
         ))}
       </div>
       <p className="my-2 px-1 text-sm font-bold text-slate-500">
-        {mode === 'free'
+        {mode === 'brush'
+          ? `Rê ngón tay để tô như bút sáp, không sợ lem ra ngoài. Tô xong lần đầu được ${COLORING_STARS.brush} ⭐`
+          : mode === 'free'
           ? `Bé chọn màu nào cũng được. Tô kín tranh lần đầu được ${COLORING_STARS.free} ⭐`
           : `Nghe câu tiếng Anh rồi tô đúng chỗ, đúng màu. Xong lần đầu được ${COLORING_STARS.listen} ⭐`}
       </p>
@@ -85,12 +98,15 @@ export function ColoringScreen(props: Props) {
               type="button"
               onClick={() => {
                 sfx('click');
-                speech.speak(mode === 'free' ? `${p.en}.` : colorTasks(p)[0].en);
+                speech.speak(mode === 'listen' ? colorTasks(p)[0].en : `${p.en}.`);
                 setOpenId(p.id);
               }}
               className="relative rounded-3xl border-b-4 border-slate-300 bg-white p-2 active:translate-y-1 active:border-b-0"
             >
-              <ColoringCanvas picture={p} fills={coloring?.fills[p.id] ?? {}} className="w-full rounded-2xl" />
+              <span className="relative isolate block">
+                <ColoringCanvas picture={p} fills={mode === 'free' ? (coloring?.fills[p.id] ?? {}) : {}} className="w-full rounded-2xl" />
+                {mode === 'brush' && <PaintedLayer accountId={accountId} pictureId={p.id} />}
+              </span>
               <span className="mt-1 block text-base font-extrabold leading-tight text-slate-800">{p.en}</span>
               <span className="block text-xs font-bold text-slate-500">{p.vi}</span>
               {done && <span role="img" aria-label="Đã xong" className="absolute -right-1 -top-1 text-3xl">🏅</span>}
@@ -100,6 +116,23 @@ export function ColoringScreen(props: Props) {
       </div>
     </main>
   );
+}
+
+/** Nét bút màu đã cất, đặt chồng lên tranh trong bảng chọn. */
+function PaintedLayer({ accountId, pictureId }: { accountId: string; pictureId: string }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    let made: string | undefined;
+    let gone = false;
+    void loadPainting(accountId, pictureId).then((png) => {
+      if (png && !gone) setUrl((made = URL.createObjectURL(png)));
+    });
+    return () => {
+      gone = true;
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [accountId, pictureId]);
+  return url ? <img src={url} alt="" className="absolute inset-0 h-full w-full rounded-2xl mix-blend-multiply" /> : null;
 }
 
 function Easel({ picture, mode, coloring, speech, sfx, onBack, onSave, onDone }: Props & { picture: ColoringPicture; mode: ColoringMode }) {
@@ -248,36 +281,18 @@ function Easel({ picture, mode, coloring, speech, sfx, onBack, onSave, onDone }:
         {reward === null ? note : reward > 0 ? `Tranh đẹp quá! Bé được thưởng ${reward} ⭐` : 'Tranh đẹp quá! 🎉'}
       </p>
 
-      <div className="grid grid-cols-8 gap-1.5 rounded-3xl bg-white p-2">
-        {PAINTS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-label={`${c.en} · ${c.vi}`}
-            aria-pressed={paintId === c.id}
-            onClick={() => {
-              setPaintId(c.id);
-              if (free) setNote(`${c.en} · ${c.vi}`);
-              speech.speak(`${c.en}.`);
-            }}
-            className={`h-11 rounded-xl border-2 ${paintId === c.id ? 'scale-105 border-slate-800 ring-2 ring-slate-800' : 'border-slate-300'}`}
-            style={{ background: c.hex }}
-          />
-        ))}
-        <button
-          type="button"
-          aria-label="Cục tẩy"
-          aria-pressed={paintId === 'eraser'}
-          disabled={!free}
-          onClick={() => {
-            setPaintId('eraser');
-            setNote('Cục tẩy: chạm vào chỗ muốn xoá');
-          }}
-          className={`grid h-11 place-items-center rounded-xl border-2 bg-slate-50 text-slate-600 disabled:opacity-30 ${paintId === 'eraser' ? 'border-slate-800 ring-2 ring-slate-800' : 'border-slate-300'}`}
-        >
-          <Eraser size={20} />
-        </button>
-      </div>
+      <PaintPalette
+        value={paintId}
+        onPick={(c) => {
+          setPaintId(c.id);
+          if (free) setNote(`${c.en} · ${c.vi}`);
+          speech.speak(`${c.en}.`);
+        }}
+        onEraser={free ? () => {
+          setPaintId('eraser');
+          setNote('Cục tẩy: chạm vào chỗ muốn xoá');
+        } : undefined}
+      />
     </main>
   );
 }

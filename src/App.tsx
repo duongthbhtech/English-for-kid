@@ -340,6 +340,7 @@ function KidApp({
       {view.name === 'coloring' && (
         <Suspense fallback={<Loading />}>
         <ColoringScreen
+          accountId={account.id}
           coloring={progress.coloring}
           speech={speech}
           sfx={sfx}

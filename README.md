@@ -316,13 +316,14 @@ Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a 
 
 ## 🎨 Tô màu
 
-12 bức tranh nét to, chạm vào đâu là chỗ đó đổi màu. Hai cách chơi:
+17 bức tranh nét to (gấu kẹo dẻo, công chúa, ông già Nô-en, khủng long…). Ba cách chơi:
 
-- **Tô tự do:** 15 màu, có cục tẩy và nút quay lại. Chọn màu hay chạm vào tranh thì app đọc tên màu, tên bộ phận.
+- **Bút màu:** rê ngón tay tô như bút sáp, ba cỡ bút. Nét chỉ hiện trong mảng bé đặt bút xuống nên không lem.
+- **Chạm để tô:** chạm vào đâu là chỗ đó đổi màu. 15 màu, có cục tẩy và nút quay lại. Chọn màu hay chạm vào tranh thì app đọc tên màu, tên bộ phận.
 - **Nghe rồi tô:** nghe *"Color the roof red."* rồi tô đúng chỗ, đúng màu.
 
-Tô kín một tranh lần đầu được 2 ⭐, nghe rồi tô được 3 ⭐ (mỗi tranh thưởng một lần). Tranh tự lưu, đồng bộ theo
-hồ sơ của bé, và tải về máy thành ảnh PNG được. Thêm tranh ở `src/data/coloring.ts`.
+Thưởng lần đầu mỗi tranh: chạm để tô 2 ⭐, bút màu và nghe rồi tô 3 ⭐. Tranh tự lưu và tải về thành ảnh PNG được.
+Tranh chạm để tô đồng bộ theo hồ sơ của bé; tranh bút màu nặng hơn nên nằm lại trên máy đã vẽ (IndexedDB). Thêm tranh ở `src/data/coloring.ts`.
 
 ## 📝 Làm đề
 
