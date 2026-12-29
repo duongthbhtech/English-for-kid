@@ -2,42 +2,19 @@ import { memo, type ReactNode } from 'react';
 import { decorOf, type DecorSlot, type HomeRoom, type RoomDecor } from '../../data/petDecor';
 import { INK, Shape, oval } from './petParts';
 import { Rod } from './petItemScenes';
+import { Blossom, FLOOR, H, W, box, range, starPath, wallGrid } from './decorShapes';
+import { MORE_ART } from './petDecorMore';
 
 /**
  * Căn phòng và đồ trang trí, vẽ chung một khung 360×300: tường từ 0 tới FLOOR, dưới là sàn.
  * Mỗi món vẽ sẵn đúng chỗ nó đứng, nên bày ra chỉ là vẽ thêm; `box` là khung nhìn khi hiện
  * riêng món đó ở cửa hàng. Khoảng giữa (x 105–255) chừa cho thú.
  */
-const W = 360;
-const H = 300;
-const FLOOR = 210;
-
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const box = (x: number, y: number, w: number, h: number, r = 5) =>
-  `M ${x + r} ${y} H ${x + w - r} Q ${x + w} ${y} ${x + w} ${y + r} V ${y + h - r} Q ${x + w} ${y + h} ${x + w - r} ${y + h} H ${x + r} Q ${x} ${y + h} ${x} ${y + h - r} V ${y + r} Q ${x} ${y} ${x + r} ${y} z`;
-
-function Blossom({ x, y, r, color }: { x: number; y: number; r: number; color: string }) {
-  return (
-    <g>
-      {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={x} cy={y - r} r={r * 0.8} fill={color} transform={`rotate(${a} ${x} ${y})`} />)}
-      <circle cx={x} cy={y} r={r * 0.7} fill="#ffd84d" />
-    </g>
-  );
-}
-
-const starPath = (x: number, y: number, r: number) =>
-  range(10).map((i) => {
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    const k = i % 2 ? r * 0.45 : r;
-    return `${i ? 'L' : 'M'} ${(x + Math.cos(a) * k).toFixed(1)} ${(y + Math.sin(a) * k).toFixed(1)}`;
-  }).join(' ') + ' z';
-
-/** Lưới so le phủ kín tường. */
-const wallGrid = range(6).flatMap((r) => range(9).map((c) => [c * 45 + (r % 2 ? 22 : 0), r * 38 + 14] as const));
-
 interface Art { box: string; Art: () => ReactNode }
 
 export const DECOR_ART: Record<string, Art> = {
+  ...MORE_ART,
+
   /* ------------ tường, sàn, cửa sổ, thảm, đèn ------------ */
   'wp-stars': { box: '20 20 100 100', Art: () => (
     <>
@@ -364,6 +341,8 @@ export const RoomBackdrop = memo(function RoomBackdrop({ room, placed = {} }: { 
       {at('rug')}
       {at('left')}
       {at('right')}
+      {at('cornerL')}
+      {at('cornerR')}
     </svg>
   );
 });

@@ -47,7 +47,7 @@ export function HouseView({ decor, pets, activeId, room, onEnter }: {
                 type="button"
                 aria-label={`Vào ${meta.label}`}
                 onClick={() => onEnter(id)}
-                className={`relative overflow-hidden rounded-lg active:brightness-95 ${garden ? 'col-span-2 aspect-[2/1]' : 'aspect-[6/5]'}`}
+                className={`relative overflow-hidden rounded-lg active:brightness-95 ${garden ? 'col-span-2 aspect-[4/3]' : 'aspect-[6/5]'}`}
               >
                 <RoomBackdrop room={id} placed={decor?.placed[id]} />
                 <span className="absolute inset-x-0 bottom-[3%] flex items-end justify-center">
