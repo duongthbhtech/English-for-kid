@@ -8,6 +8,7 @@ import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
  * kiểu đó sẽ xoá mất một bên. Thay vào đó gộp theo từng trường, luôn chọn
  * hướng có lợi cho bé:
  *   - completedGames: hợp của hai bên (chơi xong ở máy nào cũng tính)
+ *   - lessonSteps: hợp của hai bên theo từng bài, để bài đã mở không bị khoá lại
  *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
  *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
@@ -42,6 +43,11 @@ export function mergeProgress(
     completedGames[level] = merged;
   }
 
+  const lessonSteps: NonNullable<UserProgress['lessonSteps']> = { ...a.lessonSteps };
+  for (const [lessonId, steps] of Object.entries(b.lessonSteps ?? {})) {
+    lessonSteps[lessonId] = [...new Set([...(lessonSteps[lessonId] ?? []), ...steps])];
+  }
+
   const history = [...(a.examHistory ?? []), ...(b.examHistory ?? [])];
   const seen = new Set<string>();
   const examHistory = history
@@ -71,6 +77,7 @@ export function mergeProgress(
     lastPlayedDate: a.lastPlayedDate > b.lastPlayedDate ? a.lastPlayedDate : b.lastPlayedDate,
     highestUnlocked: LEVELS[Math.max(0, highestRank)],
     completedGames,
+    lessonSteps,
     unlockedStickers: [...new Set([...a.unlockedStickers, ...b.unlockedStickers])],
     petAccessories: [...new Set([...a.petAccessories, ...b.petAccessories])],
     petName: newer.petName || older.petName,

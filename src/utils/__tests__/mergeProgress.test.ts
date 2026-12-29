@@ -14,6 +14,17 @@ describe('gộp tiến độ hai máy', () => {
     expect(m.completedGames.level1?.food).toEqual(['flashcard']);
   });
 
+  it('không mất bước bài học đã làm ở máy kia, dù máy nào mới hơn', () => {
+    const home = base({ lessonSteps: { 'animals-1': ['flashcard', 'memory'], 'food-1': ['quiz'] } });
+    const office = base({ lessonSteps: { 'animals-1': ['flashcard', 'quiz'], 'animals-2': ['flashcard'] } });
+    for (const aNewer of [true, false]) {
+      const m = mergeProgress(home, office, { aNewer });
+      expect(m.lessonSteps?.['animals-1'].sort()).toEqual(['flashcard', 'memory', 'quiz']);
+      expect(m.lessonSteps?.['animals-2']).toEqual(['flashcard']);
+      expect(m.lessonSteps?.['food-1']).toEqual(['quiz']);
+    }
+  });
+
   it('không làm tụt số sao', () => {
     const m = mergeProgress(base({ stars: 12 }), base({ stars: 30 }));
     expect(m.stars).toBe(30);
