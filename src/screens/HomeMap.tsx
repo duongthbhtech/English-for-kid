@@ -12,6 +12,7 @@ interface Props {
   onOpenExam: () => void;
   onOpenListening: () => void;
   onOpenColoring: () => void;
+  onOpenArcade: () => void;
   /** Máy không có giọng tiếng Anh nào — xem ghi chú trong useSpeech. */
   englishVoiceMissing?: boolean;
 }
@@ -23,6 +24,7 @@ export function HomeMap({
   onOpenExam,
   onOpenListening,
   onOpenColoring,
+  onOpenArcade,
   englishVoiceMissing,
 }: Props) {
   const levelGames = gamesForLevel(progress.level);
@@ -54,6 +56,19 @@ export function HomeMap({
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
+          onClick={onOpenArcade}
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-fuchsia-500 to-pink-600 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
+        >
+          <span className="text-5xl shrink-0">🎡</span>
+          <span className="min-w-0">
+            <span className="block text-xl font-extrabold text-white">Khu trò chơi</span>
+            <span className="block text-sm font-bold text-white">Hứng đồ, quán ăn, trốn tìm…</span>
+          </span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
           onClick={onOpenListening}
           className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-indigo-300 to-violet-500 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
         >
@@ -81,7 +96,7 @@ export function HomeMap({
           type="button"
           whileTap={{ scale: 0.97 }}
           onClick={onOpenColoring}
-          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-600 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5 sm:col-span-2"
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-600 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5"
         >
           <span className="text-5xl shrink-0">🎨</span>
           <span className="min-w-0">

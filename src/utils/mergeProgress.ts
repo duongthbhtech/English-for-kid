@@ -1,5 +1,5 @@
 import { LEVELS } from '../data/levels';
-import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
+import type { ArcadeGameId, GameId, PetState, SkillLevel, UserProgress } from '../types';
 
 /**
  * Gộp tiến độ của cùng một bé từ hai máy.
@@ -11,6 +11,7 @@ import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
  *   - lessonSteps: hợp của hai bên theo từng bài, để bài đã mở không bị khoá lại
  *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
  *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
+ *   - khu trò chơi: mỗi game lấy số sao cao hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
  *   - level đang chọn, tên thú cưng, avatar: lấy của bản ghi mới hơn
  *   - thú cưng: điểm chăm sóc lấy mức cao hơn, đồ ăn trong tủ lấy số nhiều hơn,
@@ -89,7 +90,14 @@ export function mergeProgress(
         done: [...new Set([...(a.coloring?.done ?? []), ...(b.coloring?.done ?? [])])],
       },
     }),
+    ...((a.arcade || b.arcade) && { arcade: mergeArcade(a.arcade, b.arcade) }),
   };
+}
+
+function mergeArcade(a: UserProgress['arcade'] = {}, b: UserProgress['arcade'] = {}): UserProgress['arcade'] {
+  const out = { ...a };
+  for (const [id, best] of Object.entries(b) as [ArcadeGameId, number][]) out[id] = Math.max(best, out[id] ?? 0);
+  return out;
 }
 
 /**

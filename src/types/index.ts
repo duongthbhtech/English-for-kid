@@ -16,6 +16,9 @@ export type GameId =
   | 'simon'
   | 'speak';
 
+/** Các game trong Khu trò chơi, không thuộc đảo nào. */
+export type ArcadeGameId = 'catch' | 'cafe' | 'hide' | 'sort' | 'shadow' | 'trace';
+
 export type Role = 'admin' | 'kid';
 
 export interface VocabItem {
@@ -82,6 +85,8 @@ export interface UserProgress {
   lessonSteps?: Record<string, GameId[]>;
   /** Tranh tô màu: màu của từng mảnh, và các tranh đã được thưởng sao ("free:cat"). */
   coloring?: { fills: Record<string, Record<string, string>>; done: string[] };
+  /** Khu trò chơi: số sao cao nhất từng đạt ở mỗi game. */
+  arcade?: Partial<Record<ArcadeGameId, number>>;
 }
 
 export interface Sticker {

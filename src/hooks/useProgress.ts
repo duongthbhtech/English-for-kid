@@ -6,7 +6,7 @@ import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet,
 import { giveAccessory, recoverAccessories } from '../utils/petWearing';
 import { COLORING_STARS, type ColoringMode } from '../data/coloring';
 import { starsForExam } from '../utils/examGrader';
-import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
+import type { ArcadeGameId, ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -350,6 +350,19 @@ export function useProgress(accountId: string) {
     [progress.coloring, touchStreak],
   );
 
+  /** Xong một ván ở Khu trò chơi: cộng sao và nhớ kết quả tốt nhất. */
+  const finishArcade = useCallback(
+    (gameId: ArcadeGameId, stars: number) => {
+      setProgress((p) => ({
+        ...p,
+        stars: p.stars + stars,
+        arcade: { ...p.arcade, [gameId]: Math.max(stars, p.arcade?.[gameId] ?? 0) },
+      }));
+      touchStreak();
+    },
+    [touchStreak],
+  );
+
   const resetAll = useCallback(() => setProgress(freshProgress()), []);
 
   return {
@@ -372,6 +385,7 @@ export function useProgress(accountId: string) {
     buyFood,
     saveColoring,
     finishColoring,
+    finishArcade,
     resetAll,
   };
 }

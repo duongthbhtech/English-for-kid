@@ -29,6 +29,9 @@ const ListeningScreen = lazy(() =>
 const ColoringScreen = lazy(() =>
   import('./screens/ColoringScreen').then((m) => ({ default: m.ColoringScreen })),
 );
+const ArcadeScreen = lazy(() =>
+  import('./screens/ArcadeScreen').then((m) => ({ default: m.ArcadeScreen })),
+);
 const AdminPanel = lazy(() => import('./screens/admin/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import { LEVEL_STAGES } from './data/levels';
 import { findLesson, lessonTopic } from './data/lessons';
@@ -49,7 +52,8 @@ type View =
   | { name: 'pet' }
   | { name: 'exam' }
   | { name: 'listen' }
-  | { name: 'coloring' };
+  | { name: 'coloring' }
+  | { name: 'arcade' };
 
 const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
   flashcard: Flashcards,
@@ -131,6 +135,7 @@ function KidApp({
     buyFood,
     saveColoring,
     finishColoring,
+    finishArcade,
   } = useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
@@ -260,6 +265,10 @@ function KidApp({
               sfx('click');
               setView({ name: 'coloring' });
             }}
+            onOpenArcade={() => {
+              sfx('click');
+              setView({ name: 'arcade' });
+            }}
             englishVoiceMissing={speech.englishVoiceMissing === true}
           />
         ))}
@@ -347,6 +356,18 @@ function KidApp({
           onBack={goMap}
           onSave={saveColoring}
           onDone={finishColoring}
+        />
+        </Suspense>
+      )}
+
+      {view.name === 'arcade' && (
+        <Suspense fallback={<Loading />}>
+        <ArcadeScreen
+          progress={progress}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onFinish={finishArcade}
         />
         </Suspense>
       )}

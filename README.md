@@ -314,6 +314,21 @@ Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a 
 > 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,
 > không phạt nặng.
 
+## 🎡 Khu trò chơi
+
+Sáu game ngắn không gắn với đảo nào, độ khó theo cấp của bé:
+
+| Game | Bé làm gì | Học gì |
+|---|---|---|
+| 🧺 Hứng đồ | Kéo thú cưng hứng đúng món đang rơi | Nghe từ, phản xạ |
+| 🍔 Quán ăn | Nghe khách gọi, đếm món vào đĩa | Số đếm, số nhiều |
+| 🔦 Trốn tìm | Soi đèn pin tìm con vật | Where / Who, in – on – under – behind – next to |
+| 📦 Dọn đồ | Kéo từng món vào đúng giỏ | Nhóm từ |
+| 🧩 Ghép bóng | Kéo hình vào đúng cái bóng | Từ vựng |
+| ✍️ Tập viết chữ | Tô theo nét bằng ngón tay | Chữ hoa → chữ thường → cả từ |
+
+Sai không bị phạt, chỉ bớt sao (luôn còn ít nhất 1). Kết quả tốt nhất đồng bộ theo hồ sơ. Từ vựng ở `src/data/arcade.ts`; sửa xong thì thu bổ sung giọng.
+
 ## 🎨 Tô màu
 
 18 bức tranh nét to (gấu kẹo dẻo, công chúa, ba bạn ca sĩ, ông già Nô-en, khủng long…). Ba cách chơi:

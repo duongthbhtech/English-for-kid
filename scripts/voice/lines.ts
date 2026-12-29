@@ -6,6 +6,7 @@ import { entranceExams } from '../../src/data/entranceExams';
 import { toeflExams } from '../../src/data/toeflExams';
 import { lqdExams } from '../../src/data/lqdExams';
 import { PAINTS, colorTasks, coloringPictures } from '../../src/data/coloring';
+import { arcadeVoiceLines } from '../../src/data/arcade';
 import * as pet from '../../src/data/pet';
 import { article } from '../../src/components/games/types';
 import { clipId, splitSentences, voiceForSpeaker, type VoiceName } from '../../src/utils/voiceClips';
@@ -56,6 +57,7 @@ export function voiceLines(): VoiceLine[] {
     'Simon said it!', 'You can touch now.', 'Perfect!', 'I did not say Simon says.',
     'Keep me warm, please. I am almost ready!',
   ]) add(s);
+  for (const s of arcadeVoiceLines()) add(s);
   for (const s of pet.PET_SPECIES) add(s.sound);
   for (const f of pet.PET_TREATS) {
     add(`${f.word}.`);
