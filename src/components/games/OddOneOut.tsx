@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -102,7 +103,7 @@ export function OddOneOut({ topic, level, speech, sfx, onExit, onComplete, other
                     : 'bg-white border-slate-300 active:border-b-0 active:translate-y-1'
                 }`}
               >
-                <span className="text-6xl">{item.emoji}</span>
+                <span className="text-6xl"><Picture emoji={item.emoji} /></span>
                 {diff.showWordLabels && (
                   <span className="text-base font-extrabold text-slate-700">{item.word}</span>
                 )}

@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { Lightbulb } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -112,7 +113,7 @@ export function SpellIt({ topic, level, speech, sfx, onExit, onComplete }: GameP
           className="flex flex-col items-center gap-3 w-full"
         >
           <div className="flex items-center gap-4">
-            <span className="text-7xl sm:text-8xl">{current.emoji}</span>
+            <span className="text-7xl sm:text-8xl"><Picture emoji={current.emoji} /></span>
             <SpeakerButton size="lg" onClick={() => speak(current.word, { rate: 0.7 })} />
           </div>
           <p className="text-base font-bold text-slate-500">{current.meaningVi}</p>

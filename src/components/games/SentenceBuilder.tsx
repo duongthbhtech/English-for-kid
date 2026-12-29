@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -102,7 +103,7 @@ export function SentenceBuilder({ topic, level, speech, sfx, onExit, onComplete 
     >
       <div className="flex flex-col items-center gap-5">
         <div className="flex items-center gap-4">
-          <span className="text-6xl sm:text-7xl">{current.emoji}</span>
+          <span className="text-6xl sm:text-7xl"><Picture emoji={current.emoji} /></span>
           <SpeakerButton size="lg" onClick={() => speak(current.sentence, { rate: 0.8 })} />
         </div>
 

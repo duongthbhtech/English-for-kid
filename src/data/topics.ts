@@ -9,14 +9,14 @@ export const topics: Topic[] = [
     color: 'from-emerald-300 to-green-500',
     vocab: [
       // level1 · Thú cưng quanh nhà
-      { id: 'an-cat', word: 'cat', meaningVi: 'con mèo', emoji: '🐱', sentence: 'The cat is cute.', levels: ['level1'] },
-      { id: 'an-dog', word: 'dog', meaningVi: 'con chó', emoji: '🐶', sentence: 'The dog can run.', levels: ['level1'] },
+      { id: 'an-cat', word: 'cat', meaningVi: 'con mèo', emoji: '🐈', sentence: 'The cat is cute.', levels: ['level1'] },
+      { id: 'an-dog', word: 'dog', meaningVi: 'con chó', emoji: '🐕', sentence: 'The dog can run.', levels: ['level1'] },
       { id: 'an-bird', word: 'bird', meaningVi: 'con chim', emoji: '🐦', sentence: 'The bird is blue.', levels: ['level1'] },
       { id: 'an-fish', word: 'fish', meaningVi: 'con cá', emoji: '🐟', sentence: 'The fish is wet.', levels: ['level1'] },
       { id: 'an-hen', word: 'hen', meaningVi: 'con gà mái', emoji: '🐔', sentence: 'The hen is small.', levels: ['level1'] },
       { id: 'an-chick', word: 'chick', meaningVi: 'gà con', emoji: '🐤', sentence: 'The chick is soft.', levels: ['level1'] },
-      { id: 'an-puppy', word: 'puppy', meaningVi: 'chó con', emoji: '🐕', sentence: 'The puppy is new.', levels: ['level1'] },
-      { id: 'an-kitten', word: 'kitten', meaningVi: 'mèo con', emoji: '🐈', sentence: 'The kitten can jump.', levels: ['level1'] },
+      { id: 'an-puppy', word: 'puppy', meaningVi: 'chó con', emoji: '🐶🍼', sentence: 'The puppy is new.', levels: ['level1'] },
+      { id: 'an-kitten', word: 'kitten', meaningVi: 'mèo con', emoji: '🐱🍼', sentence: 'The kitten can jump.', levels: ['level1'] },
       { id: 'an-rat', word: 'rat', meaningVi: 'con chuột cống', emoji: '🐀', sentence: 'The rat is grey.', levels: ['level1'] },
       // level1 · Ở nông trại
       { id: 'an-pig', word: 'pig', meaningVi: 'con lợn', emoji: '🐷', sentence: 'The pig is pink.', levels: ['level1'] },
@@ -334,8 +334,8 @@ export const topics: Topic[] = [
       { id: 'fo-smoothie', word: 'smoothie', meaningVi: 'sinh tố', emoji: '🥤', sentence: 'She made a smoothie from frozen fruit and yogurt.', levels: ['level3'] },
       { id: 'fo-lollipop', word: 'lollipop', meaningVi: 'kẹo mút', emoji: '🍭', sentence: 'One lollipop a week is quite enough sugar.', levels: ['level3'] },
       // level3 · Rau củ tốt cho sức khoẻ
-      { id: 'fo-vegetables', word: 'vegetables', meaningVi: 'rau củ', emoji: '🥦', sentence: 'Eating vegetables every day keeps your body strong and healthy.', levels: ['level3'] },
-      { id: 'fo-broccoli', word: 'broccoli', meaningVi: 'bông cải xanh', emoji: '🥬', sentence: 'I did not like broccoli before, but now I enjoy it.', levels: ['level3'] },
+      { id: 'fo-vegetables', word: 'vegetables', meaningVi: 'rau củ', emoji: '🥬', sentence: 'Eating vegetables every day keeps your body strong and healthy.', levels: ['level3'] },
+      { id: 'fo-broccoli', word: 'broccoli', meaningVi: 'bông cải xanh', emoji: '🥦', sentence: 'I did not like broccoli before, but now I enjoy it.', levels: ['level3'] },
       { id: 'fo-cucumber', word: 'cucumber', meaningVi: 'dưa chuột', emoji: '🥒', sentence: 'Please cut the cucumber into thin slices.', levels: ['level3'] },
       { id: 'fo-mushroom', word: 'mushroom', meaningVi: 'nấm', emoji: '🍄', sentence: 'You must never eat a wild mushroom you do not know.', levels: ['level3'] },
       { id: 'fo-beans', word: 'beans', meaningVi: 'đậu', emoji: '🫘', sentence: 'Beans give you protein without any meat at all.', levels: ['level3'] },
@@ -847,7 +847,7 @@ export const topics: Topic[] = [
       { id: 'sc-timetable', word: 'timetable', meaningVi: 'thời khoá biểu', emoji: '🗓️', sentence: 'According to the timetable, we have science after lunch.', levels: ['level3'] },
       // level3 · Tra cứu và tính toán
       { id: 'sc-dictionary', word: 'dictionary', meaningVi: 'từ điển', emoji: '📙', sentence: 'When I do not know a word, I look it up in the dictionary.', levels: ['level3'] },
-      { id: 'sc-calculator', word: 'calculator', meaningVi: 'máy tính bỏ túi', emoji: '🧮', sentence: 'You may not use a calculator during this test.', levels: ['level3'] },
+      { id: 'sc-calculator', word: 'calculator', meaningVi: 'máy tính bỏ túi', emoji: '🔢', sentence: 'You may not use a calculator during this test.', levels: ['level3'] },
       { id: 'sc-projector', word: 'projector', meaningVi: 'máy chiếu', emoji: '📽️', sentence: 'The teacher used the projector to show us a short film.', levels: ['level3'] },
       { id: 'sc-encyclopedia', word: 'encyclopedia', meaningVi: 'bách khoa toàn thư', emoji: '📗', sentence: 'The encyclopedia explained the whole water cycle clearly.', levels: ['level3'] },
       { id: 'sc-graph', word: 'graph', meaningVi: 'biểu đồ', emoji: '📊', sentence: 'Draw a graph to compare the two sets of numbers.', levels: ['level3'] },

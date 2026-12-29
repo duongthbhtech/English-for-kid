@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -121,7 +122,7 @@ export function BalloonPop({ topic, level, speech, sfx, onExit, onComplete }: Ga
                   <div
                     className={`${b.color} h-20 w-[68px] sm:h-24 sm:w-20 rounded-[50%] grid place-items-center shadow-md border-2 border-white/60`}
                   >
-                    <span className="text-3xl sm:text-4xl drop-shadow">{b.item.emoji}</span>
+                    <span className="text-3xl sm:text-4xl drop-shadow"><Picture emoji={b.item.emoji} /></span>
                   </div>
                   {showWord && (
                     <span className="block mt-1 text-xs sm:text-sm font-extrabold text-slate-700 bg-white/85 rounded-full px-2 py-0.5">

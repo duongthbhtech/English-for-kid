@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -108,7 +109,7 @@ export function MissingLetter({ topic, level, speech, sfx, onExit, onComplete }:
     >
       <div className="flex flex-col items-center gap-5">
         <div className="flex items-center gap-4">
-          <span className="text-7xl sm:text-8xl">{item.emoji}</span>
+          <span className="text-7xl sm:text-8xl"><Picture emoji={item.emoji} /></span>
           <SpeakerButton size="lg" onClick={() => speak(item.word, { rate: 0.68 })} />
         </div>
         <p className="text-base font-bold text-slate-500">{item.meaningVi}</p>

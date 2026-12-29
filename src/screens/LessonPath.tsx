@@ -1,3 +1,4 @@
+import { Picture } from '../components/ui/Picture';
 import { motion } from 'framer-motion';
 import { Check, Lock } from 'lucide-react';
 import { GAME_META, LEVEL_META } from '../data/levels';
@@ -87,7 +88,7 @@ export function LessonPath({ topic, progress, onPlay }: Props) {
                     key={w.id}
                     className="rounded-full bg-white border-2 border-slate-200 px-2 py-0.5 text-xs font-extrabold text-slate-600"
                   >
-                    {w.emoji} {w.word}
+                    <Picture emoji={w.emoji} /> {w.word}
                   </span>
                 ))}
               </div>

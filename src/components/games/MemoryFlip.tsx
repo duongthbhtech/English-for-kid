@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -123,7 +124,7 @@ export function MemoryFlip({ topic, level, speech, sfx, onExit, onComplete }: Ga
                   style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
                 >
                   {card.kind === 'emoji' ? (
-                    <span className="text-4xl sm:text-5xl">{card.item.emoji}</span>
+                    <span className="text-4xl sm:text-5xl"><Picture emoji={card.item.emoji} /></span>
                   ) : (
                     <span className="text-sm sm:text-lg font-extrabold text-slate-700 leading-tight break-words">
                       {card.item.word}

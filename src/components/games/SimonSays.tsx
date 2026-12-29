@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { Hand } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -168,7 +169,7 @@ export function SimonSays({ topic, level, speech, sfx, onExit, onComplete }: Gam
                     : 'bg-white border-slate-300 active:border-b-0 active:translate-y-1'
                 }`}
               >
-                <span className="text-5xl">{item.emoji}</span>
+                <span className="text-5xl"><Picture emoji={item.emoji} /></span>
                 {diff.showWordLabels && (
                   <span className="text-sm font-extrabold text-slate-700 mt-1">{item.word}</span>
                 )}

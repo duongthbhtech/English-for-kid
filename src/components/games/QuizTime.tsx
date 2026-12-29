@@ -1,3 +1,4 @@
+import { Picture } from '../ui/Picture';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameFrame } from '../ui/GameFrame';
@@ -108,7 +109,7 @@ export function QuizTime({ topic, level, speech, sfx, onExit, onComplete }: Game
                     : 'bg-white border-slate-300 active:border-b-0 active:translate-y-1'
                 }`}
               >
-                <span className="text-6xl">{opt.emoji}</span>
+                <span className="text-6xl"><Picture emoji={opt.emoji} /></span>
                 {diff.showWordLabels && (
                   <span className="text-base font-extrabold text-slate-700">{opt.word}</span>
                 )}

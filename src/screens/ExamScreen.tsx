@@ -1,3 +1,4 @@
+import { Picture } from '../components/ui/Picture';
 import { motion } from 'framer-motion';
 import { ArrowLeft, CheckCircle2, Clock, RotateCcw, Shuffle, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -501,7 +502,7 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
                       </span>
                       <div className="flex-1 min-w-0">
                         <p className="font-extrabold text-slate-800">{q.prompt}</p>
-                        {q.emoji && <p className="text-6xl text-center my-2">{q.emoji}</p>}
+                        {q.emoji && <p className="text-6xl text-center my-2"><Picture emoji={q.emoji} /></p>}
                         {q.stem && (
                           <p className="mt-1 text-lg font-extrabold text-slate-700 leading-snug">{q.stem}</p>
                         )}
@@ -554,7 +555,7 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
                             }}
                             className={`min-h-[52px] flex items-center gap-2 text-left px-3 py-2.5 rounded-2xl border-2 font-extrabold ${tone}`}
                           >
-                            {c.emoji && <span className="text-2xl shrink-0">{c.emoji}</span>}
+                            {c.emoji && <span className="text-2xl shrink-0"><Picture emoji={c.emoji} /></span>}
                             <span className="flex-1 leading-snug">{c.label}</span>
                             {submitted && isAnswer && <CheckCircle2 size={20} className="shrink-0 text-lime-700" />}
                             {submitted && chosen && !isAnswer && <XCircle size={20} className="shrink-0 text-rose-600" />}
