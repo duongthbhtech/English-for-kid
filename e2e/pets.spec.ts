@@ -240,21 +240,27 @@ test('trang trí nhà: mua, bày, cất, dùng ở phòng khác, xem cả ngôi 
   await page.getByRole('button', { name: /Trang trí phòng/ }).click();
   const placed = (room: string, id: string) => page.locator(`svg[data-room="${room}"] [data-decor="${id}"]`);
 
-  await page.getByRole('button', { name: /^Mua bed/ }).click();
+  // Giường và thảm tròn là quà, bày sẵn mà không mất sao.
   await expect(placed('bedroom', 'bed')).toBeVisible();
-  expect(await stars()).toBe(11);
-  await page.getByRole('button', { name: /^Mua wardrobe/ }).click();
-  await expect(page.getByText(/Chưa đủ sao/)).toBeVisible();
-  expect(await stars()).toBe(11);
-  await page.getByRole('button', { name: /^Mua round rug/ }).click();
   await expect(placed('bedroom', 'rug-round')).toBeVisible();
+  expect(await stars()).toBe(25);
+
+  await page.getByRole('button', { name: /^Mua desk/ }).click();
+  await expect(placed('bedroom', 'desk')).toBeVisible();
+  expect(await stars()).toBe(13);
+  await page.getByRole('button', { name: /^Mua bunk bed/ }).click();
+  await expect(page.getByText(/Chưa đủ sao/)).toBeVisible();
+  expect(await stars()).toBe(13);
+  await page.getByRole('button', { name: /^Mua rainbow rug/ }).click();
+  await expect(placed('bedroom', 'rug-rainbow')).toBeVisible();
+  await expect(placed('bedroom', 'rug-round')).toHaveCount(0);
 
   // Cất đi rồi bày lại không mất sao.
   await page.getByRole('button', { name: /^Cất bed/ }).click();
   await expect(placed('bedroom', 'bed')).toHaveCount(0);
   await page.getByRole('button', { name: /^Bày bed/ }).click();
   await expect(placed('bedroom', 'bed')).toBeVisible();
-  expect(await stars()).toBe(5);
+  expect(await stars()).toBe(4);
 
   // Thảm là đồ chung nên sang bếp bày được luôn; giường thì không có ở bếp.
   await page.getByRole('button', { name: /Bếp/ }).first().click();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { LEVELS, TOPICS_TO_UNLOCK_NEXT, gamesForLevel, levelRank, nextLevel } from '../data/levels';
 import { newPet } from '../data/pet';
-import { toggleDecor, type DecorItem, type HomeRoom } from '../data/petDecor';
+import { ownsDecor, toggleDecor, type DecorItem, type HomeRoom } from '../data/petDecor';
 import { applyDecay } from '../utils/petLogic';
 import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
 import { giveAccessory, recoverAccessories } from '../utils/petWearing';
@@ -301,11 +301,11 @@ export function useProgress(accountId: string) {
   /** Đồ trang trí: chưa có thì mua rồi bày luôn, có rồi thì bày ra / cất đi. Trả về false khi không đủ sao. */
   const pickDecor = useCallback(
     (item: DecorItem, room: HomeRoom): boolean => {
-      const owned = !!progress.petDecor?.owned.includes(item.id);
+      const owned = ownsDecor(progress.petDecor, item.id);
       if (!owned && progress.stars < item.cost) return false;
       setProgress((p) => {
         const decor = p.petDecor ?? { owned: [], placed: {} };
-        if (decor.owned.includes(item.id)) return { ...p, petDecor: toggleDecor(decor, room, item) };
+        if (ownsDecor(decor, item.id)) return { ...p, petDecor: toggleDecor(decor, room, item) };
         return {
           ...p,
           stars: p.stars - item.cost,

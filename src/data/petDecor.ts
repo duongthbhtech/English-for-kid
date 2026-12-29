@@ -107,11 +107,36 @@ export function decorFor(room: HomeRoom): { own: DecorItem[]; shared: DecorItem[
   };
 }
 
+/**
+ * Quà tặng sẵn cho mọi bé, bày luôn để phòng không trống trơn.
+ *
+ * Không ghi vào dữ liệu của bé mà chỉ tính lúc hiển thị: khi đồng bộ, máy đang dùng luôn thắng,
+ * nên nếu ghi thì món quà ở một máy mới sẽ đè lên phòng bé đã bày ở máy cũ.
+ */
+export const STARTER_DECOR: Record<HomeRoom, RoomDecor> = {
+  bedroom: { left: 'bed', rug: 'rug-round' },
+  bathroom: { cornerR: 'duck' },
+  kitchen: { left: 'table' },
+  toilet: { right: 'plant' },
+  playground: { left: 'tree' },
+};
+
+const STARTER_IDS = new Set(Object.values(STARTER_DECOR).flatMap((slots) => Object.values(slots)));
+
+export const isGift = (id: string) => STARTER_IDS.has(id);
+
+export const ownsDecor = (decor: PetDecor | undefined, id: string) => isGift(id) || !!decor?.owned.includes(id);
+
+/** Những món đang bày trong phòng: bé đã đụng tới chỗ nào (kể cả cất đi) thì theo bé, còn lại là quà. */
+export function shownDecor(decor: PetDecor | undefined, room: HomeRoom): RoomDecor {
+  return { ...STARTER_DECOR[room], ...decor?.placed[room] };
+}
+
 /** Bày một món vào phòng; đang bày rồi thì cất đi. `null` nghĩa là bé chủ động cất. */
 export function toggleDecor(decor: PetDecor, room: HomeRoom, item: DecorItem): PetDecor {
-  const here = decor.placed[room] ?? {};
+  const next = shownDecor(decor, room)[item.slot] === item.id ? null : item.id;
   return {
     ...decor,
-    placed: { ...decor.placed, [room]: { ...here, [item.slot]: here[item.slot] === item.id ? null : item.id } },
+    placed: { ...decor.placed, [room]: { ...decor.placed[room], [item.slot]: next } },
   };
 }

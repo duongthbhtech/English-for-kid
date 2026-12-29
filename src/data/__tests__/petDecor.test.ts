@@ -6,7 +6,7 @@ import { defaultProgress } from '../../hooks/useProgress';
 import { mergeProgress } from '../../utils/mergeProgress';
 import { clipId, splitSentences } from '../../utils/voiceClips';
 import { PET_SPECIES, newPet } from '../pet';
-import { DECOR, HOME_ROOMS, decorFor, decorOf, toggleDecor } from '../petDecor';
+import { DECOR, HOME_ROOMS, decorFor, decorOf, isGift, ownsDecor, shownDecor, toggleDecor } from '../petDecor';
 
 describe('đồ trang trí nhà thú', () => {
   it('món nào cũng có hình, không trùng id, và phòng nào cũng có đồ riêng', () => {
@@ -29,6 +29,26 @@ describe('đồ trang trí nhà thú', () => {
     const b = toggleDecor(a, 'bedroom', decorOf('bookshelf')!);
     expect(b.placed).toEqual({ kitchen: { left: 'fridge' }, bedroom: { right: 'bookshelf' } });
     expect(toggleDecor(b, 'bedroom', decorOf('bookshelf')!).placed.bedroom).toEqual({ right: null });
+  });
+
+  it('quà tặng: có sẵn và bày sẵn, cất được, và không đè lên phòng đã bày ở máy khác', () => {
+    for (const r of HOME_ROOMS) {
+      const gifts = Object.entries(shownDecor(undefined, r));
+      expect(gifts.length, r).toBeGreaterThan(0);
+      for (const [slot, id] of gifts) {
+        expect(decorOf(id!)?.slot).toBe(slot);
+        expect([r, undefined]).toContain(decorOf(id!)?.room);
+        expect(ownsDecor(undefined, id!)).toBe(true);
+      }
+    }
+    expect(DECOR.filter((d) => isGift(d.id))).toHaveLength(6);
+    const away = toggleDecor({ owned: [], placed: {} }, 'bedroom', decorOf('bed')!);
+    expect(away).toEqual({ owned: [], placed: { bedroom: { left: null } } });
+    expect(shownDecor(away, 'bedroom').left).toBeNull();
+
+    const cloud = { ...defaultProgress, petDecor: { owned: ['bunkbed'], placed: { bedroom: { left: 'bunkbed' } } } };
+    const synced = mergeProgress(defaultProgress, cloud, { aNewer: true });
+    expect(shownDecor(synced.petDecor, 'bedroom').left).toBe('bunkbed');
   });
 
   it('gộp hai máy: giữ mọi món đã mua, món đã cất không tự bày lại', () => {

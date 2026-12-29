@@ -300,6 +300,7 @@ tường · sàn · rèm · đồ treo · nội thất trái / phải · hai gó
 
 - **62 món**: 44 món riêng từng phòng (8–11 món mỗi phòng) và 18 món chung mua một lần bày được
   mọi phòng trong nhà (giấy dán tường, sàn, rèm, thảm, đèn, cây thông, rô-bốt).
+- **6 món tặng sẵn** 🎁 (`STARTER_DECOR`): giường, thảm tròn, vịt cao su, bàn ăn, cây cảnh, cây táo — phòng nào cũng có đồ từ đầu.
 - Nút **🏡 Xem cả ngôi nhà** hiện nhà cắt dọc kiểu nhà búp bê: đủ năm phòng, cả đàn thú ở trong; bấm phòng để vào.
 
 Dữ liệu ở `src/data/petDecor.ts`, hình ở `petDecorArt.tsx`, nhà ở `HouseView.tsx`.

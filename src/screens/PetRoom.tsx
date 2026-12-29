@@ -14,7 +14,7 @@ import {
   NEED_META, PET_ACTIONS, ROOMS, STAGE_NAMES, speciesOf, stageOf,
   type RoomId,
 } from '../data/pet';
-import { type DecorItem, type HomeRoom } from '../data/petDecor';
+import { shownDecor, type DecorItem, type HomeRoom } from '../data/petDecor';
 import { PET_ITEMS, itemOf, type PetItem } from '../data/petItems';
 import { accessories, stickers } from '../data/rewards';
 import {
@@ -216,7 +216,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onPickDe
   };
   const pickDecor = (d: DecorItem, owned: boolean) => {
     const home = room as HomeRoom;
-    const wasShown = progress.petDecor?.placed[home]?.[d.slot] === d.id;
+    const wasShown = shownDecor(progress.petDecor, home)[d.slot] === d.id;
     if (!onPickDecor(d, home)) {
       sfx('wrong');
       flash('Chưa đủ sao, chơi thêm nhé! ⭐');
@@ -321,7 +321,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onPickDe
         </AnimatePresence>
 
         <div className={`relative mx-auto grid max-w-[560px] items-end justify-items-center ${egg ? 'aspect-[2/1]' : 'isolate aspect-[6/5] rounded-3xl'}`}>
-          {!egg && <div className="absolute inset-0 overflow-hidden rounded-3xl"><RoomBackdrop room={room as HomeRoom} placed={progress.petDecor?.placed[room]} /></div>}
+          {!egg && <div className="absolute inset-0 overflow-hidden rounded-3xl"><RoomBackdrop room={room as HomeRoom} placed={shownDecor(progress.petDecor, room as HomeRoom)} /></div>}
           {/* Sticker bé đã mở thì dán thành một dải sát trần, chừa chỗ giữa cho đèn. */}
           {wallStickers.map((st, i) => (
             <span

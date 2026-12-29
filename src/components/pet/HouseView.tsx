@@ -1,5 +1,5 @@
 import { ROOMS, speciesOf, stageOf } from '../../data/pet';
-import { HOME_ROOMS, type HomeRoom } from '../../data/petDecor';
+import { HOME_ROOMS, shownDecor, type HomeRoom } from '../../data/petDecor';
 import { mood } from '../../utils/petLogic';
 import { outfitOf } from '../../utils/petWearing';
 import type { PetDecor, PetState } from '../../types';
@@ -49,7 +49,7 @@ export function HouseView({ decor, pets, activeId, room, onEnter }: {
                 onClick={() => onEnter(id)}
                 className={`relative overflow-hidden rounded-lg active:brightness-95 ${garden ? 'col-span-2 aspect-[4/3]' : 'aspect-[6/5]'}`}
               >
-                <RoomBackdrop room={id} placed={decor?.placed[id]} />
+                <RoomBackdrop room={id} placed={shownDecor(decor, id)} />
                 <span className="absolute inset-x-0 bottom-[3%] flex items-end justify-center">
                   {living[id].map((p) => (
                     <span key={p.species} className="aspect-square" style={{ width: garden ? '20%' : living[id].length > 2 ? '26%' : '36%' }}>

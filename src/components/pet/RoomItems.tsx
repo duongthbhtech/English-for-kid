@@ -1,4 +1,4 @@
-import { decorFor, type DecorItem, type HomeRoom } from '../../data/petDecor';
+import { decorFor, isGift, ownsDecor, shownDecor, type DecorItem, type HomeRoom } from '../../data/petDecor';
 import type { PetItem } from '../../data/petItems';
 import type { PetDecor } from '../../types';
 import { DecorIcon } from './petDecorArt';
@@ -78,6 +78,7 @@ export function DecorShop({ room, decor, stars, onPick }: {
   onPick: (d: DecorItem, owned: boolean) => void;
 }) {
   const { own, shared } = decorFor(room);
+  const placed = shownDecor(decor, room);
   return (
     <section data-testid="decor-shop" className="flex flex-col gap-3">
       {[['Đồ của riêng phòng này', own] as const, ['Mua một lần, bày được ở mọi phòng trong nhà', shared] as const].map(([title, list]) =>
@@ -86,8 +87,8 @@ export function DecorShop({ room, decor, stars, onPick }: {
             <h3 className="mb-1.5 px-1 text-sm font-extrabold text-slate-600">{title}</h3>
             <div className="grid grid-cols-3 gap-2">
               {list.map((d) => {
-                const owned = !!decor?.owned.includes(d.id);
-                const shown = decor?.placed[room]?.[d.slot] === d.id;
+                const owned = ownsDecor(decor, d.id);
+                const shown = placed[d.slot] === d.id;
                 const name = `${d.word} (${d.meaningVi})`;
                 return (
                   <button
@@ -104,7 +105,7 @@ export function DecorShop({ room, decor, stars, onPick }: {
                     <DecorIcon id={d.id} />
                     <div className="mt-1 text-xs font-extrabold leading-tight text-slate-700">{d.word}</div>
                     <div className="text-[10px] font-bold leading-tight text-slate-500">{d.meaningVi}</div>
-                    <div className="text-xs font-extrabold text-amber-700">{shown ? 'Đang bày ✅' : owned ? 'Bày ra' : `⭐ ${d.cost}`}</div>
+                    <div className="text-xs font-extrabold text-amber-700">{isGift(d.id) && '🎁 '}{shown ? 'Đang bày ✅' : owned ? 'Bày ra' : `⭐ ${d.cost}`}</div>
                   </button>
                 );
               })}
