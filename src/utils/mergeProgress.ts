@@ -1,5 +1,5 @@
 import { LEVELS } from '../data/levels';
-import type { ArcadeGameId, GameId, PetState, SkillLevel, UserProgress } from '../types';
+import type { ArcadeGameId, GameId, PetDecor, PetState, SkillLevel, UserProgress } from '../types';
 
 /**
  * Gộp tiến độ của cùng một bé từ hai máy.
@@ -9,7 +9,7 @@ import type { ArcadeGameId, GameId, PetState, SkillLevel, UserProgress } from '.
  * hướng có lợi cho bé:
  *   - completedGames: hợp của hai bên (chơi xong ở máy nào cũng tính)
  *   - lessonSteps: hợp của hai bên theo từng bài, để bài đã mở không bị khoá lại
- *   - stars / streak / cấp đã mở / sticker / phụ kiện / đồ trong phòng thú: lấy mức cao hơn
+ *   - stars / streak / cấp đã mở / sticker / phụ kiện / đồ trong phòng thú / đồ trang trí: lấy mức cao hơn
  *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
  *   - khu trò chơi: mỗi game lấy số sao cao hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
@@ -82,6 +82,7 @@ export function mergeProgress(
     unlockedStickers: [...new Set([...a.unlockedStickers, ...b.unlockedStickers])],
     petAccessories: [...new Set([...a.petAccessories, ...b.petAccessories])],
     ...((a.petItems || b.petItems) && { petItems: [...new Set([...(a.petItems ?? []), ...(b.petItems ?? [])])] }),
+    ...((a.petDecor || b.petDecor) && { petDecor: mergeDecor(newer.petDecor, older.petDecor) }),
     petName: newer.petName || older.petName,
     avatar: newer.avatar || older.avatar,
     examHistory,
@@ -93,6 +94,13 @@ export function mergeProgress(
     }),
     ...((a.arcade || b.arcade) && { arcade: mergeArcade(a.arcade, b.arcade) }),
   };
+}
+
+/** Đồ đã mua lấy hợp hai bên; mỗi chỗ bày theo máy mới hơn, chỗ nào máy mới chưa đụng tới thì giữ của máy cũ. */
+function mergeDecor(newer?: PetDecor, older?: PetDecor): PetDecor {
+  const placed: PetDecor['placed'] = { ...older?.placed };
+  for (const [room, slots] of Object.entries(newer?.placed ?? {})) placed[room] = { ...placed[room], ...slots };
+  return { owned: [...new Set([...(newer?.owned ?? []), ...(older?.owned ?? [])])], placed };
 }
 
 function mergeArcade(a: UserProgress['arcade'] = {}, b: UserProgress['arcade'] = {}): UserProgress['arcade'] {

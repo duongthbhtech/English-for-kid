@@ -1,9 +1,10 @@
 import { LESSONS } from '../data/lessons';
 import { PET_SPECIES, newPet } from '../data/pet';
+import { DECOR } from '../data/petDecor';
 import { PET_ITEMS } from '../data/petItems';
 import { freshProgress } from '../hooks/useProgress';
 import { withPets } from './petCollection';
-import type { ExamResult, PetState, UserProgress } from '../types';
+import type { ExamResult, PetDecor, PetState, UserProgress } from '../types';
 
 /**
  * Hồ sơ thử nghiệm cho người lớn xem trước nội dung.
@@ -60,6 +61,14 @@ export function demoProgress(): UserProgress {
     lessonSteps: lessonSteps as UserProgress['lessonSteps'],
     examHistory,
     petItems: PET_ITEMS.map((i) => i.id),
+    // Có sẵn mọi món; đồ riêng của từng phòng bày luôn để thấy ngay ngôi nhà đầy đủ.
+    petDecor: {
+      owned: DECOR.map((d) => d.id),
+      placed: DECOR.reduce<PetDecor['placed']>((all, d) => {
+        if (d.room) all[d.room] = { [d.slot]: d.id, ...all[d.room] };
+        return all;
+      }, {}),
+    },
   };
 
   return withPets(progress, pets, 'cat');

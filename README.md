@@ -293,6 +293,18 @@ kệ trong phòng; bấm món nào thì thú chơi với **đúng món đó**, m
 Các nút miễn phí (tắm, ngủ, vệ sinh, chơi) vẫn như cũ. Thêm món mới: một object trong
 `src/data/petItems.ts` + một cảnh trong `petItemScenes.tsx`, rồi thu câu nói (`scripts/voice/`).
 
+### 🏠 Trang trí nhà
+
+Mỗi phòng là một căn phòng thật (tường, sàn, cửa sổ; sân chơi là khu vườn) và có các **chỗ bày**:
+tường · sàn · rèm · đồ treo · nội thất trái / phải · thảm · đèn. Bày món mới thì món cũ cất đi, không mất.
+
+- **18 món riêng** từng phòng: giường, tủ quần áo, giá sách, tranh · bồn tắm, máy giặt, gương ·
+  tủ lạnh, lò nướng, đồng hồ · tủ, cây cảnh, khăn · cây táo, đài phun nước, lều, hàng rào, cầu vồng.
+- **10 món chung** mua một lần bày được mọi phòng trong nhà: 3 giấy dán tường, 2 loại sàn, rèm, 2 thảm, 2 đèn.
+- Nút **🏡 Xem cả ngôi nhà** hiện nhà cắt dọc kiểu nhà búp bê: đủ năm phòng, cả đàn thú ở trong; bấm phòng để vào.
+
+Dữ liệu ở `src/data/petDecor.ts`, hình ở `petDecorArt.tsx`, nhà ở `HouseView.tsx`.
+
 Con ở chuồng **không bao giờ đói hay bẩn đi** — bỏ quên một con vì đang nuôi con khác không phải
 lỗi của bé — và được chia **1/4** công chăm sóc của con đang bế, nên vẫn lớn theo, chỉ chậm hơn.
 

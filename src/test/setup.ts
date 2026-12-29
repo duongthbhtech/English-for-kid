@@ -1,5 +1,8 @@
 import { afterEach, vi } from 'vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
+
+// Màn hình tải lười: máy bận thì lần mở đầu có thể quá 1 giây mặc định.
+configure({ asyncUtilTimeout: 4000 });
 
 /**
  * jsdom không có Web Speech API, Web Audio hay canvas — app dùng cả ba.

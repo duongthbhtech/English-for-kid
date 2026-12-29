@@ -17,7 +17,7 @@ import { Heart, PlayBack, Sparkle } from './petScenes';
 const loop = (duration: number, delay = 0) => ({ repeat: Infinity, duration, delay });
 
 /** Thanh tròn có viền: khung xích đu, chân bạt nhún, cán chổi… */
-function Rod({ d, color, w = 4 }: { d: string; color: string; w?: number }) {
+export function Rod({ d, color, w = 4 }: { d: string; color: string; w?: number }) {
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
       <path d={d} stroke={INK} strokeWidth={w + 4.4} />

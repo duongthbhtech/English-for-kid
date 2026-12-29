@@ -63,7 +63,7 @@ function useBlink() {
 /** Trứng chưa có người ngợm gì, nhưng bé mua đồ thì vẫn phải thấy đồ. */
 const EGG_RIG = { hx: 32, hy: 20, cy: 40, bw: 32 };
 
-function Egg({ art, size, hatching, wear, className }: { art: PetArt; size: number; hatching: boolean; wear: Outfit; className: string }) {
+function Egg({ art, size, hatching, wear, className }: { art: PetArt; size: number | string; hatching: boolean; wear: Outfit; className: string }) {
   const line = art.line ?? INK;
   const shell = 'M 60 18 C 82 18 94 52 94 74 C 94 97 79 110 60 110 C 41 110 26 97 26 74 C 26 52 38 18 60 18 z';
   return (
@@ -114,7 +114,8 @@ export function PetAvatar({
   art: PetArt;
   stage: PetStage;
   mood?: PetMood;
-  size?: number;
+  /** Số px, hoặc '100%' để vừa khung chứa. */
+  size?: number | string;
   /** Hành động bé vừa bấm — thú diễn lại trong vài giây rồi về bình thường. */
   doing?: PetDoing;
   /** Món đang ăn, để thú ăn đúng thứ bé vừa cho. */

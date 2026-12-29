@@ -223,3 +223,56 @@ test('mua đồ cho phòng: trừ sao, thú chơi đúng món đó, cả đàn d
   await page.getByRole('button', { name: /^Chơi với swing/ }).click();
   await expect(avatar).toHaveAttribute('data-item', 'swing');
 });
+
+test('trang trí nhà: mua, bày, cất, dùng ở phòng khác, xem cả ngôi nhà', async ({ page }) => {
+  await enterAsKid(page);
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!;
+    const p = JSON.parse(localStorage.getItem(k)!);
+    const dog = { ...p.pet, carePoints: 90 };
+    localStorage.setItem(k, JSON.stringify({ ...p, stars: 25, pet: dog, pets: [dog, { ...dog, species: 'cat', name: 'Mèo' }], activePet: 'dog' }));
+  });
+  const stars = () => page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!)!).stars);
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  await page.getByRole('button', { name: /Phòng ngủ/ }).first().click();
+  await page.getByRole('button', { name: /Trang trí phòng/ }).click();
+  const placed = (room: string, id: string) => page.locator(`svg[data-room="${room}"] [data-decor="${id}"]`);
+
+  await page.getByRole('button', { name: /^Mua bed/ }).click();
+  await expect(placed('bedroom', 'bed')).toBeVisible();
+  expect(await stars()).toBe(11);
+  await page.getByRole('button', { name: /^Mua wardrobe/ }).click();
+  await expect(page.getByText(/Chưa đủ sao/)).toBeVisible();
+  expect(await stars()).toBe(11);
+  await page.getByRole('button', { name: /^Mua round rug/ }).click();
+  await expect(placed('bedroom', 'rug-round')).toBeVisible();
+
+  // Cất đi rồi bày lại không mất sao.
+  await page.getByRole('button', { name: /^Cất bed/ }).click();
+  await expect(placed('bedroom', 'bed')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Bày bed/ }).click();
+  await expect(placed('bedroom', 'bed')).toBeVisible();
+  expect(await stars()).toBe(5);
+
+  // Thảm là đồ chung nên sang bếp bày được luôn; giường thì không có ở bếp.
+  await page.getByRole('button', { name: /Bếp/ }).first().click();
+  await expect(page.getByRole('button', { name: /bed \(/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Bày round rug/ }).click();
+  await expect(placed('kitchen', 'rug-round')).toBeVisible();
+
+  // Tải lại vẫn còn, và xem cả nhà thì thấy đủ năm phòng với đồ đã bày cùng cả đàn.
+  await page.reload();
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+  await page.getByRole('button', { name: /Xem cả ngôi nhà/ }).click();
+  const house = page.getByTestId('house');
+  await expect(house.locator('svg[data-room]')).toHaveCount(5);
+  await expect(house.locator('svg[data-doing]')).toHaveCount(2);
+  await expect(placed('bedroom', 'bed')).toBeVisible();
+  await expect(placed('kitchen', 'rug-round')).toBeVisible();
+  await house.getByRole('button', { name: 'Vào Phòng ngủ' }).click();
+  await expect(house).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Đi ngủ/ })).toBeVisible();
+  await expect(placed('bedroom', 'bed')).toBeVisible();
+});

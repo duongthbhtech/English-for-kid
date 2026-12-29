@@ -129,6 +129,7 @@ function KidApp({
     completeLessonStep,
     recordExam,
     buy,
+    pickDecor,
     setPet,
     adoptPet,
     switchPet,
@@ -381,6 +382,7 @@ function KidApp({
           sfx={sfx}
           onBack={goMap}
           onBuy={buy}
+          onPickDecor={pickDecor}
           onBuyFood={buyFood}
           onSetPet={setPet}
           onAdopt={adoptPet}

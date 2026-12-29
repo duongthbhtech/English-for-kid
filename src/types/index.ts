@@ -71,6 +71,8 @@ export interface UserProgress {
   petAccessories: string[];
   /** Đồ vật đã mua cho các phòng (xích đu, gấu bông…), cả đàn dùng chung. */
   petItems?: string[];
+  /** Đồ trang trí nhà thú. */
+  petDecor?: PetDecor;
   /**
    * Con thú đang bế. Đây là BẢN SAO của phần tử tương ứng trong `pets` — giữ lại vì
    * bản sao lưu, hàm trộn hai máy và màn phòng thú đều đọc trường này. Chỉ ghi qua
@@ -89,6 +91,13 @@ export interface UserProgress {
   coloring?: { fills: Record<string, Record<string, string>>; done: string[] };
   /** Khu trò chơi: số sao cao nhất từng đạt ở mỗi game. */
   arcade?: Partial<Record<ArcadeGameId, number>>;
+}
+
+export interface PetDecor {
+  /** id các món đã mua (xem data/petDecor). */
+  owned: string[];
+  /** phòng -> chỗ bày -> món đang bày; null là bé chủ động cất đi (để gộp hai máy không bày lại). */
+  placed: Record<string, Record<string, string | null>>;
 }
 
 export interface Sticker {

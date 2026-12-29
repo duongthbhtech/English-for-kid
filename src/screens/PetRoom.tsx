@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { PetAvatar, type PetDoing } from '../components/pet/PetAvatar';
 import { PetDex } from '../components/pet/PetDex';
-import { RoomShelf, RoomShop } from '../components/pet/RoomItems';
+import { HouseView } from '../components/pet/HouseView';
+import { RoomBackdrop } from '../components/pet/petDecorArt';
+import { DecorShop, RoomShelf, RoomShop } from '../components/pet/RoomItems';
 import { Wardrobe } from '../components/pet/Wardrobe';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
@@ -12,12 +14,14 @@ import {
   NEED_META, PET_ACTIONS, ROOMS, STAGE_NAMES, speciesOf, stageOf,
   type RoomId,
 } from '../data/pet';
+import { type DecorItem, type HomeRoom } from '../data/petDecor';
 import { PET_ITEMS, itemOf, type PetItem } from '../data/petItems';
 import { accessories, stickers } from '../data/rewards';
 import {
   applyAction, applyFeed, canFeed, foodByCategory, foodShop, hatchProgress, incubate,
   incubateCooldown, incubationsLeft, isEgg, mood, neediest, toNextStage,
 } from '../utils/petLogic';
+import { allPets } from '../utils/petCollection';
 import { outfitOf } from '../utils/petWearing';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
@@ -31,6 +35,7 @@ interface Props {
   sfx: (n: SfxName) => void;
   onBack: () => void;
   onBuy: (cost: number, kind: 'sticker' | 'accessory' | 'item', id: string) => boolean;
+  onPickDecor: (item: DecorItem, room: HomeRoom) => boolean;
   onBuyFood: (vocabId: string, cost: number) => boolean;
   onSetPet: (pet: PetState) => void;
   onAdopt: (speciesId: string) => void;
@@ -49,7 +54,7 @@ const DOING_MS = 4800;
 const ITEM_MS = 6000;
 const MOOD_FACE = { happy: '💖', ok: '🙂', sad: '💧' } as const;
 
-export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
+export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onPickDecor, onBuyFood, onSetPet, onAdopt, onSwitch }: Props) {
   const { speak } = speech;
   const pet = progress.pet!;
   const egg = isEgg(pet);
@@ -60,6 +65,8 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const [doing, setDoing] = useState<PetDoing>(null);
   const [eating, setEating] = useState<string>();
   const [using, setUsing] = useState<string>();
+  const [shopTab, setShopTab] = useState<'play' | 'decor'>('play');
+  const [houseOpen, setHouseOpen] = useState(false);
   const [tab, setTab] = useState<'care' | 'shop'>('care');
 
   // Đếm ngược thời gian chờ giữa hai lần ủ.
@@ -77,6 +84,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const playDoing = useCallback((d: PetDoing) => {
     window.clearTimeout(doingTimer.current);
     setDoing(d);
+    if (d) setHouseOpen(false); // đang xem cả nhà thì vào lại phòng mới thấy thú diễn
     if (d) doingTimer.current = window.setTimeout(() => setDoing(null), d === 'item' ? ITEM_MS : DOING_MS);
   }, []);
   useEffect(() => () => window.clearTimeout(doingTimer.current), []);
@@ -93,7 +101,8 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const outfit = outfitOf(pet);
   const aura = accessories.find((a) => a.id === outfit.aura);
   const wallStickers = stickers.filter((st) => progress.unlockedStickers.includes(st.id));
-  const petSize = 120 + stage * 26;
+  /** Bề ngang của thú so với căn phòng, theo %. */
+  const petWidth = egg ? 40 : 32 + stage * 3;
 
   // Cùng lý do với doingTimer: câu trước hết giờ không được tắt luôn câu đang nói.
   const bubbleTimer = useRef<number | undefined>(undefined);
@@ -198,9 +207,37 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const dark = doing === 'sleep' || (doing === 'item' && !!itemOf(using)?.dark);
   const roomItems = PET_ITEMS.filter((i) => i.room === room);
   const ownedItems = roomItems.filter((i) => progress.petItems?.includes(i.id));
-  const itemShop = (
+  const enterRoom = (id: RoomId) => {
+    sfx('click');
+    setRoom(id);
+    setHouseOpen(false);
+    playDoing(null);
+    setTab('care');
+  };
+  const pickDecor = (d: DecorItem, owned: boolean) => {
+    const home = room as HomeRoom;
+    const wasShown = progress.petDecor?.placed[home]?.[d.slot] === d.id;
+    if (!onPickDecor(d, home)) {
+      sfx('wrong');
+      flash('Chưa đủ sao, chơi thêm nhé! ⭐');
+      return;
+    }
+    if (wasShown) {
+      sfx('click');
+      return;
+    }
+    sfx('correct');
+    setHouseOpen(false);
+    playDoing(null);
+    say(d.say, d.sayVi);
+    if (!owned) {
+      popConfetti();
+      flash(`Đã mua ${d.word} (${d.meaningVi})! 🎉`);
+    }
+    roomTop.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  };
+  const playShop = (
     <RoomShop
-      roomLabel={roomMeta.label}
       items={roomItems.filter((i) => !ownedItems.includes(i))}
       stars={progress.stars}
       onBuy={(item) => {
@@ -216,6 +253,27 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
         roomTop.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
       }}
     />
+  );
+  const itemShop = (
+    <div>
+      <h2 className="mb-1.5 px-1 text-sm font-extrabold text-slate-600">🛒 Mua đồ cho {roomMeta.label}</h2>
+      <div className="mb-3 flex gap-1 rounded-2xl bg-slate-100 p-1">
+        {([['play', '🧸 Đồ để chơi'], ['decor', '🖼️ Trang trí phòng']] as const).map(([t, label]) => (
+          <button
+            key={t}
+            type="button"
+            aria-pressed={shopTab === t}
+            onClick={() => setShopTab(t)}
+            className={`flex-1 min-h-[44px] rounded-xl text-sm font-extrabold ${shopTab === t ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {shopTab === 'play' ? playShop : (
+        <DecorShop room={room as HomeRoom} decor={progress.petDecor} stars={progress.stars} onPick={pickDecor} />
+      )}
+    </div>
   );
   const roomActions = PET_ACTIONS.filter((a) => a.room === room);
 
@@ -237,7 +295,10 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       </div>
 
       {/* ---- căn phòng ---- */}
-      <div ref={roomTop} className={`scroll-mt-3 rounded-[2rem] bg-gradient-to-b ${roomMeta.bg} border-4 border-white p-4`}>
+      {houseOpen && !egg ? (
+        <HouseView decor={progress.petDecor} pets={allPets(progress)} activeId={pet.species} room={room as HomeRoom} onEnter={enterRoom} />
+      ) : (
+      <div ref={roomTop} className={`scroll-mt-3 rounded-[2rem] bg-gradient-to-b ${roomMeta.bg} border-4 border-white p-2 sm:p-4`}>
         <p className="text-center text-sm font-extrabold text-black/50 mb-1">
           {roomMeta.emoji} {roomMeta.label}
         </p>
@@ -259,16 +320,17 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           )}
         </AnimatePresence>
 
-        <div className="relative grid place-items-center min-h-[140px] pt-4 pb-1">
-          {/* Sticker bé đã mở thì dán lên tường, chia đều hai bên thú. */}
+        <div className={`relative mx-auto grid max-w-[560px] items-end justify-items-center ${egg ? 'aspect-[2/1]' : 'isolate aspect-[6/5] rounded-3xl'}`}>
+          {!egg && <div className="absolute inset-0 overflow-hidden rounded-3xl"><RoomBackdrop room={room as HomeRoom} placed={progress.petDecor?.placed[room]} /></div>}
+          {/* Sticker bé đã mở thì dán thành một dải sát trần, chừa chỗ giữa cho đèn. */}
           {wallStickers.map((st, i) => (
             <span
               key={st.id}
               role="img"
               aria-label={`Sticker ${st.label}`}
-              className={`absolute text-[26px] leading-none ${i % 2 ? 'right-0' : 'left-0'}`}
+              className="absolute top-[1.5%] text-[22px] leading-none"
               style={{
-                top: `${22 + Math.floor(i / 2) * 20}%`,
+                [i % 2 ? 'right' : 'left']: `${2 + Math.floor(i / 2) * 9}%`,
                 transform: `rotate(${i % 4 < 2 ? -8 : 9}deg)`,
                 filter: 'drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))',
               }}
@@ -279,7 +341,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           {/* Đi ngủ thì tắt đèn. */}
           <span
             aria-hidden
-            className={`absolute -inset-x-2 inset-y-0 rounded-3xl bg-indigo-950/70 transition-opacity duration-700 ${
+            className={`absolute inset-0 rounded-3xl bg-indigo-950/70 transition-opacity duration-700 ${
               dark ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -287,7 +349,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               thì thú màu trắng/hồng chìm hẳn vào nền. */}
           <span
             aria-hidden
-            className={`absolute h-[150px] w-[150px] rounded-full bg-white/55 blur-[2px] transition-opacity ${
+            className={`absolute bottom-[4%] aspect-square w-[42%] rounded-full bg-white/45 blur-[6px] transition-opacity ${
               dark ? 'opacity-0' : 'opacity-100'
             }`}
           />
@@ -296,8 +358,8 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
             <motion.div
               aria-hidden
               data-testid="pet-aura"
-              className="absolute"
-              style={{ width: petSize + 24, height: petSize + 24 }}
+              className="absolute bottom-[3%] aspect-square"
+              style={{ width: `${petWidth + 8}%` }}
               animate={{ rotate: 360 }}
               transition={{ repeat: Infinity, duration: 10, ease: 'linear' }}
             >
@@ -316,13 +378,14 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
             // Đang diễn thì đứng yên, không thì bồn tắm với cái giường cũng nhún theo.
             animate={doing ? { y: 0 } : { y: [0, petMood === 'sad' ? -2 : -5, 0] }}
             transition={doing ? { duration: 0.2 } : { repeat: Infinity, duration: petMood === 'sad' ? 2.4 : 1.8 }}
-            className="relative grid place-items-center"
+            className="relative mb-[2%] aspect-square"
+            style={{ width: `${petWidth}%` }}
           >
             <PetAvatar
               art={species.art}
               stage={stage as 0 | 1 | 2 | 3}
               mood={petMood}
-              size={petSize}
+              size="100%"
               hatching={egg && hatchProgress(pet) >= 0.75}
               doing={doing}
               food={eating}
@@ -330,7 +393,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
               wear={outfit}
             />
           </motion.button>
-          {!doing && <span className="absolute right-2 top-0 text-2xl">{MOOD_FACE[petMood]}</span>}
+          {!doing && <span className="absolute right-[27%] top-[34%] text-2xl">{MOOD_FACE[petMood]}</span>}
         </div>
 
         {!egg && (
@@ -348,6 +411,22 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           </p>
         )}
       </div>
+
+      )}
+
+      {!egg && (
+        <button
+          type="button"
+          onClick={() => {
+            sfx('click');
+            playDoing(null);
+            setHouseOpen((o) => !o);
+          }}
+          className="mt-3 min-h-[48px] w-full rounded-2xl border-b-4 border-emerald-600 bg-emerald-500 text-base font-extrabold text-white active:border-b-0 active:translate-y-1"
+        >
+          {houseOpen ? `🚪 Về lại ${roomMeta.label}` : '🏡 Xem cả ngôi nhà'}
+        </button>
+      )}
 
       {/* ---- chỉ số ---- */}
       <div className="mt-3 grid grid-cols-5 gap-1.5">
@@ -376,12 +455,7 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
           <button
             key={r.id}
             type="button"
-            onClick={() => {
-              sfx('click');
-              setRoom(r.id);
-              playDoing(null);
-              setTab('care');
-            }}
+            onClick={() => enterRoom(r.id)}
             className={`min-h-[60px] rounded-2xl border-b-4 px-1 py-1.5 text-center ${
               room === r.id ? 'bg-amber-300 border-amber-500' : 'bg-white border-slate-300'
             } active:border-b-0 active:translate-y-1`}
