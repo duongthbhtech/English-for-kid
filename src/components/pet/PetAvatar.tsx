@@ -10,7 +10,8 @@ import {
   BathBack, BathFront, BedBack, BedFront, EatFront, PLAY_BEAT, PlayBack, PlayFront, Sparkle,
   ToiletBack, ToiletBowl, ToiletFront,
 } from './petScenes';
-import { BackWear, FaceWear, Hat, NeckWear } from './petWear';
+import { BodyWear, EGG_TORSO, torsoOf } from './petCostumes';
+import { BackWear, FaceWear, HandWear, Hat, NeckWear } from './petWear';
 
 /**
  * Thú cưng vẽ bằng SVG ngay trong code — không emoji, không file ảnh.
@@ -88,9 +89,11 @@ function Egg({ art, size, hatching, wear, className }: { art: PetArt; size: numb
       {hatching && (
         <path d="M 28 62 l 11 8 l 9 -9 l 11 10 l 10 -10 l 11 9 l 12 -8" stroke={line} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       )}
+      {wear.body && <BodyWear id={wear.body} torso={EGG_TORSO} />}
       {wear.face && <FaceWear id={wear.face} y={56} dx={15} />}
       {wear.neck && <NeckWear id={wear.neck} y={82} />}
       {wear.hat && <Hat id={wear.hat} y={20} />}
+      {wear.hand && <HandWear id={wear.hand} rig={EGG_RIG} />}
     </motion.svg>
   );
 }
@@ -146,14 +149,23 @@ export function PetAvatar({
   // Tắm và ngủ thì cởi đồ ra; ngủ đã có mũ ngủ riêng.
   const dressed = doing !== 'bath' && doing !== 'sleep';
 
+  // Ếch có mắt trên đỉnh đầu: đội mũ thì mắt tụt xuống mặt, không thì mũ che mất.
+  const capped = !dressed || !!wear.hat;
   const head = (
     <>
-      <Head art={art} rig={rig} {...face} sad={mood === 'sad' && !doing} flushed={straining} capped={!dressed} />
-      {dressed && wear.face && <FaceWear id={wear.face} {...eyeSpot(art, rig)} />}
+      <Head art={art} rig={rig} {...face} sad={mood === 'sad' && !doing} flushed={straining} capped={capped} />
+      {dressed && wear.face && <FaceWear id={wear.face} {...eyeSpot(art, rig, capped)} />}
       {dressed && wear.hat && <Hat id={wear.hat} y={top} />}
     </>
   );
-  const body = <Body art={wear.neck && dressed ? { ...art, bow: undefined } : art} rig={rig} pose={pose} />;
+  // Ngồi bồn cầu mà mặc váy thì vướng, nên lúc đó cũng cởi áo.
+  const clothed = dressed && doing !== 'toilet' && !!wear.body;
+  const body = (
+    <>
+      <Body art={dressed && (wear.neck || clothed) ? { ...art, bow: undefined } : art} rig={rig} pose={pose} />
+      {clothed && <BodyWear id={wear.body!} torso={torsoOf(rig)} />}
+    </>
+  );
   const neck = dressed && wear.neck && <NeckWear id={wear.neck} y={rig.cy + rig.hy} />;
   const halo = (
     <>
@@ -231,6 +243,7 @@ export function PetAvatar({
         >
           {back}{halo}{body}{neck}{head}
         </motion.g>
+        {!doing && wear.hand && <HandWear id={wear.hand} rig={rig} />}
         {doing === 'eat' && <EatFront rig={rig} food={food} />}
         {!doing && mood === 'happy' && (
           <>

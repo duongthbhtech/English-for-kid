@@ -210,7 +210,8 @@ describe('Thú cưng ảo', () => {
     await earnStars(user, 2); // 4 sao
     await hatchAndOpenPetRoom(user);
 
-    // Mũ lưỡi trai giá 4 sao, nằm ở nhóm Mũ nón (nhóm mở sẵn).
+    // Mũ lưỡi trai giá 4 sao, nằm ở nhóm Mũ nón.
+    await user.click(await screen.findByRole('button', { name: 'Mũ nón' }));
     await user.click(await screen.findByRole('button', { name: /Mũ lưỡi trai/i }));
 
     expect(await screen.findByText(/Đã nhận Mũ lưỡi trai/i)).toBeTruthy();
@@ -222,7 +223,8 @@ describe('Thú cưng ảo', () => {
     await screen.findByText(/Chọn hòn đảo nào/i);
     await hatchAndOpenPetRoom(user);
 
-    expect(await screen.findByText(/Mũ nón — mỗi vị trí chỉ mặc được một món/i)).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: 'Mũ nón' }));
+    expect(await screen.findByText(/Mỗi vị trí chỉ mặc được một món/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Vương miện vàng/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Cánh thiên thần/i })).toBeNull();
 
@@ -236,7 +238,7 @@ describe('Thú cưng ảo', () => {
     await screen.findByText(/Chọn hòn đảo nào/i);
     await hatchAndOpenPetRoom(user);
 
-    await user.click(await screen.findByRole('button', { name: /Bếp/i }));
+    await user.click(await screen.findByRole('button', { name: /Bếp/ }));
     await user.click(screen.getByRole('button', { name: /Đi chợ/i }));
 
     for (const group of ['Đồ cho thú', 'Trái cây', 'Món chính', 'Đồ ngọt', 'Đồ uống']) {
@@ -271,7 +273,7 @@ describe('Thú cưng ảo', () => {
     await screen.findByText(/Chọn hòn đảo nào/i);
     await earnStars(user, 2); // 4 sao
     await hatchAndOpenPetRoom(user);
-    await user.click(await screen.findByRole('button', { name: /Bếp/i }));
+    await user.click(await screen.findByRole('button', { name: /Bếp/ }));
     expect(await screen.findByText(/Tủ lạnh trống rồi/i)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /Đi chợ/i }));

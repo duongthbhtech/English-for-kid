@@ -1,5 +1,5 @@
 import { ACCESSORY_SLOTS, accessories } from '../data/rewards';
-import type { AccessorySlot, PetAccessory, PetState } from '../types';
+import type { AccessorySlot, CostumeSet, PetAccessory, PetState } from '../types';
 
 const byId = new Map(accessories.map((a) => [a.id, a]));
 
@@ -59,6 +59,31 @@ export function giveAccessory(pet: PetState, id: string): PetState {
 export function toggleWear(pet: PetState, a: PetAccessory): PetState {
   const wearing = outfitOf(pet)[a.slot] === a.id;
   return { ...pet, worn: { ...pet.worn, [a.slot]: wearing ? null : a.id } };
+}
+
+/** Đang mặc đúng bộ này: đủ những món đã có và không lẫn món bộ khác (không tính hào quang). */
+export function wearingSet(pet: PetState, set: CostumeSet): boolean {
+  const outfit = outfitOf(pet);
+  const wearing = Object.entries(outfit).filter(([slot]) => slot !== 'aura').map(([, id]) => id);
+  const owned = set.items.filter((id) => pet.accessories.includes(id));
+  return owned.length > 0 && owned.every((id) => wearing.includes(id)) && wearing.length === owned.length;
+}
+
+/**
+ * Mặc cả bộ (những món đã mua). Món của bộ khác thì cởi ra cho khỏi lẫn, riêng hào quang
+ * giữ nguyên vì nó không thuộc bộ nào. Đang mặc đủ rồi thì bấm lần nữa là cởi cả bộ.
+ */
+export function toggleSet(pet: PetState, set: CostumeSet): PetState {
+  const off = wearingSet(pet, set);
+  const worn: PetState['worn'] = { ...pet.worn };
+  for (const { id } of ACCESSORY_SLOTS) if (id !== 'aura') worn[id] = null;
+  if (!off) {
+    for (const id of set.items) {
+      const a = byId.get(id);
+      if (a && pet.accessories.includes(id)) worn[a.slot] = id;
+    }
+  }
+  return { ...pet, worn };
 }
 
 /**

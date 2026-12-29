@@ -1,21 +1,22 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Lock, ShoppingBasket } from 'lucide-react';
+import { ArrowLeft, Lock } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BigButton } from '../components/ui/BigButton';
 import { PetAvatar, type PetDoing } from '../components/pet/PetAvatar';
 import { PetDex } from '../components/pet/PetDex';
+import { Wardrobe } from '../components/pet/Wardrobe';
 import { StarBadge } from '../components/ui/StarBadge';
 import { SpeakerButton } from '../components/ui/SpeakerButton';
 import {
   NEED_META, PET_ACTIONS, ROOMS, STAGE_NAMES, speciesOf, stageOf,
   type RoomId,
 } from '../data/pet';
-import { ACCESSORY_SLOTS, accessories, stickers } from '../data/rewards';
+import { accessories, stickers } from '../data/rewards';
 import {
   applyAction, applyFeed, canFeed, foodByCategory, foodShop, hatchProgress, incubate,
   incubateCooldown, incubationsLeft, isEgg, mood, neediest, toNextStage,
 } from '../utils/petLogic';
-import { outfitOf, toggleWear } from '../utils/petWearing';
+import { outfitOf } from '../utils/petWearing';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
@@ -55,7 +56,6 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
   const [doing, setDoing] = useState<PetDoing>(null);
   const [eating, setEating] = useState<string>();
   const [tab, setTab] = useState<'care' | 'shop'>('care');
-  const [slotTab, setSlotTab] = useState<(typeof ACCESSORY_SLOTS)[number]['id']>('hat');
 
   // Đếm ngược thời gian chờ giữa hai lần ủ.
   const [cooldown, setCooldown] = useState(() => incubateCooldown(pet));
@@ -483,63 +483,18 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onBuyFoo
       </section>
 
       {/* ---- phụ kiện & sticker ---- */}
-      <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-700 flex items-center gap-2">
-        <ShoppingBasket size={18} /> Tủ đồ chung · cả đàn mặc được
-      </h2>
-      <div className="flex gap-1 rounded-2xl bg-slate-100 p-1">
-        {ACCESSORY_SLOTS.map((sl) => (
-          <button
-            key={sl.id}
-            type="button"
-            onClick={() => setSlotTab(sl.id)}
-            aria-label={sl.label}
-            className={`flex-1 min-h-[48px] rounded-xl text-sm font-extrabold ${
-              slotTab === sl.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'
-            }`}
-          >
-            <span className="text-lg">{sl.emoji}</span>
-          </button>
-        ))}
-      </div>
-      <p className="mt-1.5 px-1 text-xs font-bold text-slate-500">
-        {ACCESSORY_SLOTS.find((sl) => sl.id === slotTab)!.label} — mỗi vị trí chỉ mặc được một món. Bấm món đã có để mặc hoặc cởi.
-      </p>
-      <div className="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2">
-        {accessories
-          .filter((a) => a.slot === slotTab)
-          .map((a) => {
-            const owned = pet.accessories.includes(a.id);
-            const wearing = outfit[a.slot] === a.id;
-            return (
-              <button
-                key={a.id}
-                type="button"
-                aria-pressed={owned ? wearing : undefined}
-                onClick={() => {
-                  if (owned) {
-                    sfx('click');
-                    onSetPet(toggleWear(pet, a));
-                    return;
-                  }
-                  const ok = onBuy(a.cost, 'accessory', a.id);
-                  sfx(ok ? 'correct' : 'wrong');
-                  flash(ok ? `Đã nhận ${a.label}! 🎉` : 'Chưa đủ sao, chơi thêm nhé! ⭐');
-                }}
-                className={`min-h-[96px] rounded-2xl border-b-4 p-2 ${
-                  owned
-                    ? wearing ? 'bg-lime-100 border-lime-400' : 'bg-sky-50 border-sky-300'
-                    : 'bg-white border-slate-300 active:border-b-0 active:translate-y-1'
-                }`}
-              >
-                <div className="text-2xl">{a.emoji}</div>
-                <div className="text-[11px] font-bold text-slate-600 leading-tight">{a.label}</div>
-                <div className="text-[10px] font-extrabold text-amber-700">
-                  {owned ? (wearing ? 'Đang mặc ✅' : 'Bấm để mặc') : `⭐ ${a.cost}`}
-                </div>
-              </button>
-            );
-          })}
-      </div>
+      <Wardrobe
+        pet={pet}
+        onWear={(p) => {
+          sfx('click');
+          onSetPet(p);
+        }}
+        onBuy={(a) => {
+          const ok = onBuy(a.cost, 'accessory', a.id);
+          sfx(ok ? 'correct' : 'wrong');
+          flash(ok ? `Đã nhận ${a.label}! 🎉` : 'Chưa đủ sao, chơi thêm nhé! ⭐');
+        }}
+      />
 
       <h2 className="mt-6 mb-2 text-base font-extrabold text-slate-700">Bộ sưu tập sticker · dán lên tường phòng thú</h2>
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">

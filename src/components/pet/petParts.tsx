@@ -351,7 +351,7 @@ function Mouth({ art, rig, look }: { art: PetArt; rig: Rig; look: MouthLook }) {
 
 export function Head({ art, rig, eyes, mouth, halo, sad = false, flushed = false, capped = false }: {
   art: PetArt; rig: Rig; eyes: EyeLook; mouth: MouthLook; halo?: boolean; sad?: boolean; flushed?: boolean;
-  /** Đầu đang bị bọt hoặc mũ ngủ che: mắt lồi của ếch phải tụt xuống mặt mới thấy được. */
+  /** Đầu đang bị bọt hoặc mũ che: mắt lồi của ếch phải tụt xuống mặt mới thấy được. */
   capped?: boolean;
 }) {
   const { hx, hy, cy } = rig;

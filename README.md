@@ -297,7 +297,9 @@ tiến hoá riêng.
 sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câu ví dụ** — mua `bone` thì app đọc
 *"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
 
-**Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
+**Phụ kiện — 81 món, 7 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 👕 Quần áo · ⚽ Đồ chơi · 🪽 Sau lưng · ✨ Hào quang.
+**16 bộ hoá trang** (công chúa, cầu thủ, siêu nhân, phi hành gia, tiên cá…): xem thú mặc thử, mua dần từng món rồi
+mặc cả bộ. Danh sách ở `COSTUME_SETS` trong `src/data/rewards.ts`, hình vẽ ở `petCostumes.tsx`.
 **Tủ đồ dùng chung cho cả đàn**: mua một lần, con nào cũng mặc được, mỗi con tự chọn bộ riêng.
 Mua xong là con đang bế mặc luôn; mỗi vị trí mặc một món, bấm món đã có để mặc hoặc cởi. Cánh và áo choàng
 xoè sau lưng, hào quang bay vòng quanh. **Sticker** đã mở thì dán lên tường phòng thú.
@@ -628,7 +630,9 @@ tiến hoá riêng.
 sẽ đắt và no hơn. **Mọi món đều có từ tiếng Anh + nghĩa + câu ví dụ** — mua `bone` thì app đọc
 *"bone"*, cho ăn thì thú nói *"Yum! bone. My dog loves a big bone."* Mua đồ cho thú cũng là học từ.
 
-**Phụ kiện — 27 món, 5 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 🪽 Sau lưng · ✨ Hào quang.
+**Phụ kiện — 81 món, 7 vị trí mặc:** 🎩 Mũ nón · 🕶️ Mắt kính · 🧣 Vòng cổ · 👕 Quần áo · ⚽ Đồ chơi · 🪽 Sau lưng · ✨ Hào quang.
+**16 bộ hoá trang** (công chúa, cầu thủ, siêu nhân, phi hành gia, tiên cá…): xem thú mặc thử, mua dần từng món rồi
+mặc cả bộ. Danh sách ở `COSTUME_SETS` trong `src/data/rewards.ts`, hình vẽ ở `petCostumes.tsx`.
 **Tủ đồ dùng chung cho cả đàn**: mua một lần, con nào cũng mặc được, mỗi con tự chọn bộ riêng.
 Mua xong là con đang bế mặc luôn; mỗi vị trí mặc một món, bấm món đã có để mặc hoặc cởi. Cánh và áo choàng
 xoè sau lưng, hào quang bay vòng quanh. **Sticker** đã mở thì dán lên tường phòng thú.

@@ -102,6 +102,7 @@ test('mua phụ kiện và sticker thì thấy ngay ở chỗ thú, tải lại 
   await giveStars(page, 60);
   await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
 
+  await page.getByRole('button', { name: 'Mũ nón' }).click();
   await page.getByRole('button', { name: /Mũ quý ông/ }).click();
   await page.getByRole('button', { name: 'Hào quang' }).click();
   await page.getByRole('button', { name: /Tim bay/ }).click();
@@ -119,8 +120,31 @@ test('mua phụ kiện và sticker thì thấy ngay ở chỗ thú, tải lại 
   await check();
 
   // Bấm món đang mặc thì cởi ra.
+  await page.getByRole('button', { name: 'Mũ nón' }).click();
   await page.getByRole('button', { name: /Mũ quý ông/ }).click();
   await expect(pet.locator('text', { hasText: '🎩' })).toHaveCount(0);
+});
+
+test('mua dần bộ cầu thủ rồi mặc cả bộ, cởi cả bộ', async ({ page }) => {
+  await enterAsKid(page);
+  await giveStars(page, 60);
+  await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
+
+  await page.getByRole('button', { name: 'Cầu thủ', exact: true }).click();
+  const set = page.getByTestId('costume-set');
+  await expect(set).toContainText('đã có 0/3');
+  for (const name of [/Băng đô thể thao/, /Áo cầu thủ số 10/, /Quả bóng đá/]) {
+    await set.getByRole('button', { name }).click();
+  }
+  await expect(set).toContainText('đã có 3/3');
+
+  const pet = page.getByRole('button', { name: /Vuốt ve/ });
+  await expect(pet.locator('text', { hasText: '⚽' })).toBeVisible();
+  await expect(pet.locator('text', { hasText: '10' })).toBeVisible();
+  await set.getByRole('button', { name: /Cởi cả bộ/ }).click();
+  await expect(pet.locator('text')).toHaveCount(0);
+  await set.getByRole('button', { name: /Mặc cả bộ/ }).click();
+  await expect(pet.locator('text', { hasText: '⚽' })).toBeVisible();
 });
 
 test('hồ sơ thử nghiệm: mở sẵn mọi thứ và không đụng tới hồ sơ của bé', async ({ page }) => {

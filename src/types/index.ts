@@ -89,7 +89,7 @@ export interface Sticker {
   cost: number;
 }
 
-export type AccessorySlot = 'hat' | 'face' | 'neck' | 'back' | 'aura';
+export type AccessorySlot = 'hat' | 'face' | 'neck' | 'body' | 'hand' | 'back' | 'aura';
 
 export interface PetAccessory {
   id: string;
@@ -97,6 +97,16 @@ export interface PetAccessory {
   label: string;
   cost: number;
   slot: AccessorySlot;
+  /** Vẽ tay chứ không phải emoji: cửa hàng hiện đúng hình vẽ đó. */
+  drawn?: true;
+}
+
+/** Một bộ hoá trang: mỗi vị trí nhiều nhất một món. */
+export interface CostumeSet {
+  id: string;
+  emoji: string;
+  label: string;
+  items: string[];
 }
 
 export interface Account {

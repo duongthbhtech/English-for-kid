@@ -1,4 +1,5 @@
 import { accessories } from '../../data/rewards';
+import { costumeHat, costumeProp, starPath } from './petCostumes';
 import { CX, GROUND, INK, Shape, oval, type Rig } from './petParts';
 
 /**
@@ -34,7 +35,7 @@ export function Hat({ id, y }: { id: string; y: number }) {
       </>
     );
   }
-  return <Emoji id={id} x={CX} y={y + 8} size={32} />;
+  return costumeHat(id, y) ?? <Emoji id={id} x={CX} y={y + 8} size={32} />;
 }
 
 /** `y` là tâm mắt, `dx` là khoảng cách từ trục giữa tới mỗi mắt. */
@@ -63,6 +64,36 @@ export function FaceWear({ id, y, dx }: { id: string; y: number; dx: number }) {
       </>
     );
   }
+  if (id === 'heromask') {
+    const w = dx + 16;
+    return (
+      <path
+        d={`M ${CX - w} ${y - 9} Q ${CX - dx} ${y - 15} ${CX} ${y - 8} Q ${CX + dx} ${y - 15} ${CX + w} ${y - 9} Q ${CX + w} ${y + 10} ${CX + dx} ${y + 11} Q ${CX + 6} ${y + 10} ${CX} ${y + 3} Q ${CX - 6} ${y + 10} ${CX - dx} ${y + 11} Q ${CX - w} ${y + 10} ${CX - w} ${y - 9} z ${oval(CX - dx, y, 7.6, 7.2)} ${oval(CX + dx, y, 7.6, 7.2)}`}
+        fill="#e5343d" fillRule="evenodd" stroke={INK} strokeWidth="2" strokeLinejoin="round"
+      />
+    );
+  }
+  if (id === 'eyepatch') {
+    return (
+      <>
+        <path d={`M ${CX - dx - 17} ${y + 1} L ${CX + dx + 14} ${y - 13}`} stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+        <Shape d={`M ${CX + dx - 10} ${y - 9} Q ${CX + dx} ${y - 14} ${CX + dx + 10} ${y - 9} Q ${CX + dx + 10} ${y + 8} ${CX + dx} ${y + 10} Q ${CX + dx - 10} ${y + 8} ${CX + dx - 10} ${y - 9} z`} fill="#4b3a57" w={2.2} />
+      </>
+    );
+  }
+  if (id === 'starglasses') {
+    return (
+      <>
+        <path d={`M ${CX - 6} ${y} H ${CX + 6}`} stroke={INK} strokeWidth="3" />
+        {SIDES.map((s) => (
+          <g key={s}>
+            <path d={starPath(CX + s * dx, y, 14)} fill="#ff7ab8" fillOpacity="0.55" stroke={INK} strokeWidth="5.4" strokeLinejoin="round" />
+            <path d={starPath(CX + s * dx, y, 14)} fill="none" stroke="#ffcf5c" strokeWidth="2.6" strokeLinejoin="round" />
+          </g>
+        ))}
+      </>
+    );
+  }
   const dark = id === 'glasses';
   return (
     <>
@@ -84,6 +115,33 @@ export function NeckWear({ id, y }: { id: string; y: number }) {
         <Shape d={`M ${CX + 6} ${y + 3} l 9 2 l 2 19 l -10 1 z`} fill="#e0444f" w={2.2} />
         <Shape d={`M ${CX - 19} ${y - 1} Q ${CX} ${y + 6} ${CX + 19} ${y - 1} Q ${CX + 23} ${y + 5} ${CX + 18} ${y + 8} Q ${CX} ${y + 14} ${CX - 18} ${y + 8} Q ${CX - 23} ${y + 5} ${CX - 19} ${y - 1} z`} fill="#f2545b" w={2.2} />
         <path d={`M ${CX - 10} ${y + 3.5} l -1 5 M ${CX} ${y + 5} v 5 M ${CX + 8.5} ${y + 19} l 7 -0.8`} stroke="#ffd9dc" strokeWidth="2.4" strokeLinecap="round" />
+      </>
+    );
+  }
+  if (id === 'pearls') {
+    return (
+      <>
+        {[-3, -2, -1, 0, 1, 2, 3].map((i) => <circle key={i} cx={CX + i * 5.6} cy={y + 7 - i * i * 0.75} r="3" fill="#fff" stroke={INK} strokeWidth="1.3" />)}
+        <Shape d={oval(CX, y + 12, 4, 4.6)} fill="#ff5c9e" w={1.6} />
+      </>
+    );
+  }
+  if (id === 'stethoscope') {
+    const tube = `M ${CX - 13} ${y - 1} Q ${CX - 10} ${y + 11} ${CX} ${y + 11} Q ${CX + 12} ${y + 11} ${CX + 13} ${y - 1} M ${CX} ${y + 11} v 5`;
+    return (
+      <>
+        <path d={tube} stroke={INK} strokeWidth="4.8" fill="none" strokeLinecap="round" />
+        <path d={tube} stroke="#5f8fd8" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+        <circle cx={CX} cy={y + 18} r="4.6" fill="#dfe6ee" stroke={INK} strokeWidth="1.8" />
+        <circle cx={CX} cy={y + 18} r="1.8" fill="#9fb0c4" />
+      </>
+    );
+  }
+  if (id === 'bandana') {
+    return (
+      <>
+        <Shape d={`M ${CX - 19} ${y - 2} Q ${CX} ${y + 5} ${CX + 19} ${y - 2} Q ${CX + 10} ${y + 12} ${CX} ${y + 18} Q ${CX - 10} ${y + 12} ${CX - 19} ${y - 2} z`} fill="#e5343d" w={2.2} />
+        {([[-9, 5], [0, 6], [9, 5], [0, 12]] as const).map(([dx, dy]) => <circle key={`${dx}${dy}`} cx={CX + dx} cy={y + dy} r="1.5" fill="#fff" />)}
       </>
     );
   }
@@ -137,4 +195,10 @@ export function BackWear({ id, rig }: { id: string; rig: Rig }) {
     );
   }
   return <Emoji id={id} x={CX - rig.bw - 16} y={GROUND - 8} size={30} />;
+}
+
+/** Đồ cầm tay: để cạnh thú, ngay trước cái đuôi. */
+export function HandWear({ id, rig }: { id: string; rig: Rig }) {
+  const x = CX + rig.bw + 17;
+  return costumeProp(id, x, GROUND) ?? <Emoji id={id} x={x} y={GROUND - 1} size={26} />;
 }
