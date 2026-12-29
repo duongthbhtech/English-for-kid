@@ -64,10 +64,11 @@ test('làm đề: nộp bài xong vẫn bấm được mọi nút', async ({ pag
   
 
   // bấm Làm lại phải quay về trạng thái đang làm bài, giữ nguyên câu hỏi
-  const firstQuestion = await page.locator('p.font-extrabold').nth(2).textContent();
+  const before = await choices.allTextContents();
+  expect(before).toHaveLength(n);
   await page.getByRole('button', { name: /Làm lại/ }).click();
   await expect(page.getByRole('button', { name: /NỘP BÀI/ })).toBeVisible();
-  expect(await page.locator('p.font-extrabold').nth(2).textContent()).toBe(firstQuestion);
+  expect(await choices.allTextContents()).toEqual(before);
 });
 
 test('nghe hiểu: nút điều khiển không tràn', async ({ page }) => {
@@ -264,6 +265,12 @@ for (const lqd of lqdExams) {
 
     await page.getByRole('button', { name: /NỘP BÀI/ }).click();
     await expect(page.getByText(/40\s*\/\s*40/).first()).toBeVisible();
+    await expect(page.getByText('Bé được thưởng 10 ⭐')).toBeVisible();
+    const stars = await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.startsWith('kea.progress.v2.'))!;
+      return JSON.parse(localStorage.getItem(k)!).stars as number;
+    });
+    expect(stars, 'số sao báo trên màn hình phải là số sao được cộng').toBe(10);
   });
 }
 

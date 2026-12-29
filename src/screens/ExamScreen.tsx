@@ -12,7 +12,7 @@ import { examBank } from '../data/examBank';
 import { entranceExams } from '../data/entranceExams';
 import { toeflExams } from '../data/toeflExams';
 import { lqdExams } from '../data/lqdExams';
-import { countWords, formatClock, gradeQuestion, isFreeText, scoreExam } from '../utils/examGrader';
+import { countWords, formatClock, gradeQuestion, isFreeText, scoreExam, starsForExam } from '../utils/examGrader';
 import { bigCelebration } from '../utils/celebrate';
 import type { SpeechApi } from '../components/games/types';
 import type { SfxName } from '../hooks/useSoundFx';
@@ -180,6 +180,9 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
         <p className="mb-4 text-base font-bold text-slate-500">
           Bé làm bài rồi bấm <b>Nộp bài</b> — máy chấm điểm và giải thích từng câu bằng tiếng Việt.
           Không có đồng hồ đếm ngược, cứ từ từ nhé!
+        </p>
+        <p className="mb-4 rounded-2xl border-2 border-amber-200 bg-amber-50 px-3 py-2 text-sm font-extrabold text-amber-800">
+          ⭐ Điểm càng cao càng nhiều sao: đề từ 20 câu được tới 10 sao, đề ngắn được tới 5 sao.
         </p>
         <div className="grid gap-2.5">
           <motion.button
@@ -407,6 +410,9 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
             {score}/{result.graded}
           </p>
           <p className="text-lg font-extrabold text-slate-600">{pct} điểm</p>
+          <p className="mx-auto mt-2 w-fit rounded-full border-2 border-amber-300 bg-white px-4 py-1.5 text-lg font-extrabold text-amber-700">
+            Bé được thưởng {starsForExam(score, result.graded || total)} ⭐
+          </p>
           {result.needsReview > 0 && (
             <p className="mt-1 text-sm font-extrabold text-violet-700">
               ✍️ {result.needsReview} câu viết đoạn — máy không chấm, bé so với bài mẫu bên dưới nhé

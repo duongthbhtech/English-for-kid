@@ -343,7 +343,8 @@ Xem ở hai chỗ:
 Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
-tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao:
+đề từ 20 câu cứ 10 điểm được 1 sao (tối đa 10), đề ngắn hơn cứ 20 điểm được 1 sao (tối đa 5).
 
 ### Thi thử vào lớp 6 🏫 — 3 trường, 105 câu
 
@@ -673,7 +674,8 @@ Xem ở hai chỗ:
 Điểm cũng đi theo khi bật đồng bộ nhiều thiết bị.
 
 Số câu theo cấp: **10 / 22 / 34**. Nộp bài xong mới hiện đáp án — mỗi câu kèm giải thích
-tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao.
+tiếng Việt. **Không có đồng hồ đếm ngược.** Điểm được lưu vào lịch sử và quy đổi ra sao:
+đề từ 20 câu cứ 10 điểm được 1 sao (tối đa 10), đề ngắn hơn cứ 20 điểm được 1 sao (tối đa 5).
 
 ### Thi thử vào lớp 6 🏫 — 3 trường, 105 câu
 

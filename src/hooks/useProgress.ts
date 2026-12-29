@@ -4,6 +4,7 @@ import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
 import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
 import { giveAccessory, recoverAccessories } from '../utils/petWearing';
+import { starsForExam } from '../utils/examGrader';
 import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
@@ -236,7 +237,7 @@ export function useProgress(accountId: string) {
    */
   const recordExam = useCallback(
     (entry: { examId: string; title: string; kind: ExamKind; score: number; total: number }) => {
-      const earned = entry.total > 0 ? Math.max(1, Math.round((entry.score / entry.total) * 5)) : 0;
+      const earned = starsForExam(entry.score, entry.total);
       setProgress((p) => ({
         ...p,
         stars: p.stars + earned,

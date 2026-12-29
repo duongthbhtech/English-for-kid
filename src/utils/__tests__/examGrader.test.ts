@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, gradeQuestion, scoreExam } from '../examGrader';
+import { countWords, gradeQuestion, scoreExam, starsForExam } from '../examGrader';
 import { entranceExams } from '../../data/entranceExams';
 import { toeflExams } from '../../data/toeflExams';
 import { lqdExams } from '../../data/lqdExams';
@@ -230,5 +230,18 @@ describe('đề ôn lớp E Lê Quý Đôn', () => {
         expect(q.explanation.length, q.id).toBeGreaterThan(10);
       }
     }
+  });
+});
+
+describe('sao thưởng khi làm đề', () => {
+  it('đề dài tối đa 10 sao, đề ngắn tối đa 5, đều theo điểm', () => {
+    expect(starsForExam(40, 40)).toBe(10);
+    expect(starsForExam(28, 40)).toBe(7);
+    expect(starsForExam(10, 10)).toBe(5);
+    expect(starsForExam(6, 10)).toBe(3);
+  });
+  it('làm sai hết vẫn được 1 sao, không có câu nào chấm được thì không có sao', () => {
+    expect(starsForExam(0, 40)).toBe(1);
+    expect(starsForExam(0, 0)).toBe(0);
   });
 });

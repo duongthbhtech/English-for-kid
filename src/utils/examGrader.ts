@@ -102,3 +102,15 @@ export function formatClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/** Đề từ chừng này câu trở lên là đề dài, thưởng gấp đôi. */
+const LONG_EXAM = 20;
+
+/**
+ * Sao thưởng theo điểm: đề dài cứ 10 điểm được 1 sao (tối đa 10), đề ngắn cứ 20 điểm
+ * được 1 sao (tối đa 5). Làm xong thì luôn có ít nhất 1 sao cho công cố gắng.
+ */
+export function starsForExam(score: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.max(1, Math.round((score / total) * (total >= LONG_EXAM ? 10 : 5)));
+}
