@@ -11,6 +11,7 @@ interface Props {
   onOpenTopic: (topicId: string) => void;
   onOpenExam: () => void;
   onOpenListening: () => void;
+  onOpenColoring: () => void;
   /** Máy không có giọng tiếng Anh nào — xem ghi chú trong useSpeech. */
   englishVoiceMissing?: boolean;
 }
@@ -21,6 +22,7 @@ export function HomeMap({
   onOpenTopic,
   onOpenExam,
   onOpenListening,
+  onOpenColoring,
   englishVoiceMissing,
 }: Props) {
   const levelGames = gamesForLevel(progress.level);
@@ -72,6 +74,19 @@ export function HomeMap({
           <span className="min-w-0">
             <span className="block text-xl font-extrabold text-white">Làm đề</span>
             <span className="block text-sm font-bold text-white/90">Chấm điểm &amp; giải thích</span>
+          </span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={onOpenColoring}
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-teal-500 to-emerald-600 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5 sm:col-span-2"
+        >
+          <span className="text-5xl shrink-0">🎨</span>
+          <span className="min-w-0">
+            <span className="block text-xl font-extrabold text-white">Tô màu</span>
+            <span className="block text-sm font-bold text-white">Vừa tô vừa học tên màu tiếng Anh</span>
           </span>
         </motion.button>
       </div>

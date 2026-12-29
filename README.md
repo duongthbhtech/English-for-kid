@@ -314,6 +314,16 @@ Mọi hành động chăm sóc đều có câu tiếng Anh riêng (*"Time for a 
 > 48 giờ — bé đi nghỉ một tuần về thú vẫn ổn. App cho trẻ nhỏ thì bỏ bê chỉ nên làm thú buồn,
 > không phạt nặng.
 
+## 🎨 Tô màu
+
+12 bức tranh nét to, chạm vào đâu là chỗ đó đổi màu. Hai cách chơi:
+
+- **Tô tự do:** 15 màu, có cục tẩy và nút quay lại. Chọn màu hay chạm vào tranh thì app đọc tên màu, tên bộ phận.
+- **Nghe rồi tô:** nghe *"Color the roof red."* rồi tô đúng chỗ, đúng màu.
+
+Tô kín một tranh lần đầu được 2 ⭐, nghe rồi tô được 3 ⭐ (mỗi tranh thưởng một lần). Tranh tự lưu, đồng bộ theo
+hồ sơ của bé, và tải về máy thành ảnh PNG được. Thêm tranh ở `src/data/coloring.ts`.
+
 ## 📝 Làm đề
 
 Đề **tự sinh từ chính dữ liệu từ vựng và hội thoại** — không có câu hỏi nào viết tay, nên

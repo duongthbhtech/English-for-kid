@@ -80,6 +80,8 @@ export interface UserProgress {
   examHistory?: ExamResult[];
   /** lessonId -> các bước đã hoàn thành trong bài đó. */
   lessonSteps?: Record<string, GameId[]>;
+  /** Tranh tô màu: màu của từng mảnh, và các tranh đã được thưởng sao ("free:cat"). */
+  coloring?: { fills: Record<string, Record<string, string>>; done: string[] };
 }
 
 export interface Sticker {

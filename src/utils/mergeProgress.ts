@@ -9,6 +9,7 @@ import type { GameId, PetState, SkillLevel, UserProgress } from '../types';
  * hướng có lợi cho bé:
  *   - completedGames: hợp của hai bên (chơi xong ở máy nào cũng tính)
  *   - stars / streak / cấp đã mở / sticker / phụ kiện: lấy mức cao hơn
+ *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
  *   - level đang chọn, tên thú cưng, avatar: lấy của bản ghi mới hơn
  *   - thú cưng: điểm chăm sóc lấy mức cao hơn, đồ ăn trong tủ lấy số nhiều hơn,
@@ -75,6 +76,12 @@ export function mergeProgress(
     petName: newer.petName || older.petName,
     avatar: newer.avatar || older.avatar,
     examHistory,
+    ...((a.coloring || b.coloring) && {
+      coloring: {
+        fills: { ...older.coloring?.fills, ...newer.coloring?.fills },
+        done: [...new Set([...(a.coloring?.done ?? []), ...(b.coloring?.done ?? [])])],
+      },
+    }),
   };
 }
 

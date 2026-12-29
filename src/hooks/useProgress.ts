@@ -4,6 +4,7 @@ import { newPet } from '../data/pet';
 import { applyDecay } from '../utils/petLogic';
 import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
 import { giveAccessory, recoverAccessories } from '../utils/petWearing';
+import { COLORING_STARS, type ColoringMode } from '../data/coloring';
 import { starsForExam } from '../utils/examGrader';
 import type { ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
@@ -326,6 +327,29 @@ export function useProgress(accountId: string) {
     [progress],
   );
 
+  const saveColoring = useCallback((pictureId: string, fills: Record<string, string>) => {
+    setProgress((p) => ({
+      ...p,
+      coloring: { done: p.coloring?.done ?? [], fills: { ...p.coloring?.fills, [pictureId]: fills } },
+    }));
+  }, []);
+
+  /** Tô xong một tranh: mỗi tranh, mỗi cách chơi chỉ thưởng sao một lần. */
+  const finishColoring = useCallback(
+    (pictureId: string, mode: ColoringMode): number => {
+      const key = `${mode}:${pictureId}`;
+      touchStreak();
+      if (progress.coloring?.done.includes(key)) return 0;
+      setProgress((p) => ({
+        ...p,
+        stars: p.stars + COLORING_STARS[mode],
+        coloring: { fills: p.coloring?.fills ?? {}, done: [...(p.coloring?.done ?? []), key] },
+      }));
+      return COLORING_STARS[mode];
+    },
+    [progress.coloring, touchStreak],
+  );
+
   const resetAll = useCallback(() => setProgress(freshProgress()), []);
 
   return {
@@ -346,6 +370,8 @@ export function useProgress(accountId: string) {
     adoptPet,
     switchPet,
     buyFood,
+    saveColoring,
+    finishColoring,
     resetAll,
   };
 }

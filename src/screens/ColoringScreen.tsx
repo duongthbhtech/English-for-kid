@@ -1,0 +1,283 @@
+import { ArrowLeft, Download, Eraser, Lightbulb, RotateCcw, Undo2 } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { ColoringCanvas } from '../components/ui/ColoringCanvas';
+import { SpeakerButton } from '../components/ui/SpeakerButton';
+import type { SpeechApi } from '../components/games/types';
+import {
+  COLORING_STARS, PAINTS, colorTasks, coloringPictures, paintOf, pieceKeys,
+  type ColoringMode, type ColoringPicture,
+} from '../data/coloring';
+import type { SfxName } from '../hooks/useSoundFx';
+import type { UserProgress } from '../types';
+import { bigCelebration, popConfetti } from '../utils/celebrate';
+import { savePicture } from '../utils/savePicture';
+
+type Fills = Record<string, string>;
+
+interface Props {
+  coloring: UserProgress['coloring'];
+  speech: SpeechApi;
+  sfx: (n: SfxName) => void;
+  onBack: () => void;
+  onSave: (pictureId: string, fills: Fills) => void;
+  /** Trả về số sao được thưởng (0 nếu tranh này đã thưởng rồi). */
+  onDone: (pictureId: string, mode: ColoringMode) => number;
+}
+
+const roundButton = 'grid h-12 w-12 shrink-0 place-items-center rounded-2xl border-b-4 border-slate-300 bg-white text-slate-700 active:translate-y-1 active:border-b-0 disabled:opacity-40';
+
+export function ColoringScreen(props: Props) {
+  const { coloring, sfx, speech, onBack } = props;
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [mode, setMode] = useState<ColoringMode>('free');
+  const open = coloringPictures.find((p) => p.id === openId);
+
+  if (open) {
+    return (
+      <Easel
+        key={`${open.id}-${mode}`}
+        {...props}
+        picture={open}
+        mode={mode}
+        onBack={() => {
+          speech.stopSpeaking();
+          setOpenId(null);
+        }}
+      />
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-3 py-4">
+      <div className="mb-3 flex items-center gap-3">
+        <button type="button" onClick={onBack} aria-label="Quay lại" className={roundButton}><ArrowLeft size={26} strokeWidth={2.8} /></button>
+        <h1 className="text-2xl font-extrabold text-slate-800">Tô màu 🎨</h1>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-200/70 p-1">
+        {([['free', '🖍️ Tô tự do'], ['listen', '👂 Nghe rồi tô']] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={mode === id}
+            onClick={() => {
+              sfx('click');
+              setMode(id);
+            }}
+            className={`min-h-[48px] rounded-xl text-base font-extrabold ${mode === id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-600'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="my-2 px-1 text-sm font-bold text-slate-500">
+        {mode === 'free'
+          ? `Bé chọn màu nào cũng được. Tô kín tranh lần đầu được ${COLORING_STARS.free} ⭐`
+          : `Nghe câu tiếng Anh rồi tô đúng chỗ, đúng màu. Xong lần đầu được ${COLORING_STARS.listen} ⭐`}
+      </p>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {coloringPictures.map((p) => {
+          const done = coloring?.done.includes(`${mode}:${p.id}`);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => {
+                sfx('click');
+                speech.speak(mode === 'free' ? `${p.en}.` : colorTasks(p)[0].en);
+                setOpenId(p.id);
+              }}
+              className="relative rounded-3xl border-b-4 border-slate-300 bg-white p-2 active:translate-y-1 active:border-b-0"
+            >
+              <ColoringCanvas picture={p} fills={coloring?.fills[p.id] ?? {}} className="w-full rounded-2xl" />
+              <span className="mt-1 block text-base font-extrabold leading-tight text-slate-800">{p.en}</span>
+              <span className="block text-xs font-bold text-slate-500">{p.vi}</span>
+              {done && <span role="img" aria-label="Đã xong" className="absolute -right-1 -top-1 text-3xl">🏅</span>}
+            </button>
+          );
+        })}
+      </div>
+    </main>
+  );
+}
+
+function Easel({ picture, mode, coloring, speech, sfx, onBack, onSave, onDone }: Props & { picture: ColoringPicture; mode: ColoringMode }) {
+  const free = mode === 'free';
+  const [fills, setFills] = useState<Fills>(() => (free ? (coloring?.fills[picture.id] ?? {}) : {}));
+  const [past, setPast] = useState<Fills[]>([]);
+  const [paintId, setPaintId] = useState('red');
+  const [note, setNote] = useState(free ? 'Chọn màu rồi chạm vào tranh nhé!' : '');
+  const [hint, setHint] = useState(false);
+  const [reward, setReward] = useState<number | null>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const keys = pieceKeys(picture);
+
+  const tasks = colorTasks(picture);
+  const isDone = (f: Fills, t: (typeof tasks)[number]) =>
+    keys.filter((k) => k.startsWith(`${t.part}.`)).every((k) => f[k] === t.paint.id);
+  const taskIndex = tasks.findIndex((t) => !isDone(fills, t));
+  const task = free ? undefined : tasks[taskIndex];
+
+  const update = (next: Fills) => {
+    setPast((h) => [...h.slice(-49), fills]);
+    setFills(next);
+    if (free) onSave(picture.id, next);
+  };
+
+  const finish = () => {
+    const stars = onDone(picture.id, mode);
+    setReward(stars);
+    sfx('win');
+    bigCelebration();
+    speech.speak('Great job!');
+  };
+
+  const tap = (key: string, part: string) => {
+    const { en, vi } = picture.parts[part];
+    if (free) {
+      if (paintId === 'eraser') {
+        if (!fills[key]) return;
+        sfx('click');
+        const next = { ...fills };
+        delete next[key];
+        update(next);
+        return;
+      }
+      const paint = paintOf(paintId)!;
+      setNote(`${paint.en} ${en} · ${vi} ${paint.vi}`);
+      if (fills[key] === paintId) return;
+      const next = { ...fills, [key]: paintId };
+      update(next);
+      const full = keys.every((k) => next[k]);
+      if (full && !keys.every((k) => fills[k]) && !coloring?.done.includes(`free:${picture.id}`)) finish();
+      else {
+        sfx('click');
+        speech.speak(`${en}.`);
+      }
+      return;
+    }
+
+    if (!task || (part === task.part && fills[key] === task.paint.id)) return;
+    if (part !== task.part) {
+      sfx('wrong');
+      setNote(`Đây là ${en} (${vi}). Nghe lại nhé!`);
+      return;
+    }
+    if (paintId !== task.paint.id) {
+      sfx('wrong');
+      setNote(`Đúng chỗ rồi! Nhưng bé đang cầm màu ${paintOf(paintId)!.en}.`);
+      return;
+    }
+    const next = { ...fills, [key]: paintId };
+    setFills(next);
+    if (!isDone(next, task)) {
+      sfx('click');
+      setNote('Còn chỗ nữa cũng tên như vậy!');
+      return;
+    }
+    setHint(false);
+    const after = tasks.find((t) => !isDone(next, t));
+    if (!after) {
+      setNote('');
+      finish();
+      return;
+    }
+    sfx('correct');
+    popConfetti();
+    setNote('Giỏi quá! Câu tiếp theo nhé.');
+    speech.speak(after.en);
+  };
+
+  const restart = () => {
+    sfx('click');
+    setReward(null);
+    if (free) update({});
+    else {
+      setFills({});
+      setNote('');
+      speech.speak(tasks[0].en);
+    }
+  };
+
+  return (
+    <main className="mx-auto max-w-xl px-3 py-3">
+      <div className="mb-2 flex items-center gap-2">
+        <button type="button" onClick={onBack} aria-label="Chọn tranh khác" className={roundButton}><ArrowLeft size={26} strokeWidth={2.8} /></button>
+        <h1 className="min-w-0 flex-1 text-xl font-extrabold leading-tight text-slate-800">
+          {picture.en}
+          <span className="block text-sm font-bold text-slate-500">{picture.vi}</span>
+        </h1>
+        {free && (
+          <button type="button" aria-label="Quay lại một bước" disabled={!past.length} className={roundButton}
+            onClick={() => {
+              sfx('click');
+              const prev = past[past.length - 1];
+              setPast(past.slice(0, -1));
+              setFills(prev);
+              onSave(picture.id, prev);
+            }}>
+            <Undo2 size={22} />
+          </button>
+        )}
+        <button type="button" aria-label="Tô lại từ đầu" disabled={!Object.keys(fills).length} className={roundButton} onClick={restart}><RotateCcw size={22} /></button>
+        <button type="button" aria-label="Lưu ảnh về máy" className={roundButton}
+          onClick={() => {
+            sfx('click');
+            if (svg.current) void savePicture(svg.current, `${picture.id}.png`).catch(() => setNote('Máy này không lưu được ảnh.'));
+          }}>
+          <Download size={22} />
+        </button>
+      </div>
+
+      {task && (
+        <div className="mb-2 rounded-3xl bg-white p-3">
+          <div className="flex items-center gap-3">
+            <SpeakerButton size="sm" onClick={() => speech.speak(task.en, { rate: 0.8 })} />
+            <p data-testid="coloring-task" className="min-w-0 flex-1 text-lg font-extrabold leading-tight text-slate-800">{task.en}</p>
+            <span className="text-sm font-extrabold text-slate-500">{taskIndex + 1}/{tasks.length}</span>
+            <button type="button" aria-label="Gợi ý" aria-pressed={hint} onClick={() => setHint(!hint)} className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-100 text-amber-700"><Lightbulb size={22} /></button>
+          </div>
+          {hint && <p className="mt-1 text-sm font-bold text-amber-800">{task.vi}</p>}
+        </div>
+      )}
+
+      <ColoringCanvas svgRef={svg} picture={picture} fills={fills} onTap={tap} className="mx-auto block w-full max-w-[52dvh] rounded-3xl border-4 border-white bg-white" />
+
+      <p role="status" className="my-1.5 min-h-[24px] text-center text-base font-extrabold text-slate-700">
+        {reward === null ? note : reward > 0 ? `Tranh đẹp quá! Bé được thưởng ${reward} ⭐` : 'Tranh đẹp quá! 🎉'}
+      </p>
+
+      <div className="grid grid-cols-8 gap-1.5 rounded-3xl bg-white p-2">
+        {PAINTS.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-label={`${c.en} · ${c.vi}`}
+            aria-pressed={paintId === c.id}
+            onClick={() => {
+              setPaintId(c.id);
+              if (free) setNote(`${c.en} · ${c.vi}`);
+              speech.speak(`${c.en}.`);
+            }}
+            className={`h-11 rounded-xl border-2 ${paintId === c.id ? 'scale-105 border-slate-800 ring-2 ring-slate-800' : 'border-slate-300'}`}
+            style={{ background: c.hex }}
+          />
+        ))}
+        <button
+          type="button"
+          aria-label="Cục tẩy"
+          aria-pressed={paintId === 'eraser'}
+          disabled={!free}
+          onClick={() => {
+            setPaintId('eraser');
+            setNote('Cục tẩy: chạm vào chỗ muốn xoá');
+          }}
+          className={`grid h-11 place-items-center rounded-xl border-2 bg-slate-50 text-slate-600 disabled:opacity-30 ${paintId === 'eraser' ? 'border-slate-800 ring-2 ring-slate-800' : 'border-slate-300'}`}
+        >
+          <Eraser size={20} />
+        </button>
+      </div>
+    </main>
+  );
+}

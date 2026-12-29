@@ -26,6 +26,9 @@ const ExamScreen = lazy(() => import('./screens/ExamScreen').then((m) => ({ defa
 const ListeningScreen = lazy(() =>
   import('./screens/ListeningScreen').then((m) => ({ default: m.ListeningScreen })),
 );
+const ColoringScreen = lazy(() =>
+  import('./screens/ColoringScreen').then((m) => ({ default: m.ColoringScreen })),
+);
 const AdminPanel = lazy(() => import('./screens/admin/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import { LEVEL_STAGES } from './data/levels';
 import { findLesson, lessonTopic } from './data/lessons';
@@ -45,7 +48,8 @@ type View =
   | { name: 'lesson'; lessonId: string; gameId: GameId; runId: number }
   | { name: 'pet' }
   | { name: 'exam' }
-  | { name: 'listen' };
+  | { name: 'listen' }
+  | { name: 'coloring' };
 
 const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
   flashcard: Flashcards,
@@ -125,6 +129,8 @@ function KidApp({
     adoptPet,
     switchPet,
     buyFood,
+    saveColoring,
+    finishColoring,
   } = useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
@@ -250,6 +256,10 @@ function KidApp({
               sfx('click');
               setView({ name: 'listen' });
             }}
+            onOpenColoring={() => {
+              sfx('click');
+              setView({ name: 'coloring' });
+            }}
             englishVoiceMissing={speech.englishVoiceMissing === true}
           />
         ))}
@@ -323,6 +333,19 @@ function KidApp({
           sfx={sfx}
           onBack={goMap}
           onFinish={recordExam}
+        />
+        </Suspense>
+      )}
+
+      {view.name === 'coloring' && (
+        <Suspense fallback={<Loading />}>
+        <ColoringScreen
+          coloring={progress.coloring}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onSave={saveColoring}
+          onDone={finishColoring}
         />
         </Suspense>
       )}
