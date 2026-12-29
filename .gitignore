@@ -29,3 +29,5 @@ dist-ssr
 
 # Playwright (bản live)
 /e2e-live/test-results/
+
+__pycache__/
