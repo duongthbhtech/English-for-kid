@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import voiceIndex from '../../../public/voice/index.json';
-import { CLUBS, FORMATIONS, PLAYERS, footballVoiceLines, makeQuestion, playerOf } from '../../data/football';
+import { CLUBS, FORMATIONS, PLAYERS, RESERVES, footballVoiceLines, makeQuestion, playerOf } from '../../data/football';
 import { LEVELS } from '../../data/levels';
 import { defaultProgress } from '../../hooks/useProgress';
 import {
   MIN_SQUAD, ROUNDS, autoLineup, buyPlayer, clubPower, concedeChance, finishRound, fixtures, myFixture, myPower, newClub,
   nextSeason, overall, placePlayer, planMatch, positionOf, priceOf, prizeFor, scoreChance, seasonOver, sellPlayer, squadOf,
-  standings, trainPlayer, upgradeClub, whyKeep,
+  standings, trainPlayer, upgradeClub, whyKeep, withReserves,
 } from '../footballEngine';
 import { mergeProgress } from '../mergeProgress';
 import { clipId, splitSentences } from '../voiceClips';
@@ -36,6 +36,7 @@ describe('dữ liệu giải đấu', () => {
       const needed = FORMATIONS['4-4-2'].map((s) => s.pos);
       expect(autoLineup(newClub(c.id).squad, '4-4-2').filter((id, i) => playerOf(id)!.pos !== needed[i]).length, c.id).toBeLessThanOrEqual(1);
       expect(new Set(lineup).size, c.id).toBe(11);
+      expect(newClub(c.id).squad, c.id).toHaveLength(20);
     }
   });
 
@@ -135,6 +136,21 @@ describe('quản lý đội', () => {
     while (c.squad.length > MIN_SQUAD) c = sellPlayer(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)!;
     expect(whyKeep(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)).toMatch(/11/);
     expect(new Set(c.lineup).size).toBe(11);
+  });
+
+  it('câu lạc bộ lập từ trước được thêm người dự bị đúng một lần, người đã bán không quay lại', () => {
+    const extra = RESERVES.filter((p) => p.clubId === 'COV').map((p) => p.id);
+    const { reserves: _, ...rest } = newClub('COV');
+    const first = rest.squad.filter((id) => !extra.includes(id));
+    const [sold, ...kept] = first.filter((id) => !autoLineup(first, '4-3-3').includes(id));
+    const old = { ...rest, lineup: autoLineup(first, '4-3-3'), squad: first.filter((id) => id !== sold).concat(star.id) };
+    const now = withReserves(old);
+    expect(now.squad).toEqual([...old.squad, ...extra]);
+    expect(now.squad).toEqual(expect.arrayContaining(kept));
+    expect(now.squad).not.toContain(sold);
+    expect(now.lineup).toEqual(old.lineup);
+    const after = sellPlayer(now, playerOf(extra[0])!)!;
+    expect(withReserves(after)).toBe(after);
   });
 
   it('đổi chỗ, tập luyện, nâng cấp', () => {

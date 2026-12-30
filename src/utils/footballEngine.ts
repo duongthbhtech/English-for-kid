@@ -1,5 +1,5 @@
 import {
-  CLUBS, FORMATIONS, MAX_UPGRADE, PLAYERS, START_COINS, UPGRADE_COST, playerOf,
+  CLUBS, FORMATIONS, MAX_UPGRADE, PLAYERS, RESERVES, START_COINS, UPGRADE_COST, playerOf,
   type Player, type Pos, type UpgradeId,
 } from '../data/football';
 import type { ClubState, LeagueRow } from '../types';
@@ -185,10 +185,20 @@ export function nextSeason(c: ClubState): ClubState {
 export function newClub(clubId: string): ClubState {
   const squad = clubSquad(clubId).map((p) => p.id);
   return {
-    clubId, squad, coins: START_COINS, formation: '4-3-3', lineup: autoLineup(squad, '4-3-3'), tactic: 'balance',
+    clubId, squad, reserves: true, coins: START_COINS, formation: '4-3-3', lineup: autoLineup(squad, '4-3-3'), tactic: 'balance',
     boost: {}, trainLeft: 2, season: 1, round: 0, table: emptyTable(), lastRound: [],
     upgrades: { stadium: 1, ground: 1, fans: 1 }, trophies: [], updatedAt: 0,
   };
+}
+
+/**
+ * Câu lạc bộ lập từ trước khi có đủ ghế dự bị được nhận thêm người của đội mình, đúng một lần:
+ * người bé bán sau đó không quay lại. Tính lúc hiện, chỉ lưu khi bé làm gì đó, nên không đè bản mới hơn khi đồng bộ.
+ */
+export function withReserves(c: ClubState): ClubState {
+  if (c.reserves) return c;
+  const extra = RESERVES.filter((p) => p.clubId === c.clubId).map((p) => p.id);
+  return { ...c, reserves: true, squad: [...new Set([...c.squad, ...extra])] };
 }
 
 export function buyPlayer(c: ClubState, p: Player): ClubState | null {

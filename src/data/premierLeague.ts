@@ -151,3 +151,87 @@ export const SQUADS: Record<string, [number, string, Pos, number, string][]> = {
     [441264, "Brobbey", 'FW', 75, '5sks'], [437505, "Isidor", 'FW', 73, '4sks'], [661313, "J.Angulo", 'FW', 61, '4sk.'],
   ],
 };
+
+/** Bổ sung đợt hai cho đủ 20 người mỗi đội. Để riêng vì câu lạc bộ lập từ trước được nhận thêm những người này (withReserves). */
+export const MORE_SQUADS: typeof SQUADS = {
+  ARS: [
+    [462424, "Saliba", 'DF', 80, '4sks'], [448104, "Hincapie", 'DF', 71, '3pks'], [439509, "Tzolis", 'MF', 73, '1pns'], [232413, "Eze", 'MF', 75, '4sks'],
+    [195384, "Merino", 'MF', 63, '1sns'], [499169, "Lewis-Skelly", 'MF', 60, '3cks'],
+  ],
+  AVL: [
+    [149484, "Mings", 'DF', 63, '4sks'], [214590, "Wan-Bissaka", 'DF', 61, '4sks'], [638987, "Mbaye", 'MF', 70, '5sk.'], [119090, "Goretzka", 'MF', 64, '1sns'],
+    [653481, "Alysson", 'MF', 72, '3ck.'],
+  ],
+  BOU: [
+    [620487, "Milosavljević", 'DF', 61, '1sn.'], [436893, "J.Araujo", 'DF', 60, '2sks'], [200785, "Adams", 'MF', 64, '3wks'], [158499, "Christie", 'MF', 60, '1srb'],
+    [155408, "Cook", 'MF', 60, '1sns'],
+  ],
+  BRE: [
+    [613804, "Diouf", 'DF', 60, '5sk.'], [513086, "Schuster", 'DF', 60, '1sy.'], [513545, "M.Sangaré", 'MF', 64, '5sk.'], [440089, "Damsgaard", 'MF', 63, '1py.'],
+    [207283, "Jensen", 'MF', 62, '1syb'],
+  ],
+  BHA: [
+    [83299, "Dunk", 'DF', 66, '1snb'], [451490, "Costinha", 'DF', 65, '2sns'], [592031, "Minteh", 'MF', 63, '5dk.'], [451340, "Mitoma", 'MF', 62, '2sk.'],
+    [608181, "Tzimas", 'FW', 62, '1sn.'],
+  ],
+  CHE: [
+    [620109, "Palestra", 'DF', 71, '1sn.'], [225796, "James", 'DF', 66, '3sks'], [514356, "Lavia", 'MF', 62, '4dk.'], [56979, "Henderson", 'MF', 61, '1sns'],
+    [567119, "Mheuka", 'FW', 61, '4sk.'],
+  ],
+  COV: [
+    [539142, "Amenda", 'DF', 60, '4sk.'], [465390, "Kesler-Hayden", 'DF', 60, '3sks'], [196100, "Hamer", 'MF', 61, '2skb'], [241293, "Mason-Clark", 'MF', 60, '4sks'],
+    [176412, "Wright", 'FW', 62, '4dks'],
+  ],
+  CRY: [
+    [242313, "Mingueza", 'DF', 60, '2sns'], [172850, "Chilwell", 'DF', 60, '1sns'], [533646, "Osorio", 'MF', 67, '3sk.'], [450063, "Timber", 'MF', 60, '5sks'],
+    [152551, "Lerma", 'MF', 60, '4bkb'],
+  ],
+  EVE: [
+    [154043, "Maitland-Niles", 'DF', 61, '4sks'], [513466, "Röhl", 'MF', 60, '1py.'], [242898, "Johnson", 'MF', 64, '3sks'], [244860, "Hackney", 'MF', 62, '1sn.'],
+    [496661, "Dibling", 'MF', 61, '1fn.'], [502697, "Alcaraz", 'MF', 60, '2sks'], [128295, "Nørgaard", 'MF', 60, '1syb'],
+  ],
+  FUL: [
+    [174874, "Andersen", 'DF', 63, '1sys'], [184349, "Sessegnon", 'DF', 60, '4sks'], [571779, "Palacios", 'MF', 61, '2sk.'], [560552, "Kevin", 'MF', 60, '3ck.'],
+    [551050, "Larsson", 'MF', 60, '1sy.'],
+  ],
+  HUL: [
+    [496181, "Norton-Cuffy", 'DF', 60, '4wks'], [597462, "Herrington", 'DF', 60, '3sk.'], [101282, "Crooks", 'MF', 60, '1sns'], [490884, "Cho", 'MF', 60, '4wk.'],
+    [490094, "Iroegbunam", 'MF', 60, '5sk.'],
+  ],
+  IPS: [
+    [176420, "Furlong", 'DF', 60, '3sks'], [183015, "Kipré", 'DF', 60, '5sks'], [216055, "Florentino", 'MF', 61, '4wks'], [443261, "Clarke", 'MF', 62, '1sn.'],
+    [557012, "Walle Egeli", 'FW', 60, '1fy.'],
+  ],
+  LEE: [
+    [434752, "Bijol", 'DF', 66, '1sns'], [437497, "Bard", 'DF', 60, '2sks'], [180135, "Longstaff", 'MF', 62, '1sns'], [427637, "Aaronson", 'MF', 60, '1sn.'],
+    [200617, "James", 'MF', 60, '1sns'],
+  ],
+  LIV: [
+    [171287, "Gomez", 'DF', 65, '4sks'], [214285, "Tsimikas", 'DF', 61, '2snb'], [243016, "Mac Allister", 'MF', 68, '1srs'], [611922, "Ngumoha", 'MF', 67, '4wk.'],
+    [677945, "Wright", 'FW', 61, '1sn.'],
+  ],
+  MCI: [
+    [472769, "O'Reilly", 'DF', 86, '1cn.'], [448514, "Aït-Nouri", 'DF', 63, '2sks'], [440993, "Ndiaye", 'MF', 73, '5sks'], [209244, "Foden", 'MF', 78, '1sn.'],
+    [637238, "Bouaddi", 'MF', 63, '3ck.'], [624777, "Allan", 'MF', 64, '2sk.'], [91651, "Kovačić", 'MF', 60, '1sys'],
+  ],
+  MUN: [
+    [209365, "De Ligt", 'DF', 62, '1pys'], [230001, "Mazraoui", 'DF', 60, '2sks'], [516895, "Mainoo", 'MF', 68, '4wk.'], [596777, "Dorgu", 'MF', 67, '4sk.'],
+    [493250, "Amad", 'MF', 62, '4wks'], [184341, "Mount", 'MF', 62, '1sns'],
+  ],
+  NEW: [
+    [119471, "Schär", 'DF', 63, '1sns'], [441191, "Livramento", 'DF', 63, '3sk.'], [200089, "Willock", 'MF', 63, '4sks'], [180974, "Joelinton", 'MF', 62, '3bkb'],
+    [601767, "Salia", 'FW', 61, '2sk.'],
+  ],
+  NFO: [
+    [568420, "Diomande", 'DF', 75, '5sk.'], [470315, "Netz", 'DF', 60, '1sy.'], [210462, "I.Sangaré", 'MF', 60, '5sks'], [204968, "Yates", 'MF', 60, '1sns'],
+    [465680, "Kalimuendo", 'FW', 62, '4sk.'],
+  ],
+  TOT: [
+    [487053, "Udogie", 'DF', 62, '4sks'], [109646, "Tosin", 'DF', 60, '4sks'], [511499, "Tel", 'MF', 66, '4wk.'], [445044, "Kulusevski", 'MF', 72, '1lyb'],
+    [202993, "Bentancur", 'MF', 62, '2sns'], [547701, "Gray", 'MF', 61, '1fy.'],
+  ],
+  SUN: [
+    [93605, "Meunier", 'DF', 61, '1snb'], [223827, "Ballard", 'DF', 62, '1srs'], [547027, "Diarra", 'MF', 60, '5sk.'], [696104, "Ahoka", 'MF', 60, '5sk.'],
+    [549940, "Fofana", 'MF', 60, '4wk.'],
+  ],
+};

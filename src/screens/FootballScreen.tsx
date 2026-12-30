@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { HomeTab, MarketTab, RoundResults, SquadTab, TableTab, TrainTab } from '../components/football/ClubTabs';
 import { ChibiPlayer } from '../components/football/Chibi';
 import { Badge } from '../components/football/Kit';
@@ -12,7 +12,7 @@ import type { SfxName } from '../hooks/useSoundFx';
 import type { ClubState, UserProgress } from '../types';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
 import {
-  clubPower, finishRound, matchReward, newClub, nextSeason, overall, positionOf, ratingOf, trainPlayer,
+  clubPower, finishRound, matchReward, newClub, nextSeason, overall, positionOf, ratingOf, trainPlayer, withReserves,
 } from '../utils/footballEngine';
 
 const TABS = [
@@ -45,7 +45,7 @@ interface Props {
 }
 
 export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchange, onMatchDone }: Props) {
-  const { club } = progress;
+  const club = useMemo(() => progress.club && withReserves(progress.club), [progress.club]);
   const { speak, stopSpeaking } = speech;
   const [tab, setTab] = useState<Tab>('home');
   /** Đang chọn lại đội; đội cũ chỉ mất khi bé bấm chọn đội mới. */

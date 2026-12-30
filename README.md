@@ -365,6 +365,7 @@ Bé chọn một trong 20 đội của giải "G-Ngoại hạng Anh" rồi quả
 - **Trận đấu**: có cơ hội thì trả lời đúng một câu tiếng Anh mới được sút (left / middle / right); đội bạn sút thì chọn hướng bay cho thủ môn. Đội mạnh hơn có nhiều cơ hội hơn.
 - **Tập luyện**: 5 câu từ vựng cho một cầu thủ, đúng từ 4 câu +2 điểm, ít hơn +1 (tối đa +10).
 - **Đội hình** (kéo thả hoặc bấm để thay người, 3 sơ đồ, 3 lối đá), **mua bán**, **nâng cấp** sân vận động / sân tập / cổ động viên, **bảng xếp hạng** 19 vòng một mùa. Thua vẫn được xu, không xuống hạng.
+- Mỗi đội 20 người: 11 đá chính, 9 dự bị. Câu lạc bộ lập từ trước tự được thêm người khi mở lại.
 - Đồng bộ hai máy: lấy nguyên câu lạc bộ của máy chơi sau cùng.
 
 Mỗi cầu thủ có hình chibi tự vẽ (`Chibi.tsx`): da, kiểu tóc, màu tóc, râu ghi bằng bốn ký tự ngay cạnh tên trong dữ liệu, sửa ở đó là hình đổi theo.

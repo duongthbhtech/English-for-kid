@@ -1,6 +1,6 @@
 import type { SkillLevel, VocabItem } from '../types';
 import { CATCH_WORDS, SHADOW_WORDS, SORT_GROUPS, vocab } from './arcade';
-import { CLUBS, SQUADS } from './premierLeague';
+import { CLUBS, MORE_SQUADS, SQUADS } from './premierLeague';
 import { topics } from './topics';
 
 /** Câu lạc bộ bóng đá: giải đấu, cầu thủ, sơ đồ, từ vựng và câu bình luận. Luật chơi ở utils/footballEngine.ts. */
@@ -28,9 +28,13 @@ export const clubName = (c: Club) => `G-${c.name}`;
 export const clubOf = (id: string): Club => CLUBS.find((c) => c.id === id) ?? CLUBS[0];
 export { CLUBS };
 
-export const PLAYERS: Player[] = Object.entries(SQUADS).flatMap(([clubId, list]) =>
-  list.map(([id, name, pos, rating, look]) => ({ id, name: `G-${name}`, clubId, pos, rating, look })),
-);
+const toPlayers = (squads: typeof SQUADS): Player[] =>
+  Object.entries(squads).flatMap(([clubId, list]) =>
+    list.map(([id, name, pos, rating, look]) => ({ id, name: `G-${name}`, clubId, pos, rating, look })),
+  );
+/** Người bổ sung sau cho đủ ghế dự bị. */
+export const RESERVES = toPlayers(MORE_SQUADS);
+export const PLAYERS: Player[] = [...toPlayers(SQUADS), ...RESERVES];
 const byId = new Map(PLAYERS.map((p) => [p.id, p]));
 export const playerOf = (id: number) => byId.get(id);
 

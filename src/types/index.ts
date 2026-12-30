@@ -104,6 +104,8 @@ export interface ClubState {
   /** Xu chỉ dùng trong câu lạc bộ: đổi từ sao và thưởng sau trận, không đổi ngược ra sao. */
   coins: number;
   squad: number[];
+  /** Đã nhận nhóm cầu thủ bổ sung; câu lạc bộ lập trước đó thì chưa có (xem withReserves). */
+  reserves?: boolean;
   formation: string;
   /** id cầu thủ theo thứ tự các vị trí của sơ đồ. */
   lineup: number[];
