@@ -6,6 +6,7 @@ import type { ClubState, SkillLevel } from '../../types';
 import { popConfetti } from '../../utils/celebrate';
 import { clubPower, concedeChance, myFixture, myPower, planMatch, ratingOf, scoreChance } from '../../utils/footballEngine';
 import type { SpeechApi } from '../games/types';
+import { ChibiPlayer } from './Chibi';
 import { GoalScene, type Shot, type Zone } from './GoalScene';
 import { Badge, awayColor } from './Kit';
 import { WordQuiz } from './WordQuiz';
@@ -120,7 +121,8 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
     }
   };
 
-  const name = playerOf(shooter)?.name ?? '';
+  const shooterCard = playerOf(shooter);
+  const name = shooterCard?.name ?? '';
   const shoot = (zone: Zone) => {
     const p = playerOf(shooter);
     const goal = Math.random() < scoreChance(p ? ratingOf(p, club.boost) : 75, me, opp);
@@ -174,7 +176,10 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
       </div>
 
       {phase === 'ask' ? (
-        <WordQuiz key={next} level={level} used={used} speech={speech} sfx={sfx} onDone={answered} />
+        <>
+          <WordQuiz key={next} level={level} used={used} speech={speech} sfx={sfx} onDone={answered} />
+          {shooterCard && <ChibiPlayer player={shooterCard} club={mine} number={club.lineup.indexOf(shooter) + 1} className="mx-auto h-40" />}
+        </>
       ) : phase === 'shoot' || phase === 'dive' || (phase === 'flight' && shot) ? (
         <>
           <GoalScene shot={shot} shirt={attacking ? theirColor : mine.color} gloves="#fbbf24" />

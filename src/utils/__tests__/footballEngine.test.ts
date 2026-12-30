@@ -27,6 +27,7 @@ describe('dữ liệu giải đấu', () => {
     expect(new Set(PLAYERS.map((p) => p.id)).size).toBe(PLAYERS.length);
     for (const p of PLAYERS) {
       expect(p.name).toMatch(/^G-/);
+      expect(p.look, p.name).toMatch(/^[1-5][sbwpqfclud][knyrtw][.bs]$/);
       expect(p.rating).toBeGreaterThanOrEqual(60);
       expect(p.rating).toBeLessThanOrEqual(92);
     }

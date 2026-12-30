@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
 import {
   CLUBS, COINS_PER_STAR, FORMATIONS, MAX_UPGRADE, PLAYERS, POS, TACTICS, UPGRADES, UPGRADE_COST, clubName, clubOf, playerOf,
-  type Player, type Pos,
+  type Club, type Player, type Pos,
 } from '../../data/football';
 import type { ClubState } from '../../types';
 import {
   MAX_BOOST, ROUNDS, autoLineup, buyPlayer, clubPower, myFixture, myPower, overall, placePlayer, points, positionOf, priceOf, prizeFor,
   ratingAt, ratingOf, seasonOver, sellPlayer, sellPriceOf, squadOf, standings, upgradeClub, whyKeep,
 } from '../../utils/footballEngine';
+import { ChibiFace } from './Chibi';
 import { DragShirt } from './DragShirt';
 import { Badge, Shirt } from './Kit';
 import { Stadium } from './Stadium';
@@ -35,13 +36,24 @@ const Rating = ({ n }: { n: number }) => (
   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-base font-black text-white ${n >= 85 ? 'bg-emerald-700' : n >= 75 ? 'bg-sky-700' : 'bg-slate-600'}`}>{n}</span>
 );
 
+/** Mặt cầu thủ kèm điểm, dùng trên sân và ghế dự bị. */
+const Face = ({ p, club, rating }: { p: Player; club: Club; rating: number }) => (
+  <span className="relative">
+    <ChibiFace player={p} club={club} className="h-12 w-12 sm:h-16 sm:w-16" />
+    <span className="absolute -right-2 bottom-0 rounded-md bg-slate-800 px-1 text-[11px] font-black leading-tight text-white sm:text-sm">{rating}</span>
+  </span>
+);
+
 /** Một dòng cầu thủ, dùng ở đội hình, tập luyện và chợ. */
-function PlayerRow({ p, rating, note, right, onClick, label, dim }: {
-  p: Player; rating: number; note?: string; right: ReactNode; onClick: () => void; label: string; dim?: boolean;
+function PlayerRow({ p, club, rating, note, right, onClick, label, dim }: {
+  p: Player;
+  /** Áo đang mặc: đội của bé, hoặc đội cũ nếu chưa mua. */
+  club: Club;
+  rating: number; note?: string; right: ReactNode; onClick: () => void; label: string; dim?: boolean;
 }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className={`flex min-h-[60px] w-full items-center gap-2 rounded-2xl border-slate-300 bg-slate-50 p-2 text-left ${press} ${dim ? 'opacity-60' : ''}`}>
-      <Shirt club={clubOf(p.clubId)} className="h-10 w-10 shrink-0" />
+    <button type="button" aria-label={label} onClick={onClick} className={`flex min-h-[60px] w-full items-center gap-2 rounded-2xl border-slate-300 bg-slate-50 p-2 text-left ${press}`}>
+      <ChibiFace player={p} club={club} className="h-14 w-14" />
       <Rating n={rating} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-extrabold leading-tight text-slate-800">{p.name}</span>
@@ -49,7 +61,7 @@ function PlayerRow({ p, rating, note, right, onClick, label, dim }: {
           {POS[p.pos].vi} · {note ?? POS[p.pos].en}
         </span>
       </span>
-      <span className="shrink-0 text-right text-sm font-extrabold text-slate-700">{right}</span>
+      <span className={`shrink-0 text-right text-sm font-extrabold text-slate-700 ${dim ? 'opacity-60' : ''}`}>{right}</span>
     </button>
   );
 }
@@ -239,7 +251,7 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
           if (!p) return null;
           const rating = ratingAt(p, s.pos, club.boost);
           return (
-            <div key={i} style={{ left: `${s.x}%`, top: `${s.y}%` }} className="absolute w-[19%] -translate-x-1/2 -translate-y-1/2">
+            <div key={i} style={{ left: `${s.x}%`, top: `${s.y}%` }} className="absolute w-[19%] -translate-x-1/2 -translate-y-1/2 has-[[data-dragging]]:z-30">
               <DragShirt
                 id={`slot-${i}`}
                 label={`${POS[s.pos].vi}: ${p.name}, ${rating} điểm`}
@@ -248,7 +260,7 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
                 onOver={setOver}
                 onDrop={drop}
               >
-                <Shirt club={mine} label={rating} className="h-10 w-10 sm:h-14 sm:w-14" />
+                <Face p={p} club={mine} rating={rating} />
                 <span className={`w-full truncate rounded-md px-0.5 text-center text-[11px] font-extrabold leading-tight sm:text-sm ${p.pos !== s.pos ? 'bg-rose-700 text-white' : 'bg-white text-slate-800'}`}>{p.name.slice(2)}</span>
               </DragShirt>
             </div>
@@ -268,7 +280,7 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
                 onOver={setOver}
                 onDrop={drop}
               >
-                <Shirt club={mine} label={ratingOf(p, club.boost)} className="h-10 w-10 sm:h-14 sm:w-14" />
+                <Face p={p} club={mine} rating={ratingOf(p, club.boost)} />
                 <span className="w-full truncate text-center text-[11px] font-extrabold leading-tight text-slate-800 sm:text-sm">{p.name.slice(2)}</span>
                 <span className="text-[11px] font-bold leading-tight text-slate-600">{POS[p.pos].vi}</span>
               </DragShirt>
@@ -283,6 +295,7 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
               <PlayerRow
                 key={p.id}
                 p={p}
+                club={mine}
                 rating={ratingAt(p, chosen.pos, club.boost)}
                 label={`Đưa ${p.name} vào sân`}
                 right={club.lineup.includes(p.id) ? 'Đổi chỗ 🔁' : 'Vào sân ✅'}
@@ -315,6 +328,7 @@ export function TrainTab({ club, onTrain, tell }: Pick<TabProps, 'club' | 'tell'
             <PlayerRow
               key={p.id}
               p={p}
+              club={clubOf(club.clubId)}
               rating={ratingOf(p, club.boost)}
               note={up ? `đã tập +${up}` : undefined}
               dim={full || club.trainLeft <= 0}
@@ -390,6 +404,7 @@ export function MarketTab({ club, onSave, tell }: TabProps) {
               <PlayerRow
                 key={p.id}
                 p={p}
+                club={clubOf(mode === 'buy' ? p.clubId : club.clubId)}
                 rating={mode === 'buy' ? p.rating : rating}
                 note={mode === 'buy' ? clubName(clubOf(p.clubId)) : club.lineup.includes(p.id) ? 'đang đá' : 'dự bị'}
                 dim={mode === 'buy' && club.coins < price}

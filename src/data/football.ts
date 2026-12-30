@@ -20,6 +20,8 @@ export interface Player {
   clubId: string;
   pos: Pos;
   rating: number;
+  /** Mã ngoại hình để vẽ chibi, xem Chibi.tsx. */
+  look: string;
 }
 
 export const clubName = (c: Club) => `G-${c.name}`;
@@ -27,7 +29,7 @@ export const clubOf = (id: string): Club => CLUBS.find((c) => c.id === id) ?? CL
 export { CLUBS };
 
 export const PLAYERS: Player[] = Object.entries(SQUADS).flatMap(([clubId, list]) =>
-  list.map(([id, name, pos, rating]) => ({ id, name: `G-${name}`, clubId, pos, rating })),
+  list.map(([id, name, pos, rating, look]) => ({ id, name: `G-${name}`, clubId, pos, rating, look })),
 );
 const byId = new Map(PLAYERS.map((p) => [p.id, p]));
 export const playerOf = (id: number) => byId.get(id);

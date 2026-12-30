@@ -27,6 +27,7 @@ export function DragShirt({ id, label, lit, onTap, onOver, onDrop, children }: {
     <button
       type="button"
       data-drop={id}
+      data-dragging={move ? '' : undefined}
       aria-label={label}
       aria-pressed={lit}
       onPointerDown={(e: PointerEvent<HTMLButtonElement>) => {

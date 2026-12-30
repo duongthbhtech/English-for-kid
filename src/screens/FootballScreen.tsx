@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HomeTab, MarketTab, RoundResults, SquadTab, TableTab, TrainTab } from '../components/football/ClubTabs';
+import { ChibiPlayer } from '../components/football/Chibi';
 import { Badge } from '../components/football/Kit';
 import { MatchView } from '../components/football/MatchView';
 import { WordQuiz } from '../components/football/WordQuiz';
@@ -153,7 +154,7 @@ export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchan
       return (
         <Shell title="Xong buổi tập!" onBack={backToClub}>
           <section data-testid="train-result" className="rounded-3xl bg-white p-4 text-center">
-            <p className="text-6xl">💪</p>
+            <ChibiPlayer player={player} club={clubOf(club.clubId)} className="mx-auto h-52" />
             <p className="text-xl font-extrabold text-slate-800">{player.name} +{gain} điểm</p>
             <p className="text-base font-bold text-slate-600">Đúng {right}/{QUESTIONS} câu. Giờ bạn ấy được {ratingOf(player, club.boost)} điểm.</p>
             <p className="mt-2 text-sm font-bold text-slate-600">{FOOTBALL_LINES.trained}</p>
@@ -167,6 +168,7 @@ export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchan
     return (
       <Shell title={`Tập cùng ${player.name}`} onBack={backToClub}>
         <p className="mb-2 text-center text-sm font-extrabold text-slate-600">Câu {asked + 1}/{QUESTIONS} · đúng {right}</p>
+        <ChibiPlayer player={player} club={clubOf(club.clubId)} className="mx-auto mb-2 h-36" />
         <WordQuiz
           key={asked}
           level={progress.level}

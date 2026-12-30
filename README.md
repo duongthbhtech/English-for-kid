@@ -367,6 +367,8 @@ Bé chọn một trong 20 đội của giải "G-Ngoại hạng Anh" rồi quả
 - **Đội hình** (kéo thả hoặc bấm để thay người, 3 sơ đồ, 3 lối đá), **mua bán**, **nâng cấp** sân vận động / sân tập / cổ động viên, **bảng xếp hạng** 19 vòng một mùa. Thua vẫn được xu, không xuống hạng.
 - Đồng bộ hai máy: lấy nguyên câu lạc bộ của máy chơi sau cùng.
 
+Mỗi cầu thủ có hình chibi tự vẽ (`Chibi.tsx`): da, kiểu tóc, màu tóc, râu ghi bằng bốn ký tự ngay cạnh tên trong dữ liệu, sửa ở đó là hình đổi theo.
+
 Đội và cầu thủ ở `src/data/premierLeague.ts`, từ vựng ở `football.ts`, luật chơi ở `src/utils/footballEngine.ts`.
 Tên có tiền tố "G-", áo và huy hiệu tự vẽ; game của gia đình, không thương mại, không liên quan tới giải hay các đội thật.
 
