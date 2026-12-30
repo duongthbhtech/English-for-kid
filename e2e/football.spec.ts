@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const KEY = 'kea.progress.v2.';
 const saved = (page: Page) =>
@@ -44,21 +44,27 @@ test('bóng đá: chọn đội, đá trọn một trận, kết quả vào bả
   const match = page.getByTestId('match');
   await page.waitForTimeout(700);
   await shot(page, 'pitch');
-  await page.getByRole('button', { name: /Tua nhanh/ }).click();
 
   const seen = new Set<string>();
   while (!(await page.getByTestId('match-result').isVisible())) {
     const phase = await match.getAttribute('data-phase', { timeout: 1000 }).catch(() => null);
-    if (phase === 'ask' && !(await page.locator('[data-word]:disabled').count())) {
+    // Trả lời xong thì câu hỏi còn hiện thêm một lúc: chỉ bấm câu đang chờ, và mỗi câu một lần.
+    const waiting = phase === 'ask' ? await page.locator('[data-testid="word-quiz"]:has([data-word]:enabled)').count() : 0;
+    if (waiting) {
       if (!seen.has('ask')) await shot(page, 'ask');
       await fits(page, 'câu hỏi');
       await answer(page, !seen.has('ask') || Math.random() < 0.8);
+      await expect(page.locator('[data-word]:enabled')).toHaveCount(0);
     } else if (phase === 'shoot' || phase === 'dive') {
       if (!seen.has(phase)) await shot(page, phase);
       await page.getByRole('button', { name: /\(left\)/ }).click();
       await page.waitForTimeout(600);
       if (!seen.has(phase)) await shot(page, `${phase}-after`);
-    } else await page.waitForTimeout(120);
+    } else {
+      // Nút tua có thể biến mất ngay lúc bấm vì cơ hội vừa tới; vòng sau bấm lại.
+      await page.getByRole('button', { name: /Tua nhanh/ }).click({ timeout: 300 }).catch(() => {});
+      await page.waitForTimeout(120);
+    }
     if (phase) seen.add(phase);
   }
   for (const p of ['ask', 'shoot', 'dive']) expect(seen, p).toContain(p);
@@ -154,4 +160,53 @@ test('bóng đá: hết mùa nhận thưởng rồi sang mùa mới', async ({ p
   await expect(page.getByText(/Mùa 2 · Vòng 1\/19/)).toBeVisible();
   await expect(page.getByText('🏆 Mùa 1: hạng 1')).toBeVisible();
   await expect(page.getByTestId('coins')).toHaveText(/^1200 /);
+});
+
+async function drag(page: Page, from: Locator, to: Locator) {
+  await to.scrollIntoViewIfNeeded();
+  await from.scrollIntoViewIfNeeded();
+  const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!];
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+  await shot(page, 'drag');
+  await page.mouse.up();
+}
+
+test('bóng đá: kéo thả để đổi chỗ và thay người, thả ra ngoài thì không đổi', async ({ page }) => {
+  await openClub(page, 0);
+  await page.getByRole('button', { name: 'Chọn G-Liverpool' }).click();
+  await page.getByRole('button', { name: 'Đội hình', exact: true }).click();
+  const at = (id: string) => page.locator(`[data-drop="${id}"]`);
+  const lineup = async (): Promise<number[]> => (await saved(page)).club.lineup;
+  const start = await lineup();
+
+  // Đổi chỗ hai người trên sân.
+  await drag(page, at('slot-5'), at('slot-8'));
+  const swapped = [...start];
+  [swapped[5], swapped[8]] = [start[8], start[5]];
+  await expect.poll(lineup).toEqual(swapped);
+  // Kéo không được tính là bấm: bảng chọn người không mở ra.
+  await expect(page.getByText(/^Chọn ai đá/)).toHaveCount(0);
+
+  // Dự bị vào sân, rồi kéo người trên sân xuống ghế dự bị.
+  const sub = Number((await page.locator('[data-drop^="bench-"]').first().getAttribute('data-drop'))!.slice(6));
+  await drag(page, at(`bench-${sub}`), at('slot-10'));
+  await expect.poll(async () => (await lineup())[10]).toBe(sub);
+  await expect(at(`bench-${start[10]}`)).toBeVisible();
+  await drag(page, at('slot-10'), at(`bench-${start[10]}`));
+  await expect.poll(async () => (await lineup())[10]).toBe(start[10]);
+
+  // Thả vào giữa bãi cỏ trống thì trở về chỗ cũ.
+  const before = await lineup();
+  const box = (await at('slot-0').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 60, box.y + 10, { steps: 5 });
+  await page.mouse.up();
+  expect(await lineup()).toEqual(before);
+
+  // Bấm vẫn mở danh sách chọn như trước.
+  await at('slot-0').click();
+  await expect(page.getByText(/^Chọn ai đá thủ môn/)).toBeVisible();
 });

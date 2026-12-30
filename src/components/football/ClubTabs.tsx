@@ -8,6 +8,7 @@ import {
   MAX_BOOST, ROUNDS, autoLineup, buyPlayer, clubPower, myFixture, myPower, overall, placePlayer, points, positionOf, priceOf, prizeFor,
   ratingAt, ratingOf, seasonOver, sellPlayer, sellPriceOf, squadOf, standings, upgradeClub, whyKeep,
 } from '../../utils/footballEngine';
+import { DragShirt } from './DragShirt';
 import { Badge, Shirt } from './Kit';
 import { Stadium } from './Stadium';
 
@@ -176,14 +177,37 @@ function NextMatch({ club, onPlay }: { club: ClubState; onPlay: () => void }) {
 
 export function SquadTab({ club, onSave, tell }: TabProps) {
   const [slot, setSlot] = useState<number | null>(null);
+  /** Chỗ đang nằm dưới ngón tay khi kéo. */
+  const [over, setOver] = useState<string | null>(null);
   const mine = clubOf(club.clubId);
   const slots = FORMATIONS[club.formation];
   const chosen = slot === null ? null : slots[slot];
+  const byRating = (a: Player, b: Player) => ratingOf(b, club.boost) - ratingOf(a, club.boost);
+  const bench = squadOf(club.squad).filter((p) => !club.lineup.includes(p.id)).sort(byRating);
   const others = chosen
     ? squadOf(club.squad)
         .filter((p) => p.id !== club.lineup[slot!])
         .sort((a, b) => ratingAt(b, chosen.pos, club.boost) - ratingAt(a, chosen.pos, club.boost))
     : [];
+
+  const put = (at: number, id: number) => {
+    const [incoming, outgoing] = [playerOf(id), playerOf(club.lineup[at])];
+    setSlot(null);
+    onSave(placePlayer(club, at, id));
+    tell(
+      club.lineup.includes(id)
+        ? `${incoming?.name} và ${outgoing?.name} đổi chỗ! 🔁`
+        : `${incoming?.name} vào sân thay ${outgoing?.name}! ✅`,
+      true,
+    );
+  };
+  /** Thả lên một người trên sân hoặc trên ghế dự bị. `from` và `to` có dạng "slot-3" hay "bench-1234". */
+  const drop = (from: string, to: string) => {
+    const [[fromKind, a], [toKind, b]] = [from, to].map((x) => x.split('-'));
+    if (toKind === 'slot') put(Number(b), fromKind === 'slot' ? club.lineup[Number(a)] : Number(a));
+    else if (fromKind === 'slot') put(Number(a), Number(b));
+  };
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
@@ -199,8 +223,11 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
           </Chip>
         ))}
       </div>
-      <div className="relative aspect-[5/6] w-full overflow-hidden rounded-3xl border-4 border-white bg-emerald-600 sm:mx-auto sm:max-w-lg">
-        <svg viewBox="0 0 100 120" aria-hidden className="absolute inset-0 h-full w-full">
+      <p className="text-center text-sm font-bold text-slate-600">
+        Sức mạnh đội: <b className="text-slate-800">{overall(myPower(club))}</b>. Kéo cầu thủ thả vào nhau để đổi chỗ, hoặc bấm để chọn. Tên nền đỏ là trái vị trí.
+      </p>
+      <div className="relative aspect-[5/6] w-full sm:mx-auto sm:max-w-lg">
+        <svg viewBox="0 0 100 120" aria-hidden className="absolute inset-0 h-full w-full rounded-3xl border-4 border-white bg-emerald-600">
           {[0, 2, 4].map((i) => <rect key={i} y={i * 20} width={100} height={20} fill="#0b8a55" />)}
           <g fill="none" stroke="#fff" strokeOpacity={0.7} strokeWidth={0.7}>
             <path d="M3 3 H97 V117 H3 Z M3 60 H97 M28 3 V18 H72 V3 M28 117 V102 H72 V117" />
@@ -210,23 +237,45 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
         {slots.map((s, i) => {
           const p = playerOf(club.lineup[i]);
           if (!p) return null;
-          const off = p.pos !== s.pos;
+          const rating = ratingAt(p, s.pos, club.boost);
           return (
-            <button
-              key={i}
-              type="button"
-              aria-pressed={slot === i}
-              aria-label={`${POS[s.pos].vi}: ${p.name}, ${ratingAt(p, s.pos, club.boost)} điểm`}
-              onClick={() => setSlot(slot === i ? null : i)}
-              style={{ left: `${s.x}%`, top: `${s.y}%` }}
-              className={`absolute grid w-[19%] -translate-x-1/2 -translate-y-1/2 justify-items-center rounded-xl py-0.5 ${slot === i ? 'bg-amber-300' : ''}`}
-            >
-              <Shirt club={mine} label={ratingAt(p, s.pos, club.boost)} className="h-10 w-10 sm:h-14 sm:w-14" />
-              <span className={`w-full truncate rounded-md px-0.5 text-center text-[11px] font-extrabold leading-tight sm:text-sm ${off ? 'bg-rose-700 text-white' : 'bg-white text-slate-800'}`}>{p.name.slice(2)}</span>
-            </button>
+            <div key={i} style={{ left: `${s.x}%`, top: `${s.y}%` }} className="absolute w-[19%] -translate-x-1/2 -translate-y-1/2">
+              <DragShirt
+                id={`slot-${i}`}
+                label={`${POS[s.pos].vi}: ${p.name}, ${rating} điểm`}
+                lit={slot === i || over === `slot-${i}`}
+                onTap={() => setSlot(slot === i ? null : i)}
+                onOver={setOver}
+                onDrop={drop}
+              >
+                <Shirt club={mine} label={rating} className="h-10 w-10 sm:h-14 sm:w-14" />
+                <span className={`w-full truncate rounded-md px-0.5 text-center text-[11px] font-extrabold leading-tight sm:text-sm ${p.pos !== s.pos ? 'bg-rose-700 text-white' : 'bg-white text-slate-800'}`}>{p.name.slice(2)}</span>
+              </DragShirt>
+            </div>
           );
         })}
       </div>
+      {bench.length > 0 && (
+        <Card title="Ghế dự bị (bench) 🪑">
+          <div className="grid grid-cols-5 gap-1">
+            {bench.map((p) => (
+              <DragShirt
+                key={p.id}
+                id={`bench-${p.id}`}
+                label={`Dự bị: ${p.name}, ${POS[p.pos].vi}, ${ratingOf(p, club.boost)} điểm`}
+                lit={over === `bench-${p.id}`}
+                onTap={() => (slot === null ? tell(`Kéo ${p.name} vào sân nhé! 👆`, true) : put(slot, p.id))}
+                onOver={setOver}
+                onDrop={drop}
+              >
+                <Shirt club={mine} label={ratingOf(p, club.boost)} className="h-10 w-10 sm:h-14 sm:w-14" />
+                <span className="w-full truncate text-center text-[11px] font-extrabold leading-tight text-slate-800 sm:text-sm">{p.name.slice(2)}</span>
+                <span className="text-[11px] font-bold leading-tight text-slate-600">{POS[p.pos].vi}</span>
+              </DragShirt>
+            ))}
+          </div>
+        </Card>
+      )}
       {chosen ? (
         <Card title={`Chọn ai đá ${POS[chosen.pos].vi.toLowerCase()} (${POS[chosen.pos].en})?`}>
           <div className="flex flex-col gap-1.5">
@@ -237,20 +286,15 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
                 rating={ratingAt(p, chosen.pos, club.boost)}
                 label={`Đưa ${p.name} vào sân`}
                 right={club.lineup.includes(p.id) ? 'Đổi chỗ 🔁' : 'Vào sân ✅'}
-                onClick={() => { onSave(placePlayer(club, slot!, p.id)); setSlot(null); tell(`${p.name} vào vị trí ${POS[chosen.pos].vi.toLowerCase()}!`, true); }}
+                onClick={() => put(slot!, p.id)}
               />
             ))}
           </div>
         </Card>
       ) : (
-        <>
-          <p className="text-center text-sm font-bold text-slate-600">
-            Sức mạnh đội: <b className="text-slate-800">{overall(myPower(club))}</b>. Bấm một cầu thủ để thay người. Tên nền đỏ là đang đá trái vị trí.
-          </p>
-          <button type="button" onClick={() => { onSave({ ...club, lineup: autoLineup(club.squad, club.formation, club.boost) }); tell('Đã xếp đội mạnh nhất! 💪', true); }} className={`min-h-[54px] rounded-3xl border-sky-800 bg-sky-600 text-lg font-extrabold text-white ${press}`}>
-            🪄 Tự xếp đội mạnh nhất
-          </button>
-        </>
+        <button type="button" onClick={() => { onSave({ ...club, lineup: autoLineup(club.squad, club.formation, club.boost) }); tell('Đã xếp đội mạnh nhất! 💪', true); }} className={`min-h-[54px] rounded-3xl border-sky-800 bg-sky-600 text-lg font-extrabold text-white ${press}`}>
+          🪄 Tự xếp đội mạnh nhất
+        </button>
       )}
     </div>
   );

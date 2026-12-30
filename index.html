@@ -17,6 +17,26 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Sau mỗi lần đẩy bản mới, file của bản cũ bị xoá. Máy còn giữ trang cũ mà cần tới chúng thì
+      // màn hình trắng trơn, nên tải lại trang mới (kèm ?r= để không dính bản lưu tạm). Tối đa 30 giây một lần.
+      (function () {
+        function refresh() {
+          try {
+            if (Date.now() - Number(sessionStorage.getItem('kea.refreshedAt') || 0) < 30000) return;
+            sessionStorage.setItem('kea.refreshedAt', String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          location.replace(location.pathname + '?r=' + Date.now());
+        }
+        window.addEventListener('vite:preloadError', refresh);
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'SCRIPT' && /\/assets\//.test(t.src)) refresh();
+        }, true);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

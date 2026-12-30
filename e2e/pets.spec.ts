@@ -65,6 +65,7 @@ test('đàn thú sống qua lần tải lại trang', async ({ page }) => {
 });
 
 test('thú diễn lại hành động vừa bấm rồi về đứng yên', async ({ page }) => {
+  test.setTimeout(60_000); // bốn màn diễn nối nhau, máy bận thì quá 30 giây
   await enterAsKid(page);
   await page.getByRole('button', { name: /Thú cưng & sticker/ }).click();
 

@@ -140,7 +140,7 @@ test('bút màu: tô bằng tay không lem, tẩy, quay lại, tô đủ thì đ
   expect((await inkAt(page, 150, 118)).a).toBe(0);
 
   await page.getByRole('button', { name: 'Quay lại một bước' }).click();
-  expect((await inkAt(page, 20, 110)).a).toBe(0);
+  await expect.poll(async () => (await inkAt(page, 20, 110)).a).toBe(0);
   await page.getByRole('button', { name: 'Cục tẩy' }).click();
   await drag(page, [[120, 70], [180, 70]]);
   expect((await inkAt(page, 150, 70)).a).toBe(0);

@@ -2,10 +2,11 @@ import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 
 /** Chỗ thả (phần tử có data-drop) nằm dưới ngón tay, nới thêm một chút cho tay bé. */
-function dropTargetAt(x: number, y: number): string | null {
+export function dropTargetAt(x: number, y: number, skip?: string): string | null {
   const slack = 14;
   let best: { id: string; far: number } | null = null;
   for (const el of document.querySelectorAll<HTMLElement>('[data-drop]')) {
+    if (el.dataset.drop === skip) continue;
     const r = el.getBoundingClientRect();
     if (x < r.left - slack || x > r.right + slack || y < r.top - slack || y > r.bottom + slack) continue;
     const far = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));

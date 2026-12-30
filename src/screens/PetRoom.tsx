@@ -117,9 +117,12 @@ export function PetRoom({ progress, topics, speech, sfx, onBack, onBuy, onPickDe
     [speak],
   );
 
+  const toastTimer = useRef(0);
   const flash = (m: string) => {
+    // Bỏ hẹn giờ của lời nhắn trước, không thì nó tắt luôn lời nhắn mới.
+    window.clearTimeout(toastTimer.current);
     setToast(m);
-    setTimeout(() => setToast(''), 2200);
+    toastTimer.current = window.setTimeout(() => setToast(''), 2200);
   };
 
   const doAction = useCallback(
