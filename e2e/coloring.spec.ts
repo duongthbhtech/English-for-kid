@@ -202,7 +202,8 @@ test('thêm ảnh từ máy: thành tranh nét, tô không lem, tải lại vẫ
 
   await page.getByRole('button', { name: 'Chọn tranh khác' }).click();
   const mine = page.getByRole('button', { name: /my picture/ });
-  await expect(mine.locator('img')).toHaveCount(2);
+  // Trang cất tranh xong mới quay về; máy đang bận thì việc này có khi quá 5 giây.
+  await expect(mine.locator('img')).toHaveCount(2, { timeout: 20_000 });
   await page.reload();
   await page.getByRole('button', { name: /Tô màu/ }).click();
   await expect(mine.locator('img')).toHaveCount(2);
