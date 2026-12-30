@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import voiceIndex from '../../../public/voice/index.json';
 import { CLUBS, FORMATIONS, PLAYERS, RESERVES, footballVoiceLines, playerOf } from '../../data/football';
-import { GRAMMAR, makeQuestion } from '../../data/footballQuiz';
+import { HARD_BANKS } from '../../data/footballHard';
+import { GRAMMAR, QUIZ_LEVELS, makeQuestion } from '../../data/footballQuiz';
 import { defaultProgress } from '../../hooks/useProgress';
 import {
   MIN_SQUAD, ROUNDS, autoLineup, buyPlayer, clubPower, concedeChance, finishRound, fixtures, myFixture, myPower, newClub,
@@ -53,20 +54,44 @@ describe('dữ liệu giải đấu', () => {
     expect(new Set(GRAMMAR.map((g) => g[0])).size).toBe(GRAMMAR.length);
   });
 
-  it('câu hỏi luôn có đúng một đáp án trong bốn lựa chọn khác nhau, không lặp câu đã hỏi', () => {
+  it('bậc Khó và Siêu khó: chỗ trống, lựa chọn và phần sai đều hợp lệ', () => {
+    for (const b of Object.values(HARD_BANKS)) {
+      for (const [text, answer, wrong] of b.gaps) {
+        expect(text.split('____'), text).toHaveLength(2);
+        expect(new Set([answer, ...wrong]).size, text).toBe(4);
+      }
+      for (const [text, at, fixed] of b.errors) {
+        const parts = text.split(' | ');
+        expect(new Set(parts).size, text).toBe(4);
+        // Bỏ phần sai đi thì các phần còn lại phải nằm nguyên trong câu đã sửa.
+        const flat = (x: string) => x.toLowerCase().replace(/[^a-z' ]/g, '');
+        parts.forEach((p, i) => i === at || expect(` ${flat(fixed)} `.includes(flat(p).trim().replace(/^but he$/, 'he')), `${text} / ${p}`).toBe(true));
+        expect(flat(fixed)).not.toContain(` ${flat(parts[at])} `);
+      }
+      for (const [text, answer, wrong] of b.same) expect(new Set([text, answer, ...wrong]).size, text).toBe(5);
+      const words = b.defs.flat().map((d) => d[0]);
+      expect(new Set(words).size).toBe(words.length);
+    }
+  });
+
+  it('bậc nào cũng có đúng một đáp án trong bốn lựa chọn, không lặp câu đã hỏi, câu nào cũng có giọng', () => {
     const rnd = seeded(1);
     const recorded = new Set(voiceIndex as string[]);
-    const kinds = new Set<string>();
-    for (let i = 0; i < 4000; i++) {
-      const q = makeQuestion(['captain', GRAMMAR[0][0]], rnd);
-      kinds.add(q.kind);
-      expect(['captain', GRAMMAR[0][0]]).not.toContain(q.id);
-      expect(new Set(q.options).size, q.id).toBe(4);
-      expect(q.options).toContain(q.answer);
-      expect(q.gap.split('____'), q.id).toHaveLength(2);
-      for (const s of splitSentences(`${q.word ? `${q.word}. ` : ''}${q.say}`)) expect(recorded.has(clipId(s, 'narrator')), s).toBe(true);
+    for (const { id: level } of QUIZ_LEVELS) {
+      const first = level === 1 ? GRAMMAR[0][0] : HARD_BANKS[level].gaps[0][0];
+      const kinds = new Set<string>();
+      for (let i = 0; i < 3000; i++) {
+        const q = makeQuestion(level, ['captain', 'journey', first], rnd);
+        kinds.add(q.kind);
+        expect(['captain', 'journey', first]).not.toContain(q.id);
+        expect(new Set(q.options).size, q.id).toBe(4);
+        expect(q.options).toContain(q.answer);
+        if (q.kind === 'grammar' || q.kind === 'meaning') expect(q.text.split('____'), q.id).toHaveLength(2);
+        if (q.kind === 'listen') expect(q.hear && q.muted, q.id).toBeTruthy();
+        for (const s of splitSentences(`${q.hear ?? ''} ${q.say}`)) expect(recorded.has(clipId(s, 'narrator')), s).toBe(true);
+      }
+      expect(kinds.size).toBe(level === 1 ? 4 : 5);
     }
-    expect(kinds.size).toBe(4);
   });
 });
 

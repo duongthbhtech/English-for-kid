@@ -110,6 +110,8 @@ export interface ClubState {
   /** id cầu thủ theo thứ tự các vị trí của sơ đồ. */
   lineup: number[];
   tactic: 'attack' | 'balance' | 'defend';
+  /** Độ khó câu hỏi, xem data/footballQuiz.ts. Chưa chọn thì là bậc Khó. */
+  quiz?: 1 | 2 | 3;
   /** id cầu thủ -> số điểm đã tập thêm được. */
   boost: Record<string, number>;
   trainLeft: number;

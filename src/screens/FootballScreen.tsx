@@ -8,6 +8,7 @@ import { WordQuiz } from '../components/football/WordQuiz';
 import type { SpeechApi } from '../components/games/types';
 import { StarBadge } from '../components/ui/StarBadge';
 import { CLUBS, COINS_PER_STAR, FOOTBALL_LINES, clubName, clubOf, type Player } from '../data/football';
+import { DEFAULT_QUIZ_LEVEL } from '../data/footballQuiz';
 import type { SfxName } from '../hooks/useSoundFx';
 import type { ClubState, UserProgress } from '../types';
 import { bigCelebration, popConfetti } from '../utils/celebrate';
@@ -172,6 +173,7 @@ export function FootballScreen({ progress, muted, speech, sfx, onBack, onSave, o
         <ChibiPlayer player={player} club={clubOf(club.clubId)} className="mx-auto mb-2 h-36" />
         <WordQuiz
           key={asked}
+          level={club.quiz ?? DEFAULT_QUIZ_LEVEL}
           muted={muted}
           used={used}
           speech={speech}

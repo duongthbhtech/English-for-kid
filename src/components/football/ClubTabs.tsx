@@ -3,6 +3,7 @@ import {
   CLUBS, COINS_PER_STAR, FORMATIONS, MAX_UPGRADE, PLAYERS, POS, TACTICS, UPGRADES, UPGRADE_COST, clubName, clubOf, playerOf,
   type Club, type Player, type Pos,
 } from '../../data/football';
+import { DEFAULT_QUIZ_LEVEL, QUIZ_LEVELS } from '../../data/footballQuiz';
 import type { ClubState } from '../../types';
 import {
   MAX_BOOST, ROUNDS, autoLineup, buyPlayer, clubPower, myFixture, myPower, overall, placePlayer, points, positionOf, priceOf, prizeFor,
@@ -93,6 +94,17 @@ export function HomeTab({ club, stars, onSave, tell, onExchange, onPlay, onNextS
       ) : (
         <NextMatch club={club} onPlay={onPlay} />
       )}
+
+      <Card title="Độ khó câu hỏi 🧠">
+        <div className="flex gap-2">
+          {QUIZ_LEVELS.map((l) => (
+            <Chip key={l.id} on={(club.quiz ?? DEFAULT_QUIZ_LEVEL) === l.id} onClick={() => onSave({ ...club, quiz: l.id })}>
+              <span className="block leading-tight">{l.vi}</span>
+              <span className="block text-xs leading-tight">{l.hint}</span>
+            </Chip>
+          ))}
+        </div>
+      </Card>
 
       <Card title="Đổi sao lấy xu">
         <p className="mb-2 text-sm font-bold text-slate-600">Bé đang có {stars} ⭐. Mỗi sao đổi được {COINS_PER_STAR} xu.</p>

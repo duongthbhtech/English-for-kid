@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FOOTBALL_LINES, FORMATIONS, clubName, clubOf, playerOf, type Club, type Slot } from '../../data/football';
+import { DEFAULT_QUIZ_LEVEL } from '../../data/footballQuiz';
 import type { SfxName } from '../../hooks/useSoundFx';
 import type { ClubState } from '../../types';
 import { popConfetti } from '../../utils/celebrate';
@@ -180,7 +181,7 @@ export function MatchView({ club, muted, speech, sfx, onExit, onFinish }: {
 
       {phase === 'ask' ? (
         <>
-          <WordQuiz key={next} muted={muted} used={used} speech={speech} sfx={sfx} onDone={answered} />
+          <WordQuiz key={next} level={club.quiz ?? DEFAULT_QUIZ_LEVEL} muted={muted} used={used} speech={speech} sfx={sfx} onDone={answered} />
           {shooterCard && <ChibiPlayer player={shooterCard} club={mine} number={club.lineup.indexOf(shooter) + 1} className="mx-auto h-40" />}
         </>
       ) : phase === 'shoot' || phase === 'dive' || (phase === 'flight' && shot) ? (

@@ -40,6 +40,8 @@ test('bóng đá: chọn đội, đá trọn một trận, kết quả vào bả
   await page.getByRole('button', { name: 'Chọn G-Liverpool' }).click();
   await fits(page, 'câu lạc bộ');
   await shot(page, 'home');
+  await page.getByRole('button', { name: /Siêu khó/ }).click();
+  expect((await saved(page)).club.quiz).toBe(3);
   await page.getByRole('button', { name: /Vào trận/ }).click();
   const match = page.getByTestId('match');
   await page.waitForTimeout(700);
@@ -60,6 +62,10 @@ test('bóng đá: chọn đội, đá trọn một trận, kết quả vào bả
       await page.getByRole('button', { name: /\(left\)/ }).click();
       await page.waitForTimeout(600);
       if (!seen.has(phase)) await shot(page, `${phase}-after`);
+    } else if (phase === 'ask') {
+      // Trả lời sai thì phải tự bấm mới đi tiếp.
+      await page.getByRole('button', { name: 'Đã hiểu, tiếp tục' }).click({ timeout: 300 }).catch(() => {});
+      await page.waitForTimeout(120);
     } else {
       // Nút tua có thể biến mất ngay lúc bấm vì cơ hội vừa tới; vòng sau bấm lại.
       await page.getByRole('button', { name: /Tua nhanh/ }).click({ timeout: 300 }).catch(() => {});

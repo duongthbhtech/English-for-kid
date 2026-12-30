@@ -1,9 +1,10 @@
 import type { VocabItem } from '../types';
+import { HARD_BANKS, type HardBank } from './footballHard';
 import { topics } from './topics';
 
 /**
- * Câu hỏi trong trận và buổi tập, soạn cho học sinh lớp 5. Không theo cấp độ của bản đồ:
- * bé mới mở cấp Mầm Xanh vẫn gặp câu đúng tầm lớp mình.
+ * Câu hỏi trong trận và buổi tập, ba bậc khó do bé chọn trong câu lạc bộ, không theo cấp độ của bản đồ.
+ * File này là bậc Vừa (lớp 5); hai bậc trên ở footballHard.ts.
  */
 export interface FootballWord { word: string; meaningVi: string; say: string; sayVi: string }
 export const FOOTBALL_WORDS: FootballWord[] = [
@@ -108,19 +109,32 @@ export const GRAMMAR: Grammar[] = [
   ['____ up late. You have school tomorrow.', "Don't stay", ['Not stay', "Doesn't stay", 'No staying'], 'Đừng thức khuya. Mai bạn còn đi học.', 'bảo ai đừng làm gì → Don\'t + động từ'],
 ];
 
-export type QuizKind = 'grammar' | 'meaning' | 'read' | 'listen';
+/** 1: đúng chương trình lớp 5 · 2: ôn thi vào lớp 6 · 3: chương trình cấp 2. */
+export type QuizLevel = 1 | 2 | 3;
+export const DEFAULT_QUIZ_LEVEL: QuizLevel = 2;
+export const QUIZ_LEVELS: { id: QuizLevel; vi: string; hint: string }[] = [
+  { id: 1, vi: 'Vừa', hint: 'lớp 5' },
+  { id: 2, vi: 'Khó', hint: 'thi vào lớp 6' },
+  { id: 3, vi: 'Siêu khó', hint: 'cấp 2' },
+];
+
+export type QuizKind = 'grammar' | 'meaning' | 'read' | 'define' | 'error' | 'same' | 'listen';
 export interface Question {
   /** Để không hỏi lại trong cùng trận hay buổi tập. */
   id: string;
   kind: QuizKind;
-  /** Câu có chỗ trống; đáp án điền vào là thành câu đúng. */
-  gap: string;
-  /** Từ tiếng Anh đang hỏi (câu ngữ pháp thì không có) và nghĩa của nó. */
+  /** Câu có chỗ trống ("____"), câu gốc, câu có lỗi hoặc định nghĩa, tuỳ dạng. */
+  text: string;
+  /** Từ tiếng Anh đang hỏi và nghĩa của nó (chỉ các dạng hỏi từ). */
   word?: string;
   meaningVi?: string;
   answer: string;
   options: string[];
-  /** Câu đầy đủ, đọc lên sau khi trả lời, và lời giải. */
+  /** Đọc lên ngay khi hiện câu hỏi. */
+  hear?: string;
+  /** Dạng nghe mà đang tắt tiếng thì hỏi theo dạng này. */
+  muted?: QuizKind;
+  /** Đọc lên sau khi trả lời, và lời giải. */
   say: string;
   note: string;
 }
@@ -135,9 +149,17 @@ const GROUPS: FootballWord[][] = [
   ...topics.map((t) => t.vocab.filter((v: VocabItem) => v.levels.includes('level3')).map((v) => ({ word: v.word, meaningVi: v.meaningVi, say: v.sentence, sayVi: '' }))),
 ];
 
+const asSentence = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}.`;
+const HARD = Object.values(HARD_BANKS);
 export const quizVoiceLines = () => [
   ...FOOTBALL_WORDS.flatMap((w) => [`${w.word}.`, w.say]),
   ...GRAMMAR.map(([text, answer]) => fillGap(text, answer)),
+  ...HARD.flatMap((b) => [
+    ...b.gaps.map(([text, answer]) => fillGap(text, answer)),
+    ...b.errors.map((e) => e[2]),
+    ...b.same.map((x) => x[1]),
+    ...b.defs.flat().flatMap(([word, def]) => [`${word}.`, asSentence(def)]),
+  ]),
 ];
 
 type Rnd = () => number;
@@ -151,11 +173,42 @@ function shuffled<T>(list: T[], rnd: Rnd): T[] {
   return out;
 }
 
-export function makeQuestion(avoid: string[] = [], rnd: Rnd = Math.random): Question {
+export function makeQuestion(level: QuizLevel, avoid: string[] = [], rnd: Rnd = Math.random): Question {
+  return level === 1 ? grade5Question(avoid, rnd) : hardQuestion(HARD_BANKS[level], avoid, rnd);
+}
+
+function hardQuestion(bank: HardBank, avoid: string[], rnd: Rnd): Question {
+  const fresh = <T extends readonly unknown[]>(list: T[]) => list.filter((x) => !avoid.includes(x[0] as string));
+  const kind = pickOne<QuizKind>(['grammar', 'grammar', 'grammar', 'error', 'same', 'define', 'listen'], rnd);
+  if (kind === 'grammar') {
+    const [text, answer, wrong, note] = pickOne(fresh(bank.gaps), rnd);
+    return { id: text, kind, text, answer, options: shuffled([answer, ...wrong], rnd), say: fillGap(text, answer), note };
+  }
+  if (kind === 'error') {
+    const [text, at, fixed, note] = pickOne(fresh(bank.errors), rnd);
+    // Giữ đúng thứ tự trong câu như đề thi.
+    const options = text.split(' | ');
+    return { id: text, kind, text: options.join(' '), answer: options[at], options, say: fixed, note };
+  }
+  if (kind === 'same') {
+    const [text, answer, wrong, note] = pickOne(fresh(bank.same), rnd);
+    return { id: text, kind, text, answer, options: shuffled([answer, ...wrong], rnd), say: answer, note };
+  }
+  const group = pickOne(bank.defs, rnd);
+  const [word, def, vi] = pickOne(fresh(group), rnd);
+  const others = shuffled(group.filter((x) => x[0] !== word).map((x) => x[0]), rnd).slice(0, 3);
+  const text = asSentence(def);
+  return {
+    id: word, kind, text, word, answer: word, options: shuffled([word, ...others], rnd),
+    ...(kind === 'listen' && { hear: text, muted: 'define' as const }), say: `${word}.`, note: `${word}: ${vi}. ${text}`,
+  };
+}
+
+function grade5Question(avoid: string[], rnd: Rnd): Question {
   const kind = pickOne<QuizKind>(['grammar', 'grammar', 'meaning', 'read', 'listen'], rnd);
   if (kind === 'grammar') {
-    const [gap, answer, wrong, vi, why] = pickOne(GRAMMAR.filter((g) => !avoid.includes(g[0])), rnd);
-    return { id: gap, kind, gap, answer, options: shuffled([answer, ...wrong], rnd), say: fillGap(gap, answer), note: `${vi} (${why})` };
+    const [text, answer, wrong, vi, why] = pickOne(GRAMMAR.filter((g) => !avoid.includes(g[0])), rnd);
+    return { id: text, kind, text, answer, options: shuffled([answer, ...wrong], rnd), say: fillGap(text, answer), note: `${vi} (${why})` };
   }
   // Một nửa là từ bóng đá, một nửa là từ của các chủ đề.
   const group = rnd() < 0.5 ? GROUPS[0] : pickOne(GROUPS.slice(1), rnd);
@@ -163,8 +216,9 @@ export function makeQuestion(avoid: string[] = [], rnd: Rnd = Math.random): Ques
   const others = shuffled(group.filter((x) => x.word !== w.word && x.meaningVi !== w.meaningVi), rnd).slice(0, 3);
   const show = (x: FootballWord) => (kind === 'read' ? x.meaningVi : x.word);
   return {
-    id: w.word, kind, gap: hideWord(w.say, w.word), word: w.word, meaningVi: w.meaningVi,
+    id: w.word, kind, text: kind === 'read' ? w.say : hideWord(w.say, w.word), word: w.word, meaningVi: w.meaningVi,
     answer: show(w), options: shuffled([w, ...others].map(show), rnd),
+    ...(kind !== 'meaning' && { hear: `${w.word}.` }), ...(kind === 'listen' && { muted: 'meaning' as const }),
     say: w.say, note: `${w.word}: ${w.meaningVi}${w.sayVi ? `. ${w.sayVi}` : ''}`,
   };
 }
