@@ -163,11 +163,20 @@ test('bóng đá: hết mùa nhận thưởng rồi sang mùa mới', async ({ p
 });
 
 async function drag(page: Page, from: Locator, to: Locator) {
-  await to.scrollIntoViewIfNeeded();
-  await from.scrollIntoViewIfNeeded();
-  const [a, b] = [(await from.boundingBox())!, (await to.boundingBox())!];
+  await from.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const a = (await from.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
+  // Chỗ thả nằm ngoài màn hình (điện thoại nhỏ): đưa tới sát mép cho trang tự cuộn, như bé làm.
+  const height = page.viewportSize()!.height;
+  const middle = async () => { const r = (await to.boundingBox())!; return r.y + r.height / 2; };
+  for (const [edge, hidden] of [[100, (y: number) => y < 140], [height - 20, (y: number) => y > height - 65]] as const) {
+    if (!hidden(await middle())) continue;
+    await page.mouse.move(a.x + a.width / 2, edge, { steps: 5 });
+    await expect.poll(async () => hidden(await middle()), { intervals: [50] }).toBe(false);
+    await page.mouse.move(a.x + a.width / 2, height / 2);
+  }
+  const b = (await to.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
   await shot(page, 'drag');
   await page.mouse.up();
