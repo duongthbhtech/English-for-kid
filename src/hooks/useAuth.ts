@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hashSecret, verifySecret } from '../utils/hash';
+import { keepIfSame, onSynced } from '../utils/syncEvent';
 import type { Account, AuthSession, Role } from '../types';
 
 const ACCOUNTS_KEY = 'kea.accounts.v1';
@@ -55,6 +56,8 @@ export function useAuth() {
       /* private mode: accounts stay in memory for this tab only */
     }
   }, [accounts]);
+
+  useEffect(() => onSynced(() => setAccounts((prev) => keepIfSame(prev, loadAccounts()))), []);
 
   useEffect(() => {
     if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));

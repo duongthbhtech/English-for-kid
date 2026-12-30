@@ -228,7 +228,7 @@ export function ExamScreen({ topics, privateExams, history, level, speech, sfx, 
           <>
             <div className="mt-7 mb-2 px-1">
               <h2 className="text-lg font-extrabold text-slate-700">Đề của bố mẹ 📂</h2>
-              <p className="text-xs font-bold text-slate-400">Chỉ lưu trên máy này.</p>
+              <p className="text-xs font-bold text-slate-400">Đề riêng của gia đình mình.</p>
             </div>
             <div className="grid gap-2.5">
               {privateExams.map((e) => (

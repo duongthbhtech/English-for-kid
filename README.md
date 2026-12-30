@@ -126,7 +126,7 @@ ngay trong app**, được tạo bên trong chính dự án của bạn, chỉ �
 | Lịch sử làm đề | Trộn, bỏ bản ghi trùng, giữ 30 lần gần nhất |
 | Tên thú cưng · avatar | Lấy của bản ghi mới hơn |
 
-Đồng bộ chạy tự động khi: đăng nhập, bé chơi xong một game, và bé đăng xuất. Bấm tay được ở
+Đồng bộ chạy tự động khi: đăng nhập, mở lại app, bé chơi xong một game, và bé đăng xuất. Bấm tay được ở
 **Quản trị → Đồng bộ → Đồng bộ ngay**.
 
 ### Không bật đồng bộ thì chuyển dữ liệu thế nào

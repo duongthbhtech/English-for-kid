@@ -9,6 +9,7 @@ import {
   validateConfig,
 } from '../lib/supabase';
 import { mergeProgress } from '../utils/mergeProgress';
+import { announceSynced } from '../utils/syncEvent';
 import { loadProgressFor } from './useProgress';
 import { defaultProgress } from './useProgress';
 import type { Account, Exam, Topic, UserProgress } from '../types';
@@ -280,6 +281,7 @@ export function useSync() {
       return msg;
     } finally {
       running.current = false;
+      announceSynced();
     }
   }, [session]);
 
@@ -288,6 +290,16 @@ export function useSync() {
     if (session) void syncNow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user?.id]);
+
+  // App trên iPad hay nằm sẵn trong máy nhiều ngày, không tải lại: quay lại app là kéo về.
+  useEffect(() => {
+    if (!session) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void syncNow();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [session, syncNow]);
 
   return {
     configured,

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { topics as builtInTopics } from '../data/topics';
 import { buildBundle, fetchBundle, type ContentBundle } from '../utils/backup';
+import { keepIfSame, onSynced } from '../utils/syncEvent';
 import type { Exam, SkillLevel, Topic, VocabItem } from '../types';
 
 const CUSTOM_KEY = 'kea.customTopics.v1';
@@ -90,6 +91,16 @@ export function useContent() {
       /* hết dung lượng hoặc chế độ riêng tư */
     }
   }, [privateExams]);
+
+  useEffect(
+    () =>
+      onSynced(() => {
+        setCustomTopics((prev) => keepIfSame(prev, loadJson<Topic[]>(CUSTOM_KEY, prev)));
+        setHiddenIds((prev) => keepIfSame(prev, loadJson<string[]>(HIDDEN_KEY, prev)));
+        setPrivateExams((prev) => keepIfSame(prev, loadJson<Exam[]>(EXAMS_KEY, prev)));
+      }),
+    [],
+  );
 
   const applyContent = useCallback((c: ContentBundle, stamp: string) => {
     setCustomTopics(c.customTopics);
