@@ -32,6 +32,9 @@ const ColoringScreen = lazy(() =>
 const ArcadeScreen = lazy(() =>
   import('./screens/ArcadeScreen').then((m) => ({ default: m.ArcadeScreen })),
 );
+const FootballScreen = lazy(() =>
+  import('./screens/FootballScreen').then((m) => ({ default: m.FootballScreen })),
+);
 const AdminPanel = lazy(() => import('./screens/admin/AdminPanel').then((m) => ({ default: m.AdminPanel })));
 import { LEVEL_STAGES } from './data/levels';
 import { findLesson, lessonTopic } from './data/lessons';
@@ -53,7 +56,8 @@ type View =
   | { name: 'exam' }
   | { name: 'listen' }
   | { name: 'coloring' }
-  | { name: 'arcade' };
+  | { name: 'arcade' }
+  | { name: 'football' };
 
 const GAME_COMPONENTS: Record<GameId, (p: GameProps) => ReactElement> = {
   flashcard: Flashcards,
@@ -137,6 +141,8 @@ function KidApp({
     saveColoring,
     finishColoring,
     finishArcade,
+    saveClub,
+    starsToCoins,
   } = useProgress(account.id);
   const sfx = useSoundFx(muted);
   const speech = useSpeech(muted);
@@ -208,6 +214,11 @@ function KidApp({
     setView(win?.isLast ? { name: 'map' } : { name: 'hub', topicId: view.topicId });
   }, [view, win, goMap, lesson]);
 
+  const { session, syncNow } = sync;
+  const syncSoon = useCallback(() => {
+    if (session) void syncNow();
+  }, [session, syncNow]);
+
   const handleReplay = useCallback(() => {
     if (view.name !== 'game' && view.name !== 'lesson') return;
     setWin(null);
@@ -269,6 +280,10 @@ function KidApp({
             onOpenArcade={() => {
               sfx('click');
               setView({ name: 'arcade' });
+            }}
+            onOpenFootball={() => {
+              sfx('click');
+              setView({ name: 'football' });
             }}
             englishVoiceMissing={speech.englishVoiceMissing === true}
           />
@@ -369,6 +384,20 @@ function KidApp({
           sfx={sfx}
           onBack={goMap}
           onFinish={finishArcade}
+        />
+        </Suspense>
+      )}
+
+      {view.name === 'football' && (
+        <Suspense fallback={<Loading />}>
+        <FootballScreen
+          progress={progress}
+          speech={speech}
+          sfx={sfx}
+          onBack={goMap}
+          onSave={saveClub}
+          onExchange={starsToCoins}
+          onMatchDone={syncSoon}
         />
         </Suspense>
       )}

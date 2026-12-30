@@ -91,6 +91,35 @@ export interface UserProgress {
   coloring?: { fills: Record<string, Record<string, string>>; done: string[] };
   /** Khu trò chơi: số sao cao nhất từng đạt ở mỗi game. */
   arcade?: Partial<Record<ArcadeGameId, number>>;
+  /** Câu lạc bộ bóng đá; chưa chọn đội thì chưa có. */
+  club?: ClubState;
+}
+
+/** thắng, hoà, thua, bàn thắng, bàn thua */
+export type LeagueRow = [number, number, number, number, number];
+
+/** Xem utils/footballEngine.ts. */
+export interface ClubState {
+  clubId: string;
+  /** Xu chỉ dùng trong câu lạc bộ: đổi từ sao và thưởng sau trận, không đổi ngược ra sao. */
+  coins: number;
+  squad: number[];
+  formation: string;
+  /** id cầu thủ theo thứ tự các vị trí của sơ đồ. */
+  lineup: number[];
+  tactic: 'attack' | 'balance' | 'defend';
+  /** id cầu thủ -> số điểm đã tập thêm được. */
+  boost: Record<string, number>;
+  trainLeft: number;
+  season: number;
+  /** Số vòng đã đá trong mùa. */
+  round: number;
+  table: Record<string, LeagueRow>;
+  lastRound: { home: string; away: string; hg: number; ag: number }[];
+  upgrades: { stadium: number; ground: number; fans: number };
+  trophies: { season: number; pos: number }[];
+  /** Để gộp hai máy: cả câu lạc bộ lấy theo bản được chơi sau cùng. */
+  updatedAt: number;
 }
 
 export interface PetDecor {

@@ -357,6 +357,19 @@ Sáu game ngắn không gắn với đảo nào, độ khó theo cấp của bé
 
 Sai không bị phạt, chỉ bớt sao (luôn còn ít nhất 1). Kết quả tốt nhất đồng bộ theo hồ sơ. Từ vựng ở `src/data/arcade.ts`; sửa xong thì thu bổ sung giọng.
 
+## ⚽ Câu lạc bộ bóng đá
+
+Bé chọn một trong 20 đội của giải "G-Ngoại hạng Anh" rồi quản lý đội:
+
+- **Xu** 🪙 đổi từ sao (1 ⭐ = 20 xu) hoặc thưởng sau trận, chỉ dùng trong câu lạc bộ, không đổi ngược ra sao.
+- **Trận đấu**: có cơ hội thì trả lời đúng một câu tiếng Anh mới được sút (left / middle / right); đội bạn sút thì chọn hướng bay cho thủ môn. Đội mạnh hơn có nhiều cơ hội hơn.
+- **Tập luyện**: 5 câu từ vựng cho một cầu thủ, đúng từ 4 câu +2 điểm, ít hơn +1 (tối đa +10).
+- **Đội hình** (3 sơ đồ, 3 lối đá), **mua bán**, **nâng cấp** sân vận động / sân tập / cổ động viên, **bảng xếp hạng** 19 vòng một mùa. Thua vẫn được xu, không xuống hạng.
+- Đồng bộ hai máy: lấy nguyên câu lạc bộ của máy chơi sau cùng.
+
+Đội và cầu thủ ở `src/data/premierLeague.ts`, từ vựng ở `football.ts`, luật chơi ở `src/utils/footballEngine.ts`.
+Tên có tiền tố "G-", áo và huy hiệu tự vẽ; game của gia đình, không thương mại, không liên quan tới giải hay các đội thật.
+
 ## 🎨 Tô màu
 
 18 bức tranh nét to (gấu kẹo dẻo, công chúa, ba bạn ca sĩ, ông già Nô-en, khủng long…). Ba cách chơi:

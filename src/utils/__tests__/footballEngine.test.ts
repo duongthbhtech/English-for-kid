@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import voiceIndex from '../../../public/voice/index.json';
+import { CLUBS, FORMATIONS, PLAYERS, footballVoiceLines, makeQuestion, playerOf } from '../../data/football';
+import { LEVELS } from '../../data/levels';
+import { defaultProgress } from '../../hooks/useProgress';
+import {
+  MIN_SQUAD, ROUNDS, autoLineup, buyPlayer, clubPower, concedeChance, finishRound, fixtures, myFixture, myPower, newClub,
+  nextSeason, overall, placePlayer, planMatch, positionOf, priceOf, prizeFor, scoreChance, seasonOver, sellPlayer, squadOf,
+  standings, trainPlayer, upgradeClub, whyKeep,
+} from '../footballEngine';
+import { mergeProgress } from '../mergeProgress';
+import { clipId, splitSentences } from '../voiceClips';
+
+/** Ngẫu nhiên có hạt giống để kết quả không đổi giữa các lần chạy. */
+function seeded(a: number) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('dữ liệu giải đấu', () => {
+  it('20 đội, tên đều có G-, đội nào cũng đủ người đúng vị trí', () => {
+    expect(CLUBS).toHaveLength(20);
+    expect(new Set(PLAYERS.map((p) => p.id)).size).toBe(PLAYERS.length);
+    for (const p of PLAYERS) {
+      expect(p.name).toMatch(/^G-/);
+      expect(p.rating).toBeGreaterThanOrEqual(60);
+      expect(p.rating).toBeLessThanOrEqual(92);
+    }
+    for (const c of CLUBS) {
+      const lineup = newClub(c.id).lineup;
+      const needed = FORMATIONS['4-4-2'].map((s) => s.pos);
+      expect(autoLineup(newClub(c.id).squad, '4-4-2').filter((id, i) => playerOf(id)!.pos !== needed[i]).length, c.id).toBeLessThanOrEqual(1);
+      expect(new Set(lineup).size, c.id).toBe(11);
+    }
+  });
+
+  it('câu nào cũng đã thu giọng', () => {
+    const recorded = new Set(voiceIndex as string[]);
+    expect(footballVoiceLines().flatMap(splitSentences).filter((s) => !recorded.has(clipId(s, 'narrator')))).toEqual([]);
+  });
+
+  it('câu hỏi luôn có đúng một đáp án và ba lựa chọn khác nhau', () => {
+    const rnd = seeded(1);
+    for (const level of LEVELS) {
+      for (let i = 0; i < 300; i++) {
+        const q = makeQuestion(level, ['cat'], rnd);
+        expect(q.answer.word).not.toBe('cat');
+        expect(new Set(q.options.map((o) => o.word)).size).toBe(3);
+        expect(new Set(q.options.map((o) => o.emoji)).size).toBe(3);
+        expect(q.options.filter((o) => o.word === q.answer.word)).toHaveLength(1);
+      }
+    }
+  });
+});
+
+describe('giải đấu', () => {
+  it('mỗi cặp gặp nhau đúng một lần trong mùa', () => {
+    const seen = new Set<string>();
+    for (let r = 0; r < ROUNDS; r++) {
+      const f = fixtures(r);
+      expect(new Set(f.flat()).size).toBe(20);
+      f.forEach((p) => seen.add([...p].sort().join()));
+    }
+    expect(seen.size).toBe(190);
+  });
+
+  it('đá hết mùa: bảng khớp nhau, có thưởng, sang mùa mới giữ đội', () => {
+    const rnd = seeded(2);
+    let c = newClub('ARS');
+    while (!seasonOver(c)) {
+      expect(myFixture(c).opponent).not.toBe('ARS');
+      c = finishRound(c, 2, 1, rnd);
+    }
+    const rows = standings(c.table).map((s) => s.row);
+    for (const [w, d, l] of rows) expect(w + d + l).toBe(ROUNDS);
+    expect(rows.reduce((n, r) => n + r[3] - r[4], 0)).toBe(0);
+    expect(c.table.ARS).toEqual([19, 0, 0, 38, 19]);
+    expect(positionOf(c)).toBe(1);
+    const n = nextSeason(c);
+    expect(n).toMatchObject({ season: 2, round: 0, coins: c.coins + prizeFor(1), squad: c.squad, trophies: [{ season: 1, pos: 1 }] });
+    expect(n.table.ARS).toEqual([0, 0, 0, 0, 0]);
+  });
+
+  it('vừa sức: trả lời đúng 8/10 thì đội yếu cũng thắng được, đội mạnh thắng nhiều hơn', () => {
+    const winRate = (clubId: string, right: number) => {
+      const rnd = seeded(3);
+      const c = newClub(clubId);
+      let wins = 0;
+      const N = 1900;
+      for (let i = 0; i < N; i++) {
+        const { home, opponent } = myFixture({ ...c, round: i % ROUNDS });
+        const [me, opp] = [myPower(c), clubPower(opponent, c.squad)];
+        let my = 0;
+        let their = 0;
+        for (const ch of planMatch(me, opp, home, rnd)) {
+          if (ch.mine) my += +(rnd() < right && rnd() < scoreChance(78, me, opp));
+          else their += +(rnd() > 1 / 3 && rnd() < concedeChance(me, opp));
+        }
+        wins += +(my > their);
+      }
+      return wins / N;
+    };
+    const [strong, weak, guessing] = [winRate('MCI', 0.8), winRate('COV', 0.8), winRate('MCI', 0.34)];
+    expect(strong).toBeGreaterThan(weak);
+    expect(strong).toBeLessThan(0.9);
+    expect(weak).toBeGreaterThan(0.3);
+    expect(guessing).toBeLessThan(strong - 0.2);
+  });
+});
+
+describe('quản lý đội', () => {
+  const rich = { ...newClub('COV'), coins: 99_999 };
+  const star = [...PLAYERS].sort((a, b) => b.rating - a.rating).find((p) => p.clubId !== 'COV')!;
+
+  it('mua: trừ xu, đội cũ yếu đi; không đủ xu thì thôi', () => {
+    const c = buyPlayer(rich, star)!;
+    expect(c.coins).toBe(rich.coins - priceOf(star.rating));
+    expect(buyPlayer(c, star)).toBeNull();
+    expect(buyPlayer(newClub('COV'), star)).toBeNull();
+    expect(overall(clubPower(star.clubId, c.squad))).toBeLessThanOrEqual(overall(clubPower(star.clubId)));
+  });
+
+  it('bán người đang đá thì đội hình tự lấp; không bán được thủ môn cuối hay khi còn 11 người', () => {
+    let c = rich;
+    const gks = squadOf(c.squad).filter((p) => p.pos === 'GK');
+    c = sellPlayer(c, gks[0])!;
+    expect(new Set(c.lineup).size).toBe(11);
+    expect(c.lineup).not.toContain(gks[0].id);
+    expect(whyKeep(c, gks[1])).toMatch(/thủ môn/);
+    while (c.squad.length > MIN_SQUAD) c = sellPlayer(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)!;
+    expect(whyKeep(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)).toMatch(/11/);
+    expect(new Set(c.lineup).size).toBe(11);
+  });
+
+  it('đổi chỗ, tập luyện, nâng cấp', () => {
+    const [a, b] = [rich.lineup[1], rich.lineup[5]];
+    const swapped = placePlayer(rich, 1, b).lineup;
+    expect([swapped[1], swapped[5]]).toEqual([b, a]);
+    const t = trainPlayer(trainPlayer(rich, a, 2), a, 2);
+    expect(t.boost[a]).toBe(4);
+    expect(t.trainLeft).toBe(0);
+    expect(trainPlayer(t, a, 2)).toBe(t);
+    const up = upgradeClub(rich, 'ground')!;
+    expect(up.trainLeft).toBe(rich.trainLeft + 1);
+    expect(finishRound(up, 0, 0, seeded(4)).trainLeft).toBe(3);
+    expect(upgradeClub({ ...rich, coins: 0 }, 'fans')).toBeNull();
+  });
+
+  it('gộp hai máy: lấy nguyên bản chơi sau cùng dù nằm ở máy nào', () => {
+    const old = { ...defaultProgress, club: { ...newClub('ARS'), updatedAt: 1 } };
+    const late = { ...defaultProgress, club: { ...newClub('LIV'), updatedAt: 2 } };
+    expect(mergeProgress(old, late).club?.clubId).toBe('LIV');
+    expect(mergeProgress(late, old).club?.clubId).toBe('LIV');
+    expect(mergeProgress(defaultProgress, late).club?.clubId).toBe('LIV');
+    expect(mergeProgress(defaultProgress, defaultProgress).club).toBeUndefined();
+  });
+});

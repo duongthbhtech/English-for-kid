@@ -7,6 +7,7 @@ import { toeflExams } from '../../src/data/toeflExams';
 import { lqdExams } from '../../src/data/lqdExams';
 import { PAINTS, colorTasks, coloringPictures } from '../../src/data/coloring';
 import { arcadeVoiceLines } from '../../src/data/arcade';
+import { footballVoiceLines } from '../../src/data/football';
 import * as pet from '../../src/data/pet';
 import { DECOR } from '../../src/data/petDecor';
 import { PET_ITEMS } from '../../src/data/petItems';
@@ -60,6 +61,7 @@ export function voiceLines(): VoiceLine[] {
     'Keep me warm, please. I am almost ready!',
   ]) add(s);
   for (const s of arcadeVoiceLines()) add(s);
+  for (const s of footballVoiceLines()) add(s);
   for (const s of pet.PET_SPECIES) add(s.sound);
   for (const f of pet.PET_TREATS) {
     add(`${f.word}.`);

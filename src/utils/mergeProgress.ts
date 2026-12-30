@@ -12,6 +12,7 @@ import type { ArcadeGameId, GameId, PetDecor, PetState, SkillLevel, UserProgress
  *   - stars / streak / cấp đã mở / sticker / phụ kiện / đồ trong phòng thú / đồ trang trí: lấy mức cao hơn
  *   - tranh tô màu: hợp của hai bên, cùng một tranh thì lấy bản mới hơn
  *   - khu trò chơi: mỗi game lấy số sao cao hơn
+ *   - câu lạc bộ bóng đá: lấy nguyên bản được chơi sau cùng
  *   - examHistory: trộn rồi bỏ trùng theo thời điểm làm bài
  *   - level đang chọn, tên thú cưng, avatar: lấy của bản ghi mới hơn
  *   - thú cưng: điểm chăm sóc lấy mức cao hơn, đồ ăn trong tủ lấy số nhiều hơn,
@@ -93,6 +94,8 @@ export function mergeProgress(
       },
     }),
     ...((a.arcade || b.arcade) && { arcade: mergeArcade(a.arcade, b.arcade) }),
+    // Không gộp từng phần: xu, cầu thủ và bảng xếp hạng phải khớp nhau.
+    ...((a.club || b.club) && { club: (newer.club?.updatedAt ?? -1) >= (older.club?.updatedAt ?? -1) ? newer.club : older.club }),
   };
 }
 

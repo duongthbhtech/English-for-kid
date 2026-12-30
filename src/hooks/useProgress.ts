@@ -6,8 +6,10 @@ import { applyDecay } from '../utils/petLogic';
 import { activeSpeciesId, adoptEgg, allPets, shareCare, switchTo, withActivePet, withPets } from '../utils/petCollection';
 import { giveAccessory, recoverAccessories } from '../utils/petWearing';
 import { COLORING_STARS, type ColoringMode } from '../data/coloring';
+import { mergeProgress } from '../utils/mergeProgress';
+import { keepIfSame, onSynced } from '../utils/syncEvent';
 import { starsForExam } from '../utils/examGrader';
-import type { ArcadeGameId, ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
+import type { ArcadeGameId, ClubState, ExamKind, GameId, Lesson, PetState, SkillLevel, UserProgress } from '../types';
 
 const KEY_PREFIX = 'kea.progress.v2.';
 
@@ -178,6 +180,12 @@ export function useProgress(accountId: string) {
       /* private mode: progress stays in memory only */
     }
   }, [progress, accountId]);
+
+  // Máy khác vừa chơi thì cập nhật ngay, không thì lần lưu kế tiếp ở đây sẽ đè bản cũ lên.
+  useEffect(
+    () => onSynced(() => setProgress((p) => keepIfSame(p, mergeProgress(p, loadProgressFor(accountId))))),
+    [accountId],
+  );
 
   useEffect(() => {
     localStorage.setItem('kea.muted', muted ? '1' : '0');
@@ -387,6 +395,25 @@ export function useProgress(accountId: string) {
     [touchStreak],
   );
 
+  const saveClub = useCallback(
+    (club: ClubState) => setProgress((p) => ({ ...p, club: { ...club, updatedAt: Date.now() } })),
+    [],
+  );
+
+  /** Đổi sao lấy xu của câu lạc bộ. Trả về false khi không đủ sao. */
+  const starsToCoins = useCallback(
+    (stars: number, coins: number): boolean => {
+      if (!progress.club || progress.stars < stars) return false;
+      setProgress((p) =>
+        p.club
+          ? { ...p, stars: p.stars - stars, club: { ...p.club, coins: p.club.coins + coins, updatedAt: Date.now() } }
+          : p,
+      );
+      return true;
+    },
+    [progress],
+  );
+
   const resetAll = useCallback(() => setProgress(freshProgress()), []);
 
   return {
@@ -411,6 +438,8 @@ export function useProgress(accountId: string) {
     saveColoring,
     finishColoring,
     finishArcade,
+    saveClub,
+    starsToCoins,
     resetAll,
   };
 }

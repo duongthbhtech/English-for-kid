@@ -13,6 +13,7 @@ interface Props {
   onOpenListening: () => void;
   onOpenColoring: () => void;
   onOpenArcade: () => void;
+  onOpenFootball: () => void;
   /** Máy không có giọng tiếng Anh nào — xem ghi chú trong useSpeech. */
   englishVoiceMissing?: boolean;
 }
@@ -25,6 +26,7 @@ export function HomeMap({
   onOpenListening,
   onOpenColoring,
   onOpenArcade,
+  onOpenFootball,
   englishVoiceMissing,
 }: Props) {
   const levelGames = gamesForLevel(progress.level);
@@ -53,6 +55,19 @@ export function HomeMap({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 mb-5">
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.97 }}
+          onClick={onOpenFootball}
+          className="flex items-center gap-3 rounded-3xl bg-gradient-to-br from-emerald-600 to-green-800 border-b-[6px] border-black/20 p-4 text-left active:border-b-0 active:translate-y-1.5 sm:col-span-2"
+        >
+          <span className="text-5xl shrink-0">⚽</span>
+          <span className="min-w-0">
+            <span className="block text-xl font-extrabold text-white">Câu lạc bộ bóng đá</span>
+            <span className="block text-sm font-bold text-white">Chọn đội, mua cầu thủ, đá giải G-Ngoại hạng Anh</span>
+          </span>
+        </motion.button>
+
         <motion.button
           type="button"
           whileTap={{ scale: 0.97 }}
