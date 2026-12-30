@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import voiceIndex from '../../../public/voice/index.json';
-import { CLUBS, FORMATIONS, PLAYERS, RESERVES, footballVoiceLines, makeQuestion, playerOf } from '../../data/football';
-import { LEVELS } from '../../data/levels';
+import { CLUBS, FORMATIONS, PLAYERS, RESERVES, footballVoiceLines, playerOf } from '../../data/football';
+import { GRAMMAR, makeQuestion } from '../../data/footballQuiz';
 import { defaultProgress } from '../../hooks/useProgress';
 import {
   MIN_SQUAD, ROUNDS, autoLineup, buyPlayer, clubPower, concedeChance, finishRound, fixtures, myFixture, myPower, newClub,
@@ -45,17 +45,28 @@ describe('dữ liệu giải đấu', () => {
     expect(footballVoiceLines().flatMap(splitSentences).filter((s) => !recorded.has(clipId(s, 'narrator')))).toEqual([]);
   });
 
-  it('câu hỏi luôn có đúng một đáp án và ba lựa chọn khác nhau', () => {
-    const rnd = seeded(1);
-    for (const level of LEVELS) {
-      for (let i = 0; i < 300; i++) {
-        const q = makeQuestion(level, ['cat'], rnd);
-        expect(q.answer.word).not.toBe('cat');
-        expect(new Set(q.options.map((o) => o.word)).size).toBe(3);
-        expect(new Set(q.options.map((o) => o.emoji)).size).toBe(3);
-        expect(q.options.filter((o) => o.word === q.answer.word)).toHaveLength(1);
-      }
+  it('câu ngữ pháp: đúng một chỗ trống, bốn lựa chọn khác nhau, không trùng câu', () => {
+    for (const [text, answer, wrong] of GRAMMAR) {
+      expect(text.split('____'), text).toHaveLength(2);
+      expect(new Set([answer, ...wrong].map((x) => x.toLowerCase())).size, text).toBe(4);
     }
+    expect(new Set(GRAMMAR.map((g) => g[0])).size).toBe(GRAMMAR.length);
+  });
+
+  it('câu hỏi luôn có đúng một đáp án trong bốn lựa chọn khác nhau, không lặp câu đã hỏi', () => {
+    const rnd = seeded(1);
+    const recorded = new Set(voiceIndex as string[]);
+    const kinds = new Set<string>();
+    for (let i = 0; i < 4000; i++) {
+      const q = makeQuestion(['captain', GRAMMAR[0][0]], rnd);
+      kinds.add(q.kind);
+      expect(['captain', GRAMMAR[0][0]]).not.toContain(q.id);
+      expect(new Set(q.options).size, q.id).toBe(4);
+      expect(q.options).toContain(q.answer);
+      expect(q.gap.split('____'), q.id).toHaveLength(2);
+      for (const s of splitSentences(`${q.word ? `${q.word}. ` : ''}${q.say}`)) expect(recorded.has(clipId(s, 'narrator')), s).toBe(true);
+    }
+    expect(kinds.size).toBe(4);
   });
 });
 

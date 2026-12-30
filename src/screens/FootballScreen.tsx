@@ -35,6 +35,7 @@ type Mode =
 
 interface Props {
   progress: UserProgress;
+  muted: boolean;
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onBack: () => void;
@@ -44,7 +45,7 @@ interface Props {
   onMatchDone: () => void;
 }
 
-export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchange, onMatchDone }: Props) {
+export function FootballScreen({ progress, muted, speech, sfx, onBack, onSave, onExchange, onMatchDone }: Props) {
   const club = useMemo(() => progress.club && withReserves(progress.club), [progress.club]);
   const { speak, stopSpeaking } = speech;
   const [tab, setTab] = useState<Tab>('home');
@@ -119,7 +120,7 @@ export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchan
   if (mode.name === 'match') {
     return (
       <main className="mx-auto max-w-2xl px-3 py-4">
-        <MatchView club={club} level={progress.level} speech={speech} sfx={sfx} onExit={backToClub} onFinish={finishMatch} />
+        <MatchView club={club} muted={muted} speech={speech} sfx={sfx} onExit={backToClub} onFinish={finishMatch} />
       </main>
     );
   }
@@ -171,7 +172,7 @@ export function FootballScreen({ progress, speech, sfx, onBack, onSave, onExchan
         <ChibiPlayer player={player} club={clubOf(club.clubId)} className="mx-auto mb-2 h-36" />
         <WordQuiz
           key={asked}
-          level={progress.level}
+          muted={muted}
           used={used}
           speech={speech}
           sfx={sfx}

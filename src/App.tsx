@@ -392,6 +392,7 @@ function KidApp({
         <Suspense fallback={<Loading />}>
         <FootballScreen
           progress={progress}
+          muted={muted}
           speech={speech}
           sfx={sfx}
           onBack={goMap}

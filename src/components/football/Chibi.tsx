@@ -166,3 +166,68 @@ export function ChibiPlayer({ player, club, number, className = 'h-48' }: { play
     </svg>
   );
 }
+
+/** Thủ môn trong khung thành: đứng thủ thế, hoặc vươn hai tay khi bay người. Vẽ trong khung 120 × 190, chân ở y = 184. */
+export function ChibiKeeper({ player, club, diving }: { player: Player; club: Club; diving: boolean }) {
+  const [skin] = SKIN[player.look[0]] ?? SKIN[2];
+  const sleeve = club.kit === 'sleeves' ? club.color2 : club.color;
+  const arms = diving ? 'M44 104 L16 84 L6 34 M76 104 L104 84 L114 34' : 'M44 104 L18 118 L-2 96 M76 104 L102 118 L122 96';
+  const hands = diving ? [[5, 26], [115, 26]] : [[-6, 90], [126, 90]];
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round" stroke={INK} data-chibi={player.id}>
+      <path d="M50 146 L38 172 M70 146 L82 172" strokeWidth={16} fill="none" />
+      <path d="M50 146 L38 172 M70 146 L82 172" stroke={skin} strokeWidth={10.5} fill="none" />
+      <path d="M43 162 L38 173 M77 162 L82 173" strokeWidth={17} fill="none" />
+      <path d="M43 162 L38 173 M77 162 L82 173" stroke={club.color} strokeWidth={11.5} fill="none" />
+      <path d="M44 174 C48 180 46 186 40 186 H24 C20 180 28 174 34 173 Z M76 174 C72 180 74 186 80 186 H96 C100 180 92 174 86 173 Z" fill="#ff7a3d" strokeWidth={2.8} />
+      <path d={arms} strokeWidth={18} fill="none" />
+      <path d={arms} stroke={sleeve} strokeWidth={12.5} fill="none" />
+      <path d="M40 130 H80 L84 152 L63 154 L60 145 L56 154 L36 151 Z" fill="#1f2a44" strokeWidth={3} />
+      <g stroke="none">
+        <Kit club={club} shape="M42 92 H78 C82 104 81 120 82 136 H38 C39 120 38 104 42 92 Z">
+          <path d="M46 86 L60 102 L74 86 Z" fill={club.color2} />
+        </Kit>
+        <Head look={player.look} />
+      </g>
+      {hands.map(([x, y]) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <path d="M-10 9 V-4 C-10 -9 -5 -9 -5 -5 C-5 -13 1 -13 1 -6 C2 -12 7 -11 7 -5 C10 -7 12 -4 11 0 L8 10 Z" fill="#fbbf24" strokeWidth={2.8} />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** Người sút nhìn từ phía sau, cùng khung với thủ môn. */
+export function ChibiBack({ player, club, number }: { player: Player; club: Club; number: number }) {
+  const [skinCode, style, color] = player.look;
+  const [skin] = SKIN[skinCode] ?? SKIN[2];
+  const hair = HAIR[color] ?? HAIR.k;
+  const st = STYLE[style] ?? STYLE.s;
+  const sleeve = club.kit === 'sleeves' ? club.color2 : club.color;
+  return (
+    <g strokeLinejoin="round" strokeLinecap="round" stroke={INK} data-chibi={player.id}>
+      <path d="M50 146 L46 172 M70 146 L78 170" strokeWidth={16} fill="none" />
+      <path d="M50 146 L46 172 M70 146 L78 170" stroke={skin} strokeWidth={10.5} fill="none" />
+      <path d="M48 160 L46 174 M74 158 L78 172" strokeWidth={17} fill="none" />
+      <path d="M48 160 L46 174 M74 158 L78 172" stroke={club.color} strokeWidth={11.5} fill="none" />
+      <path d="M36 176 H56 V186 H36 Z M69 174 H89 V184 H69 Z" fill="#ff7a3d" strokeWidth={2.8} />
+      <path d="M42 102 L24 126 M78 102 L98 124" strokeWidth={15} fill="none" />
+      <path d="M42 102 L24 126 M78 102 L98 124" stroke={skin} strokeWidth={9.5} fill="none" />
+      <path d="M43 101 L33 114 M77 101 L88 113" strokeWidth={18} fill="none" />
+      <path d="M43 101 L33 114 M77 101 L88 113" stroke={sleeve} strokeWidth={12.5} fill="none" />
+      <path d="M40 130 H80 L84 152 L63 154 L60 145 L56 154 L36 151 Z" fill="#fff" strokeWidth={3} />
+      <g stroke="none"><Kit club={club} shape="M42 90 H78 C82 104 81 120 82 136 H38 C39 120 38 104 42 90 Z" /></g>
+      <text x={60} y={128} textAnchor="middle" fontSize={24} fontWeight={900} fill="#fff" strokeWidth={4} paintOrder="stroke">{number}</text>
+      <g strokeWidth={3}>
+        <ellipse cx={21} cy={60} rx={7} ry={9} fill={skin} />
+        <ellipse cx={99} cy={60} rx={7} ry={9} fill={skin} />
+        <path d="M60 14 C86 14 99 32 99 54 C99 78 82 92 60 92 C38 92 21 78 21 54 C21 32 34 14 60 14 Z" fill={skin} />
+        <path d="M20 54 C16 24 36 8 60 8 C84 8 104 24 100 54 C99 66 93 76 84 81 C76 74 70 80 60 80 C50 80 44 74 36 81 C27 76 21 66 20 54 Z" fill={hair} />
+        {st.back && <path d={st.back} fill={hair} />}
+        {st.curls && CURLS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y + (y > 21 && x > 30 && x < 90 ? 22 : 0)} r={9} fill={hair} strokeWidth={1.8} />)}
+      </g>
+      <path d="M34 26 C42 18 50 16 58 15.5" fill="none" stroke={color === 'k' ? '#5b4a52' : '#fff'} strokeWidth={3} opacity={0.7} />
+    </g>
+  );
+}

@@ -2,9 +2,9 @@ import { X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FOOTBALL_LINES, FORMATIONS, clubName, clubOf, playerOf, type Club, type Slot } from '../../data/football';
 import type { SfxName } from '../../hooks/useSoundFx';
-import type { ClubState, SkillLevel } from '../../types';
+import type { ClubState } from '../../types';
 import { popConfetti } from '../../utils/celebrate';
-import { clubPower, concedeChance, myFixture, myPower, planMatch, ratingOf, scoreChance } from '../../utils/footballEngine';
+import { clubLineup, clubPower, concedeChance, myFixture, myPower, planMatch, ratingOf, scoreChance } from '../../utils/footballEngine';
 import type { SpeechApi } from '../games/types';
 import { ChibiPlayer } from './Chibi';
 import { GoalScene, type Shot, type Zone } from './GoalScene';
@@ -12,20 +12,15 @@ import { Badge, awayColor } from './Kit';
 import { WordQuiz } from './WordQuiz';
 
 const TICK = 170;
-const ZONES: { en: string; vi: string; arrow: string }[] = [
-  { en: 'left', vi: 'trái', arrow: '⬅️' },
-  { en: 'middle', vi: 'giữa', arrow: '⬆️' },
-  { en: 'right', vi: 'phải', arrow: '➡️' },
-];
 type Phase = 'run' | 'ask' | 'shoot' | 'dive' | 'flight' | 'end';
 interface Comment { en: string; vi: string }
 
 const randomZone = () => Math.floor(Math.random() * 3) as Zone;
 const otherZone = (z: Zone) => ((z + 1 + Math.floor(Math.random() * 2)) % 3) as Zone;
 
-export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
+export function MatchView({ club, muted, speech, sfx, onExit, onFinish }: {
   club: ClubState;
-  level: SkillLevel;
+  muted: boolean;
   speech: SpeechApi;
   sfx: (n: SfxName) => void;
   onExit: () => void;
@@ -36,9 +31,12 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
     const { home, opponent } = myFixture(club);
     const me = myPower(club);
     const opp = clubPower(opponent, club.squad, club.season);
-    return { home, me, opp, mine: clubOf(club.clubId), other: clubOf(opponent), chances: planMatch(me, opp, home) };
+    // Bé mua gần hết đội bạn thì thiếu người; lấy tạm đội hình gốc để vẽ.
+    const full = clubLineup(opponent);
+    const rivals = clubLineup(opponent, club.squad).map((id, i) => id ?? full[i]);
+    return { home, me, opp, mine: clubOf(club.clubId), other: clubOf(opponent), chances: planMatch(me, opp, home), rivals };
   });
-  const { home, me, opp, mine, other, chances } = setup;
+  const { home, me, opp, mine, other, chances, rivals } = setup;
   const [minute, setMinute] = useState(0);
   const [next, setNext] = useState(0);
   const [phase, setPhase] = useState<Phase>('run');
@@ -86,7 +84,7 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
       setComment({ en: 'Answer to shoot!', vi: `${playerOf(id)?.name} có cơ hội! Trả lời đúng để được sút.` });
       setPhase('ask');
     } else {
-      say(FOOTBALL_LINES.dive, 'Đội bạn sắp sút! Chọn hướng cho thủ môn bay người.');
+      say(FOOTBALL_LINES.dive, 'Đội bạn sắp sút! Bấm chỗ thủ môn sẽ bay tới.');
       setPhase('dive');
     }
   }, [phase, minute, next, chances, fast, club, say]);
@@ -113,7 +111,7 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
   const answered = (right: boolean, word: string) => {
     setUsed((u) => [...u, word]);
     if (right) {
-      say(FOOTBALL_LINES.shoot, 'Đúng rồi! Chọn hướng rồi sút nào!');
+      say(FOOTBALL_LINES.shoot, 'Đúng rồi! Bấm vào khung thành để sút!');
       setPhase('shoot');
     } else {
       setPhase('flight');
@@ -156,6 +154,11 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
   };
 
   const theirColor = awayColor(mine, other);
+  const away = { ...other, color: theirColor, color2: theirColor === other.color ? other.color2 : other.color };
+  const [ourKeeper, theirKeeper] = [playerOf(club.lineup[0])!, playerOf(rivals[0])!];
+  /** Ba tiền đạo của đội bạn thay nhau sút (sơ đồ 4-3-3: chỗ 8, 9, 10). */
+  const striker = 8 + (next % 3);
+  const theirShooter = { player: playerOf(rivals[striker])!, club: away, number: striker + 1 };
   const attacking = phase === 'shoot' || (phase === 'flight' && !!chances[next]?.mine);
   return (
     <div data-testid="match" data-phase={phase} className="flex flex-col gap-3">
@@ -177,30 +180,18 @@ export function MatchView({ club, level, speech, sfx, onExit, onFinish }: {
 
       {phase === 'ask' ? (
         <>
-          <WordQuiz key={next} level={level} used={used} speech={speech} sfx={sfx} onDone={answered} />
+          <WordQuiz key={next} muted={muted} used={used} speech={speech} sfx={sfx} onDone={answered} />
           {shooterCard && <ChibiPlayer player={shooterCard} club={mine} number={club.lineup.indexOf(shooter) + 1} className="mx-auto h-40" />}
         </>
       ) : phase === 'shoot' || phase === 'dive' || (phase === 'flight' && shot) ? (
-        <>
-          <GoalScene shot={shot} shirt={attacking ? theirColor : mine.color} gloves="#fbbf24" />
-          {phase !== 'flight' && (
-            <div className="grid grid-cols-3 gap-2">
-              {ZONES.map((z, i) => (
-                <button
-                  key={z.en}
-                  type="button"
-                  aria-label={`${phase === 'shoot' ? 'Sút' : 'Bay'} ${z.vi} (${z.en})`}
-                  onClick={() => (phase === 'shoot' ? shoot : dive)(i as Zone)}
-                  className={`min-h-[84px] rounded-3xl border-b-4 text-white active:translate-y-1 active:border-b-0 ${phase === 'shoot' ? 'border-emerald-800 bg-emerald-600' : 'border-sky-800 bg-sky-600'}`}
-                >
-                  <span aria-hidden className="block text-2xl leading-tight">{z.arrow}</span>
-                  <span className="block text-lg font-extrabold leading-tight">{z.en}</span>
-                  <span className="block text-xs font-bold">{z.vi}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </>
+        <GoalScene
+          shot={shot}
+          mode={attacking ? 'shoot' : 'dive'}
+          onPick={(z) => (phase === 'shoot' ? shoot(z) : phase === 'dive' && dive(z))}
+          keeper={attacking ? { player: theirKeeper, club: away, number: 1 } : { player: ourKeeper, club: mine, number: 1 }}
+          shooter={attacking ? { player: shooterCard ?? ourKeeper, club: mine, number: club.lineup.indexOf(shooter) + 1 } : theirShooter}
+          fans={[mine.color, away.color]}
+        />
       ) : (
         <>
           <Pitch minute={minute} slots={FORMATIONS[club.formation]} mine={mine.color} theirs={theirColor} push={chances[next]?.mine} />

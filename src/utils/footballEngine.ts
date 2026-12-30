@@ -61,10 +61,13 @@ export function myPower(c: ClubState): Power {
   return { att: p.att + fans + lean, def: p.def + fans - lean };
 }
 
+/** Đội hình 4-3-3 của đội khác, trừ những người bé đã mua. */
+export const clubLineup = (clubId: string, owned: number[] = []) =>
+  autoLineup(clubSquad(clubId).map((p) => p.id).filter((id) => !owned.includes(id)), '4-3-3');
+
 /** Đội khác mất những người bé đã mua, và nhỉnh lên một chút mỗi mùa. */
 export function clubPower(clubId: string, owned: number[] = [], season = 1): Power {
-  const ids = clubSquad(clubId).map((p) => p.id).filter((id) => !owned.includes(id));
-  const p = lineupPower(autoLineup(ids, '4-3-3'), '4-3-3');
+  const p = lineupPower(clubLineup(clubId, owned), '4-3-3');
   const up = Math.min(5, season - 1);
   return { att: p.att + up, def: p.def + up };
 }

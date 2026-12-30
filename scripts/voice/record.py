@@ -80,6 +80,9 @@ def main(lines_file, model_dir, out_dir, part=0, parts=1, threads=0):
         # "burger" đọc chậm quá thì méo thành "borgar", "barges".
         if "burger" in text.lower() and speed == 0.8:
             speed = 0.9
+        # "penalty" đọc lẻ ở 0.75 nghe thành "panel three".
+        if text.lower() == "penalty.":
+            speed = 0.85
         audio = speak(kokoro, text, VOICES[line["voice"]], speed)
         # Đều âm lượng giữa các câu, chừa đỉnh để không vỡ tiếng.
         loud = np.sqrt(np.mean(audio**2)) or 1
