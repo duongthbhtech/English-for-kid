@@ -366,7 +366,7 @@ Bé chọn một trong 20 đội của giải "G-Ngoại hạng Anh" rồi quả
 - **Câu hỏi** có ba bậc chọn ở tab Đội, không theo cấp độ của bản đồ: Vừa (lớp 5, `src/data/footballQuiz.ts`), Khó (ôn thi vào lớp 6, mặc định) và Siêu khó (cấp 2), hai bậc sau ở `footballHard.ts`: điền từ, tìm lỗi sai, câu cùng nghĩa, định nghĩa tiếng Anh, nghe định nghĩa. Bốn đáp án, trả lời xong có lời giải.
 - **Tập luyện**: 5 câu hỏi cho một cầu thủ, đúng từ 4 câu +2 điểm, ít hơn +1 (tối đa +10).
 - **Đội hình** (kéo thả hoặc bấm để thay người, 3 sơ đồ, 3 lối đá), **mua bán**, **nâng cấp** sân vận động / sân tập / cổ động viên, **bảng xếp hạng** 19 vòng một mùa. Thua vẫn được xu, không xuống hạng.
-- Mỗi đội 20 người: 11 đá chính, 9 dự bị. Câu lạc bộ lập từ trước tự được thêm người khi mở lại.
+- Mỗi đội có đủ danh sách công bố (23–35 người, tính tới 30/12/2026): 11 đá chính, còn lại dự bị. Câu lạc bộ lập từ trước tự được thêm người khi mở lại.
 - Đồng bộ hai máy: lấy nguyên câu lạc bộ của máy chơi sau cùng.
 
 Mỗi cầu thủ có hình chibi tự vẽ (`Chibi.tsx`): da, kiểu tóc, màu tóc, râu ghi bằng bốn ký tự ngay cạnh tên trong dữ liệu, sửa ở đó là hình đổi theo.

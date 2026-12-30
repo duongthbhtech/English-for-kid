@@ -108,11 +108,12 @@ test('bóng đá: đổi sao, mua và bán cầu thủ, thay người, nâng c�
   await shot(page, 'market');
   await page.getByRole('button', { name: 'Tiền đạo', exact: true }).click();
   await page.getByRole('combobox').selectOption({ label: 'G-Everton' });
+  const size = (await saved(page)).club.squad.length;
   const row = page.getByRole('button', { name: /^Mua G-/ }).first();
   const [, name, price] = (await row.getAttribute('aria-label'))!.match(/^Mua (.+), (\d+) xu$/)!;
   await row.click();
   await expect(coins).toHaveText(new RegExp(`^${900 - Number(price)} `));
-  expect((await saved(page)).club.squad).toHaveLength(21);
+  expect((await saved(page)).club.squad).toHaveLength(size + 1);
 
   await page.getByRole('button', { name: /Đội hình/ }).click();
   await page.getByRole('button', { name: /^Tiền đạo:/ }).first().click();
@@ -128,7 +129,7 @@ test('bóng đá: đổi sao, mua và bán cầu thủ, thay người, nâng c�
   await page.getByRole('button', { name: /Bán \(sell\)/ }).click();
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: new RegExp(`^Bán ${name}`) }).click();
-  await expect.poll(async () => (await saved(page)).club.squad.length).toBe(20);
+  await expect.poll(async () => (await saved(page)).club.squad.length).toBe(size);
   expect((await saved(page)).club.lineup).toHaveLength(11);
 
   await page.getByRole('button', { name: 'Tập', exact: true }).click();

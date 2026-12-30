@@ -188,20 +188,21 @@ export function nextSeason(c: ClubState): ClubState {
 export function newClub(clubId: string): ClubState {
   const squad = clubSquad(clubId).map((p) => p.id);
   return {
-    clubId, squad, reserves: true, coins: START_COINS, formation: '4-3-3', lineup: autoLineup(squad, '4-3-3'), tactic: 'balance',
+    clubId, squad, reserves: RESERVES.length, coins: START_COINS, formation: '4-3-3', lineup: autoLineup(squad, '4-3-3'), tactic: 'balance',
     boost: {}, trainLeft: 2, season: 1, round: 0, table: emptyTable(), lastRound: [],
     upgrades: { stadium: 1, ground: 1, fans: 1 }, trophies: [], updatedAt: 0,
   };
 }
 
 /**
- * Câu lạc bộ lập từ trước khi có đủ ghế dự bị được nhận thêm người của đội mình, đúng một lần:
+ * Câu lạc bộ lập từ trước được nhận thêm người của đội mình, mỗi đợt bổ sung đúng một lần:
  * người bé bán sau đó không quay lại. Tính lúc hiện, chỉ lưu khi bé làm gì đó, nên không đè bản mới hơn khi đồng bộ.
  */
 export function withReserves(c: ClubState): ClubState {
-  if (c.reserves) return c;
-  const extra = RESERVES.filter((p) => p.clubId === c.clubId).map((p) => p.id);
-  return { ...c, reserves: true, squad: [...new Set([...c.squad, ...extra])] };
+  const got = Number(c.reserves ?? 0);
+  if (got >= RESERVES.length) return c;
+  const extra = RESERVES.slice(got).flat().filter((p) => p.clubId === c.clubId).map((p) => p.id);
+  return { ...c, reserves: RESERVES.length, squad: [...new Set([...c.squad, ...extra])] };
 }
 
 export function buyPlayer(c: ClubState, p: Player): ClubState | null {

@@ -29,7 +29,7 @@ describe('dữ liệu giải đấu', () => {
     for (const p of PLAYERS) {
       expect(p.name).toMatch(/^G-/);
       expect(p.look, p.name).toMatch(/^[1-5][sbwpqfclud][knyrtw][.bs]$/);
-      expect(p.rating).toBeGreaterThanOrEqual(60);
+      expect(p.rating).toBeGreaterThanOrEqual(54);
       expect(p.rating).toBeLessThanOrEqual(92);
     }
     for (const c of CLUBS) {
@@ -37,7 +37,9 @@ describe('dữ liệu giải đấu', () => {
       const needed = FORMATIONS['4-4-2'].map((s) => s.pos);
       expect(autoLineup(newClub(c.id).squad, '4-4-2').filter((id, i) => playerOf(id)!.pos !== needed[i]).length, c.id).toBeLessThanOrEqual(1);
       expect(new Set(lineup).size, c.id).toBe(11);
-      expect(newClub(c.id).squad, c.id).toHaveLength(20);
+      expect(newClub(c.id).squad.length, c.id).toBeGreaterThanOrEqual(23);
+      const names = PLAYERS.filter((p) => p.clubId === c.id).map((p) => p.name);
+      expect(new Set(names).size, c.id).toBe(names.length);
     }
   });
 
@@ -165,17 +167,17 @@ describe('quản lý đội', () => {
   it('bán người đang đá thì đội hình tự lấp; không bán được thủ môn cuối hay khi còn 11 người', () => {
     let c = rich;
     const gks = squadOf(c.squad).filter((p) => p.pos === 'GK');
-    c = sellPlayer(c, gks[0])!;
+    for (const gk of gks.slice(0, -1)) c = sellPlayer(c, gk)!;
     expect(new Set(c.lineup).size).toBe(11);
     expect(c.lineup).not.toContain(gks[0].id);
-    expect(whyKeep(c, gks[1])).toMatch(/thủ môn/);
+    expect(whyKeep(c, gks.at(-1)!)).toMatch(/thủ môn/);
     while (c.squad.length > MIN_SQUAD) c = sellPlayer(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)!;
     expect(whyKeep(c, squadOf(c.squad).find((p) => p.pos !== 'GK')!)).toMatch(/11/);
     expect(new Set(c.lineup).size).toBe(11);
   });
 
   it('câu lạc bộ lập từ trước được thêm người dự bị đúng một lần, người đã bán không quay lại', () => {
-    const extra = RESERVES.filter((p) => p.clubId === 'COV').map((p) => p.id);
+    const extra = RESERVES.flat().filter((p) => p.clubId === 'COV').map((p) => p.id);
     const { reserves: _, ...rest } = newClub('COV');
     const first = rest.squad.filter((id) => !extra.includes(id));
     const [sold, ...kept] = first.filter((id) => !autoLineup(first, '4-3-3').includes(id));
@@ -185,6 +187,9 @@ describe('quản lý đội', () => {
     expect(now.squad).toEqual(expect.arrayContaining(kept));
     expect(now.squad).not.toContain(sold);
     expect(now.lineup).toEqual(old.lineup);
+    // Bản trước ghi `true`: đã có đợt một thì chỉ nhận đợt hai.
+    const [one, two] = RESERVES.map((r) => r.filter((p) => p.clubId === 'COV').map((p) => p.id));
+    expect(withReserves({ ...old, reserves: true, squad: [...old.squad, ...one.slice(1)] }).squad).toEqual([...old.squad, ...one.slice(1), ...two]);
     const after = sellPlayer(now, playerOf(extra[0])!)!;
     expect(withReserves(after)).toBe(after);
   });

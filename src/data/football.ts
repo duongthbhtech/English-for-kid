@@ -1,5 +1,5 @@
 import { quizVoiceLines } from './footballQuiz';
-import { CLUBS, MORE_SQUADS, SQUADS } from './premierLeague';
+import { CLUBS, FULL_SQUADS, MORE_SQUADS, SQUADS } from './premierLeague';
 
 /** Câu lạc bộ bóng đá: giải đấu, cầu thủ, sơ đồ và câu bình luận. Luật chơi ở utils/footballEngine.ts. */
 export type Pos = 'GK' | 'DF' | 'MF' | 'FW';
@@ -30,9 +30,9 @@ const toPlayers = (squads: typeof SQUADS): Player[] =>
   Object.entries(squads).flatMap(([clubId, list]) =>
     list.map(([id, name, pos, rating, look]) => ({ id, name: `G-${name}`, clubId, pos, rating, look })),
   );
-/** Người bổ sung sau cho đủ ghế dự bị. */
-export const RESERVES = toPlayers(MORE_SQUADS);
-export const PLAYERS: Player[] = [...toPlayers(SQUADS), ...RESERVES];
+/** Người bổ sung sau, theo từng đợt; xem withReserves. */
+export const RESERVES = [toPlayers(MORE_SQUADS), toPlayers(FULL_SQUADS)];
+export const PLAYERS: Player[] = [...toPlayers(SQUADS), ...RESERVES.flat()];
 const byId = new Map(PLAYERS.map((p) => [p.id, p]));
 export const playerOf = (id: number) => byId.get(id);
 

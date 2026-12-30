@@ -281,8 +281,10 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
       </div>
       {bench.length > 0 && (
         <Card title="Ghế dự bị (bench) 🪑">
-          <div className="grid grid-cols-5 gap-1">
-            {bench.map((p) => (
+          {(['GK', 'DF', 'MF', 'FW'] as const).map((pos) => bench.some((p) => p.pos === pos) && (
+          <div key={pos} className="mt-2 grid grid-cols-5 gap-1">
+            <h3 className="col-span-5 text-sm font-extrabold text-slate-600">{POS[pos].vi} ({POS[pos].en})</h3>
+            {bench.filter((p) => p.pos === pos).map((p) => (
               <DragShirt
                 key={p.id}
                 id={`bench-${p.id}`}
@@ -294,10 +296,10 @@ export function SquadTab({ club, onSave, tell }: TabProps) {
               >
                 <Face p={p} club={mine} rating={ratingOf(p, club.boost)} />
                 <span className="w-full truncate text-center text-[11px] font-extrabold leading-tight text-slate-800 sm:text-sm">{p.name.slice(2)}</span>
-                <span className="text-[11px] font-bold leading-tight text-slate-600">{POS[p.pos].vi}</span>
               </DragShirt>
             ))}
           </div>
+          ))}
         </Card>
       )}
       {chosen ? (
